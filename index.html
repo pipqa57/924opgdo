@@ -4,11 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#060908" />
-    <meta
-      name="description"
-      content="LUMEN — премиальная виртуальная casino platform. Играйте бесплатно на виртуальные монеты."
-    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="LUMEN — премиальное виртуальное казино. 15 игровых режимов на виртуальные монеты, без реальных денег." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LUMEN" />
+    <meta name="format-detection" content="telephone=no" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- локальный фолбэк: без сети остаются системные шрифты из стеков в tailwind.config.js -->
@@ -21,5 +27,15 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // PWA: service worker только в собранном приложении (не в dev-сервере),
+      // иначе кеш будет отдавать устаревшие модули после правок
+      var isDevServer = !!document.querySelector('script[src^="/@vite/client"]');
+      if ('serviceWorker' in navigator && location.protocol === 'https:' && !isDevServer) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {})
+        })
+      }
+    </script>
   </body>
 </html>

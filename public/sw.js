@@ -1,0 +1,55 @@
+/* LUMEN · service worker для установки на домашний экран и офлайн-оболочки */
+const VERSION = 'lumen-v1'
+const SHELL = ['/', '/index.html', '/favicon.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest']
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
+      .then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+
+  // навигация: сеть, при офлайне — закешированная оболочка (SPA-роутинг работает)
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone()
+          caches.open(VERSION).then((cache) => cache.put('/index.html', copy))
+          return response
+        })
+        .catch(() => caches.match('/index.html').then((cached) => cached || Response.error())),
+    )
+    return
+  }
+
+  // статика: сначала кеш, затем сеть с обновлением кеша
+  event.respondWith(
+    caches.match(request).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((response) => {
+          if (response.ok && response.type === 'basic') {
+            const copy = response.clone()
+            caches.open(VERSION).then((cache) => cache.put(request, copy))
+          }
+          return response
+        }),
+    ),
+  )
+})

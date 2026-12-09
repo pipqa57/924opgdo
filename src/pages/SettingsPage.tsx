@@ -21,6 +21,7 @@ import { ACCENT_LIST } from "@/lib/theme";
 import { Toggle, Modal } from "@/components/ui";
 import { sfx } from "@/lib/sound";
 import { GAMES } from "@/data/games";
+import { InstallCard } from "@/components/InstallCard";
 
 export function SettingsPage() {
   const settings = useStore((s) => s.settings);
@@ -252,6 +253,20 @@ export function SettingsPage() {
                 label="Компактный режим"
               />
             </div>
+          </div>
+        </section>
+
+        {/* INSTALL / PWA */}
+        <section className="surface p-5">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+            <Sparkles size={15} className="text-accent" /> Приложение
+          </h2>
+          <div className="space-y-3">
+            <InstallCard />
+            <p className="text-[11px] leading-relaxed text-white/30">
+              LUMEN работает как PWA: после установки открывается в полноэкранном режиме, сохраняет прогресс локально и
+              остаётся доступным офлайн. Данные хранятся только в вашем браузере.
+            </p>
           </div>
         </section>
 
