@@ -1,6 +1,9 @@
 /* LUMEN · service worker для установки на домашний экран и офлайн-оболочки */
 const VERSION = 'lumen-v1'
-const SHELL = ['/', '/index.html', '/favicon.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest']
+// пути считаем относительно scope, чтобы работать и из подкаталога (GitHub Pages)
+const BASE = new URL('./', self.location).pathname
+const shell = (path) => BASE + path.replace(/^\//, '')
+const SHELL = ['/', 'index.html', 'favicon.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'].map(shell)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,10 +33,10 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           const copy = response.clone()
-          caches.open(VERSION).then((cache) => cache.put('/index.html', copy))
+          caches.open(VERSION).then((cache) => cache.put(shell('index.html'), copy))
           return response
         })
-        .catch(() => caches.match('/index.html').then((cached) => cached || Response.error())),
+        .catch(() => caches.match(shell('index.html')).then((cached) => cached || Response.error())),
     )
     return
   }

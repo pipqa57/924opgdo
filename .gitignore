@@ -6,3 +6,6 @@ dist-ssr
 coverage
 .vite
 *.log
+
+# готовые артефакты для деплоя
+*.zip

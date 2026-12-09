@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:pages": "BASE_URL=/924opgdo/ vite build && cp dist/index.html dist/404.html && touch dist/.nojekyll"
   },
   "dependencies": {
     "clsx": "^2.1.1",

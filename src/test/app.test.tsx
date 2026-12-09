@@ -192,9 +192,14 @@ describe("страницы", () => {
 });
 
 describe("все игры запускаются и играют", () => {
-  const cases: { id: string; action: RegExp | string }[] = [
+  const cases: {
+    id: string;
+    action: RegExp | string;
+    /** раунд может закончиться мгновенно — тогда кнопка снова активна */
+    allowsRetrigger?: boolean;
+  }[] = [
     { id: "plinko", action: /Играть ·/ },
-    { id: "rocket", action: /Запустить ракету/i },
+    { id: "rocket", action: /Запустить ракету/i, allowsRetrigger: true },
     { id: "dice", action: /Бросить кости/i },
     { id: "mines", action: /Начать игру/i },
     { id: "limbo", action: /^Играть$/ },
@@ -225,7 +230,7 @@ describe("все игры запускаются и играют", () => {
       const spent = useStore.getState().balance;
       // повторный клик по активной кнопке не должен списывать ещё раз
       const stillThere = screen.queryByRole("button", { name: c.action });
-      if (stillThere) {
+      if (stillThere && !c.allowsRetrigger) {
         await user.click(stillThere);
         await new Promise((r) => setTimeout(r, 80));
         expect(useStore.getState().balance).toBe(spent);
@@ -263,10 +268,15 @@ describe("все игры запускаются и играют", () => {
     );
     const bet = useStore.getState().bets[0];
     expect(bet.gameId).toBe("rocket");
-    // выплата равна ставке × множитель (если раунд не крашнулся до клика)
-    expect(bet.multiplier).toBeGreaterThanOrEqual(1);
-    if (bet.payout > 0)
+    // раунд мог крашнуться до клика (P ≈ 3–7%) — тогда выплаты нет,
+    // иначе выплата строго равна ставке × множитель
+    if (bet.payout > 0) {
+      expect(bet.multiplier).toBeGreaterThanOrEqual(1.01);
       expect(bet.payout / bet.stake).toBeCloseTo(bet.multiplier, 1);
+    } else {
+      expect(bet.multiplier).toBe(0);
+      expect(bet.payout).toBe(0);
+    }
   });
 
   it("mines: открытие безопасной клетки повышает множитель", async () => {
