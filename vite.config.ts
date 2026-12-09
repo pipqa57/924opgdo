@@ -15,6 +15,17 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // разделяем вендоров, чтобы первый экран грузился быстрее
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion'],
+        },
+      },
+    },
+  },
   preview: {
     host: '0.0.0.0',
     port: 4173,
