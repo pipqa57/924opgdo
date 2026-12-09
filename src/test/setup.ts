@@ -1,5 +1,5 @@
-import '@testing-library/jest-dom/vitest'
-import { vi } from 'vitest'
+import "@testing-library/jest-dom/vitest";
+import { vi } from "vitest";
 
 /* jsdom не реализует часть Web API, которую используют игры — добавляем заглушки. */
 
@@ -8,8 +8,9 @@ class ResizeObserverStub {
   unobserve() {}
   disconnect() {}
 }
-;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver =
-  (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver ?? ResizeObserverStub
+(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver =
+  (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver ??
+  ResizeObserverStub;
 
 const mql = (query: string) => ({
   matches: false,
@@ -20,14 +21,15 @@ const mql = (query: string) => ({
   addEventListener: () => {},
   removeEventListener: () => {},
   dispatchEvent: () => false,
-})
+});
 
 if (!window.matchMedia) {
-  ;(window as unknown as { matchMedia: (q: string) => unknown }).matchMedia = mql
+  (window as unknown as { matchMedia: (q: string) => unknown }).matchMedia =
+    mql;
 }
 
 /* 2D-контекст canvas: все методы — no-op, чтобы отрисовка Plinko не падала */
-const noop = () => {}
+const noop = () => {};
 const fakeContext = {
   canvas: null as unknown,
   setTransform: noop,
@@ -46,41 +48,47 @@ const fakeContext = {
   createRadialGradient: () => ({ addColorStop: noop }),
   save: noop,
   restore: noop,
-  fillStyle: '',
-  strokeStyle: '',
+  fillStyle: "",
+  strokeStyle: "",
   lineWidth: 1,
-  font: '',
-  textAlign: '',
-  textBaseline: '',
-}
+  font: "",
+  textAlign: "",
+  textBaseline: "",
+};
 
-HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement) {
-  return { ...fakeContext, canvas: this }
-} as unknown as typeof HTMLCanvasElement.prototype.getContext
+HTMLCanvasElement.prototype.getContext = function getContext(
+  this: HTMLCanvasElement,
+) {
+  return { ...fakeContext, canvas: this };
+} as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 /* requestAnimationFrame: тикаем быстро, чтобы тесты не ждали реальные кадры */
-let rafSeq = 0
-const rafCallbacks = new Map<number, FrameRequestCallback>()
-;(globalThis as unknown as { requestAnimationFrame: unknown }).requestAnimationFrame = (cb: FrameRequestCallback) => {
-  rafSeq += 1
-  const id = rafSeq
-  rafCallbacks.set(id, cb)
+let rafSeq = 0;
+const rafCallbacks = new Map<number, FrameRequestCallback>();
+(
+  globalThis as unknown as { requestAnimationFrame: unknown }
+).requestAnimationFrame = (cb: FrameRequestCallback) => {
+  rafSeq += 1;
+  const id = rafSeq;
+  rafCallbacks.set(id, cb);
   setTimeout(() => {
-    const fn = rafCallbacks.get(id)
+    const fn = rafCallbacks.get(id);
     if (fn) {
-      rafCallbacks.delete(id)
-      fn(performance.now())
+      rafCallbacks.delete(id);
+      fn(performance.now());
     }
-  }, 4)
-  return id
-}
-;(globalThis as unknown as { cancelAnimationFrame: unknown }).cancelAnimationFrame = (id: number) => {
-  rafCallbacks.delete(id)
-}
+  }, 4);
+  return id;
+};
+(
+  globalThis as unknown as { cancelAnimationFrame: unknown }
+).cancelAnimationFrame = (id: number) => {
+  rafCallbacks.delete(id);
+};
 
 /* fullscreen и scrollTo */
-Element.prototype.requestFullscreen = vi.fn(async () => {})
-window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+Element.prototype.requestFullscreen = vi.fn(async () => {});
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 
 /* WebAudio-заглушка */
 class FakeParam {
@@ -91,35 +99,35 @@ class FakeParam {
 class FakeNode {
   connect() {}
   disconnect() {}
-  gain = new FakeParam()
-  frequency = new FakeParam()
-  type = ''
-  buffer: unknown = null
+  gain = new FakeParam();
+  frequency = new FakeParam();
+  type = "";
+  buffer: unknown = null;
   start() {}
   stop() {}
 }
 
-;(window as unknown as { AudioContext: unknown }).AudioContext = class {
-  state = 'running'
-  currentTime = 0
-  sampleRate = 44100
-  destination = new FakeNode()
+(window as unknown as { AudioContext: unknown }).AudioContext = class {
+  state = "running";
+  currentTime = 0;
+  sampleRate = 44100;
+  destination = new FakeNode();
   createGain() {
-    return new FakeNode()
+    return new FakeNode();
   }
   createOscillator() {
-    return new FakeNode()
+    return new FakeNode();
   }
   createBiquadFilter() {
-    return new FakeNode()
+    return new FakeNode();
   }
   createBuffer() {
-    return { getChannelData: () => new Float32Array(128) }
+    return { getChannelData: () => new Float32Array(128) };
   }
   createBufferSource() {
-    return new FakeNode()
+    return new FakeNode();
   }
   resume() {
-    return Promise.resolve()
+    return Promise.resolve();
   }
-}
+};

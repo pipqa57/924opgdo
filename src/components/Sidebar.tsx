@@ -1,5 +1,5 @@
-import { NavLink, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { NavLink, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Home,
   Dices,
@@ -15,33 +15,36 @@ import {
   ScrollText,
   ChevronRight,
   X,
-} from 'lucide-react'
-import { Logo } from './Logo'
-import { cn } from '@/lib/format'
-import { GAMES } from '@/data/games'
-import { GameArt } from './GameArt'
-import { useStore } from '@/store/store'
-import { sfx } from '@/lib/sound'
+} from "lucide-react";
+import { Logo } from "./Logo";
+import { cn } from "@/lib/format";
+import { GAMES } from "@/data/games";
+import { GameArt } from "./GameArt";
+import { useStore } from "@/store/store";
+import { sfx } from "@/lib/sound";
 
 const NAV = [
-  { to: '/', label: 'Главная', icon: Home, end: true },
-  { to: '/games', label: 'Игры', icon: LayoutGrid },
-  { to: '/favorites', label: 'Избранное', icon: Heart },
-  { to: '/stats', label: 'Статистика', icon: BarChart3 },
-  { to: '/wallet', label: 'Кошелёк', icon: Wallet },
-  { to: '/achievements', label: 'Достижения', icon: Trophy },
-  { to: '/bonuses', label: 'Бонусы', icon: Gift },
-  { to: '/history', label: 'История', icon: ScrollText },
-  { to: '/profile', label: 'Профиль', icon: User },
-  { to: '/settings', label: 'Настройки', icon: Settings },
-]
+  { to: "/", label: "Главная", icon: Home, end: true },
+  { to: "/games", label: "Игры", icon: LayoutGrid },
+  { to: "/favorites", label: "Избранное", icon: Heart },
+  { to: "/stats", label: "Статистика", icon: BarChart3 },
+  { to: "/wallet", label: "Кошелёк", icon: Wallet },
+  { to: "/achievements", label: "Достижения", icon: Trophy },
+  { to: "/bonuses", label: "Бонусы", icon: Gift },
+  { to: "/history", label: "История", icon: ScrollText },
+  { to: "/profile", label: "Профиль", icon: User },
+  { to: "/settings", label: "Настройки", icon: Settings },
+];
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const location = useLocation()
-  const favorites = useStore((s) => s.favorites)
-  const favGames = GAMES.filter((g) => favorites.includes(g.id)).slice(0, 4)
-  const recent = useStore((s) => s.recent)
-  const recentGames = recent.map((id) => GAMES.find((g) => g.id === id)).filter(Boolean).slice(0, 4)
+  const location = useLocation();
+  const favorites = useStore((s) => s.favorites);
+  const favGames = GAMES.filter((g) => favorites.includes(g.id)).slice(0, 4);
+  const recent = useStore((s) => s.recent);
+  const recentGames = recent
+    .map((id) => GAMES.find((g) => g.id === id))
+    .filter(Boolean)
+    .slice(0, 4);
 
   return (
     <div className="flex h-full flex-col">
@@ -61,23 +64,30 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
-      <nav className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Основная навигация">
-        <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">Меню</p>
+      <nav
+        className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+        aria-label="Основная навигация"
+      >
+        <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+          Меню
+        </p>
         {NAV.map((item) => {
-          const Icon = item.icon
+          const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               onClick={() => {
-                sfx.click()
-                onNavigate?.()
+                sfx.click();
+                onNavigate?.();
               }}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all',
-                  isActive ? 'text-white' : 'text-white/45 hover:bg-white/[0.04] hover:text-white/85',
+                  "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all",
+                  isActive
+                    ? "text-white"
+                    : "text-white/45 hover:bg-white/[0.04] hover:text-white/85",
                 )
               }
             >
@@ -86,7 +96,11 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   {isActive && (
                     <motion.span
                       layoutId="nav-active"
-                      transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 500,
+                        damping: 36,
+                      }}
                       className="absolute inset-0 rounded-xl border border-accent/20 bg-accent/[0.09]"
                     />
                   )}
@@ -95,18 +109,25 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   )}
                   <Icon
                     size={17}
-                    className={cn('relative z-10 transition-colors', isActive ? 'accent-text' : 'text-white/35 group-hover:text-white/60')}
+                    className={cn(
+                      "relative z-10 transition-colors",
+                      isActive
+                        ? "accent-text"
+                        : "text-white/35 group-hover:text-white/60",
+                    )}
                   />
                   <span className="relative z-10">{item.label}</span>
                 </>
               )}
             </NavLink>
-          )
+          );
         })}
 
         {favGames.length > 0 && (
           <>
-            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">Избранное</p>
+            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+              Избранное
+            </p>
             {favGames.map((g) => (
               <NavLink
                 key={g.id}
@@ -115,9 +136,16 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]"
               >
                 <span className="relative h-8 w-11 shrink-0 overflow-hidden rounded-md border border-white/10">
-                  <GameArt kind={g.art} accent={g.accent} seed={3} className="h-full w-full" />
+                  <GameArt
+                    kind={g.art}
+                    accent={g.accent}
+                    seed={3}
+                    className="h-full w-full"
+                  />
                 </span>
-                <span className="truncate text-[12.5px] font-medium text-white/55 group-hover:text-white/90">{g.name}</span>
+                <span className="truncate text-[12.5px] font-medium text-white/55 group-hover:text-white/90">
+                  {g.name}
+                </span>
               </NavLink>
             ))}
           </>
@@ -125,7 +153,9 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         {recentGames.length > 0 && (
           <>
-            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">Недавно</p>
+            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+              Недавно
+            </p>
             {recentGames.map(
               (g) =>
                 g && (
@@ -136,9 +166,16 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]"
                   >
                     <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-white/10">
-                      <GameArt kind={g.art} accent={g.accent} seed={5} className="h-full w-full" />
+                      <GameArt
+                        kind={g.art}
+                        accent={g.accent}
+                        seed={5}
+                        className="h-full w-full"
+                      />
                     </span>
-                    <span className="truncate text-[12.5px] font-medium text-white/45 group-hover:text-white/85">{g.name}</span>
+                    <span className="truncate text-[12.5px] font-medium text-white/45 group-hover:text-white/85">
+                      {g.name}
+                    </span>
                   </NavLink>
                 ),
             )}
@@ -151,7 +188,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Sparkles size={12} /> Демо-режим
         </div>
         <p className="text-[11.5px] leading-relaxed text-white/45">
-          Вся валюта виртуальная. Реальные деньги не принимаются, выплаты невозможны.
+          Вся валюта виртуальная. Реальные деньги не принимаются, выплаты
+          невозможны.
         </p>
       </div>
 
@@ -166,7 +204,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <ChevronRight size={15} />
       </NavLink>
     </div>
-  )
+  );
 }
 
 export function Sidebar() {
@@ -174,10 +212,16 @@ export function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-white/[0.06] bg-ink-900/60 backdrop-blur-2xl lg:block">
       <SidebarContent />
     </aside>
-  )
+  );
 }
 
-export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MobileSidebar({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   return (
     <AnimatePresence>
       {open && (
@@ -193,7 +237,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             initial={{ x: -280 }}
             animate={{ x: 0 }}
             exit={{ x: -280 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
             className="absolute inset-y-0 left-0 w-[270px] border-r border-white/[0.08] bg-ink-900/95 backdrop-blur-2xl"
           >
             <SidebarContent onNavigate={onClose} />
@@ -201,5 +245,5 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
         </div>
       )}
     </AnimatePresence>
-  )
+  );
 }

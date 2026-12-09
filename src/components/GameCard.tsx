@@ -1,19 +1,25 @@
-import { Link } from 'react-router-dom'
-import { Heart, TrendingUp, Play } from 'lucide-react'
-import type { GameMeta } from '@/types'
-import { GameArt } from './GameArt'
-import { cn, formatMultiplier } from '@/lib/format'
-import { useStore } from '@/store/store'
-import { sfx } from '@/lib/sound'
-import { ACCENTS } from '@/lib/theme'
+import { Link } from "react-router-dom";
+import { Heart, TrendingUp, Play } from "lucide-react";
+import type { GameMeta } from "@/types";
+import { GameArt } from "./GameArt";
+import { cn, formatMultiplier } from "@/lib/format";
+import { useStore } from "@/store/store";
+import { sfx } from "@/lib/sound";
+import { ACCENTS } from "@/lib/theme";
 
-export function GameCard({ game, size = 'md' }: { game: GameMeta; size?: 'sm' | 'md' | 'lg' }) {
-  const favorites = useStore((s) => s.favorites)
-  const compact = useStore((s) => s.settings.compact)
-  const toggleFavorite = useStore((s) => s.toggleFavorite)
-  const stats = useStore((s) => s.stats.perGame[game.id])
-  const isFav = favorites.includes(game.id)
-  const accent = ACCENTS[game.accent]
+export function GameCard({
+  game,
+  size = "md",
+}: {
+  game: GameMeta;
+  size?: "sm" | "md" | "lg";
+}) {
+  const favorites = useStore((s) => s.favorites);
+  const compact = useStore((s) => s.settings.compact);
+  const toggleFavorite = useStore((s) => s.toggleFavorite);
+  const stats = useStore((s) => s.stats.perGame[game.id]);
+  const isFav = favorites.includes(game.id);
+  const accent = ACCENTS[game.accent];
 
   return (
     <div className="group relative">
@@ -24,11 +30,20 @@ export function GameCard({ game, size = 'md' }: { game: GameMeta; size?: 'sm' | 
       >
         <div
           className={cn(
-            'relative overflow-hidden',
-            compact ? 'aspect-[16/9]' : size === 'sm' ? 'aspect-[16/10]' : 'aspect-[16/11]',
+            "relative overflow-hidden",
+            compact
+              ? "aspect-[16/9]"
+              : size === "sm"
+                ? "aspect-[16/10]"
+                : "aspect-[16/11]",
           )}
         >
-          <GameArt kind={game.art} accent={game.accent} seed={game.id.length} className="h-full w-full transition-transform duration-700 group-hover:scale-[1.06]" />
+          <GameArt
+            kind={game.art}
+            accent={game.accent}
+            seed={game.id.length}
+            className="h-full w-full transition-transform duration-700 group-hover:scale-[1.06]"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/20 to-transparent opacity-80" />
 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
@@ -51,34 +66,42 @@ export function GameCard({ game, size = 'md' }: { game: GameMeta; size?: 'sm' | 
 
           <button
             type="button"
-            aria-label={isFav ? 'Убрать из избранного' : 'В избранное'}
+            aria-label={isFav ? "Убрать из избранного" : "В избранное"}
             onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              sfx.click()
-              toggleFavorite(game.id)
+              e.preventDefault();
+              e.stopPropagation();
+              sfx.click();
+              toggleFavorite(game.id);
             }}
             className={cn(
-              'absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-lg border backdrop-blur transition-all',
+              "absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-lg border backdrop-blur transition-all",
               isFav
-                ? 'border-ruby-400/40 bg-ruby-500/20 text-ruby-400'
-                : 'border-white/10 bg-black/40 text-white/40 opacity-0 hover:text-white group-hover:opacity-100',
+                ? "border-ruby-400/40 bg-ruby-500/20 text-ruby-400"
+                : "border-white/10 bg-black/40 text-white/40 opacity-0 hover:text-white group-hover:opacity-100",
             )}
           >
-            <Heart size={13} fill={isFav ? 'currentColor' : 'none'} />
+            <Heart size={13} fill={isFav ? "currentColor" : "none"} />
           </button>
 
           <div className="absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             <span className="grid h-12 w-12 place-items-center rounded-full border border-white/25 bg-black/50 backdrop-blur">
-              <Play size={18} className="ml-0.5 text-white" fill="currentColor" />
+              <Play
+                size={18}
+                className="ml-0.5 text-white"
+                fill="currentColor"
+              />
             </span>
           </div>
 
           <div className="absolute inset-x-0 bottom-0 p-2.5">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate font-display text-[13.5px] font-bold text-white">{game.name}</p>
-                <p className="mt-0.5 truncate text-[10.5px] text-white/40">{game.tagline}</p>
+                <p className="truncate font-display text-[13.5px] font-bold text-white">
+                  {game.name}
+                </p>
+                <p className="mt-0.5 truncate text-[10.5px] text-white/40">
+                  {game.tagline}
+                </p>
               </div>
               <span className="num shrink-0 rounded-md border border-white/10 bg-black/50 px-1.5 py-0.5 text-[9.5px] font-bold text-jade-300">
                 {game.rtp}%
@@ -88,11 +111,11 @@ export function GameCard({ game, size = 'md' }: { game: GameMeta; size?: 'sm' | 
         </div>
       </Link>
     </div>
-  )
+  );
 }
 
 export function GameRow({ game, rank }: { game: GameMeta; rank?: number }) {
-  const accent = ACCENTS[game.accent]
+  const accent = ACCENTS[game.accent];
   return (
     <Link
       to={`/game/${game.id}`}
@@ -105,16 +128,31 @@ export function GameRow({ game, rank }: { game: GameMeta; rank?: number }) {
         </span>
       )}
       <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-white/[0.08]">
-        <GameArt kind={game.art} accent={game.accent} seed={game.id.length + 2} className="h-full w-full" />
+        <GameArt
+          kind={game.art}
+          accent={game.accent}
+          seed={game.id.length + 2}
+          className="h-full w-full"
+        />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px] font-semibold text-white/85 group-hover:text-white">{game.name}</span>
-        <span className="block truncate text-[10.5px] text-white/30">{game.volatility} волатильность</span>
+        <span className="block truncate text-[12.5px] font-semibold text-white/85 group-hover:text-white">
+          {game.name}
+        </span>
+        <span className="block truncate text-[10.5px] text-white/30">
+          {game.volatility} волатильность
+        </span>
       </span>
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-white/30 transition-all group-hover:border-transparent group-hover:text-[#04120c]" style={{}}>
-        <span className="absolute h-7 w-7 rounded-lg opacity-0 transition-opacity group-hover:opacity-100" style={{ background: accent.hex }} />
+      <span
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-white/30 transition-all group-hover:border-transparent group-hover:text-[#04120c]"
+        style={{}}
+      >
+        <span
+          className="absolute h-7 w-7 rounded-lg opacity-0 transition-opacity group-hover:opacity-100"
+          style={{ background: accent.hex }}
+        />
         <TrendingUp size={13} className="relative z-10" />
       </span>
     </Link>
-  )
+  );
 }

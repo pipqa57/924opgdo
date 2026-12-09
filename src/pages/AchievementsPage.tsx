@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Trophy,
   Lock,
@@ -23,13 +23,18 @@ import {
   LayoutGrid,
   CalendarCheck,
   CalendarHeart,
-} from 'lucide-react'
-import { ACHIEVEMENTS, TIER_STYLE, levelFromXp, totalXpForLevel } from '@/data/achievements'
-import { useStore } from '@/store/store'
-import { GAMES } from '@/data/games'
-import { cn, formatCoins, formatDate } from '@/lib/format'
-import { Segmented } from '@/components/ui'
-import type { AchievementDef } from '@/types'
+} from "lucide-react";
+import {
+  ACHIEVEMENTS,
+  TIER_STYLE,
+  levelFromXp,
+  totalXpForLevel,
+} from "@/data/achievements";
+import { useStore } from "@/store/store";
+import { GAMES } from "@/data/games";
+import { cn, formatCoins, formatDate } from "@/lib/format";
+import { Segmented } from "@/components/ui";
+import type { AchievementDef } from "@/types";
 
 const ICONS: Record<string, typeof Trophy> = {
   Rocket,
@@ -52,47 +57,51 @@ const ICONS: Record<string, typeof Trophy> = {
   LayoutGrid,
   CalendarCheck,
   CalendarHeart,
-}
+};
 
 export function AchievementsPage() {
-  const achievements = useStore((s) => s.achievements)
-  const stats = useStore((s) => s.stats)
-  const xp = useStore((s) => s.xp)
-  const daily = useStore((s) => s.daily)
-  const transactions = useStore((s) => s.transactions)
-  const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all')
+  const achievements = useStore((s) => s.achievements);
+  const stats = useStore((s) => s.stats);
+  const xp = useStore((s) => s.xp);
+  const daily = useStore((s) => s.daily);
+  const transactions = useStore((s) => s.transactions);
+  const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
-  const level = levelFromXp(xp)
-  const unlockedCount = Object.keys(achievements).length
+  const level = levelFromXp(xp);
+  const unlockedCount = Object.keys(achievements).length;
 
-  const metrics: Record<AchievementDef['metric'], number> = useMemo(
+  const metrics: Record<AchievementDef["metric"], number> = useMemo(
     () => ({
       gamesPlayed: stats.gamesPlayed,
       wins: stats.wins,
-      deposits: transactions.filter((t) => t.type === 'deposit').length,
+      deposits: transactions.filter((t) => t.type === "deposit").length,
       biggestWin: stats.biggestWin,
       totalWagered: stats.totalWagered,
       level: level.level,
       distinctGames: Object.keys(stats.perGame).length,
       dailyStreak: daily.streak,
-      allGames: GAMES.filter((g) => (stats.perGame[g.id]?.plays ?? 0) > 0).length,
+      allGames: GAMES.filter((g) => (stats.perGame[g.id]?.plays ?? 0) > 0)
+        .length,
     }),
     [stats, transactions, level.level, daily.streak],
-  )
+  );
 
   const list = useMemo(() => {
-    let l = ACHIEVEMENTS
-    if (filter === 'unlocked') l = l.filter((a) => achievements[a.id])
-    if (filter === 'locked') l = l.filter((a) => !achievements[a.id])
+    let l = ACHIEVEMENTS;
+    if (filter === "unlocked") l = l.filter((a) => achievements[a.id]);
+    if (filter === "locked") l = l.filter((a) => !achievements[a.id]);
     return [...l].sort((a, b) => {
-      const ua = achievements[a.id] ? 0 : 1
-      const ub = achievements[b.id] ? 0 : 1
-      return ua - ub
-    })
-  }, [filter, achievements])
+      const ua = achievements[a.id] ? 0 : 1;
+      const ub = achievements[b.id] ? 0 : 1;
+      return ua - ub;
+    });
+  }, [filter, achievements]);
 
-  const totalRewards = ACHIEVEMENTS.reduce((a, x) => a + x.reward, 0)
-  const earnedRewards = ACHIEVEMENTS.filter((a) => achievements[a.id]).reduce((a, x) => a + x.reward, 0)
+  const totalRewards = ACHIEVEMENTS.reduce((a, x) => a + x.reward, 0);
+  const earnedRewards = ACHIEVEMENTS.filter((a) => achievements[a.id]).reduce(
+    (a, x) => a + x.reward,
+    0,
+  );
 
   return (
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
@@ -102,14 +111,18 @@ export function AchievementsPage() {
             <Trophy size={22} className="text-gold-400" /> Достижения
           </h1>
           <p className="mt-1 text-[12.5px] text-white/35">
-            Открыто {unlockedCount} из {ACHIEVEMENTS.length} · награды {formatCoins(earnedRewards)} / {formatCoins(totalRewards)}
+            Открыто {unlockedCount} из {ACHIEVEMENTS.length} · награды{" "}
+            {formatCoins(earnedRewards)} / {formatCoins(totalRewards)}
           </p>
         </div>
         <Segmented
           options={[
-            { value: 'all', label: 'Все' },
-            { value: 'unlocked', label: `Открыто ${unlockedCount}` },
-            { value: 'locked', label: `Закрыто ${ACHIEVEMENTS.length - unlockedCount}` },
+            { value: "all", label: "Все" },
+            { value: "unlocked", label: `Открыто ${unlockedCount}` },
+            {
+              value: "locked",
+              label: `Закрыто ${ACHIEVEMENTS.length - unlockedCount}`,
+            },
           ]}
           value={filter}
           onChange={(v) => setFilter(v)}
@@ -122,15 +135,23 @@ export function AchievementsPage() {
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-orchid-400/30 bg-orchid-500/10">
-              <span className="font-display text-2xl font-extrabold text-orchid-200">{level.level}</span>
+              <span className="font-display text-2xl font-extrabold text-orchid-200">
+                {level.level}
+              </span>
               <span className="absolute -bottom-1 rounded-full border border-orchid-400/40 bg-ink-900 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-orchid-300">
                 уровень
               </span>
             </div>
             <div>
-              <p className="font-display text-[15px] font-bold text-white">Прогресс уровня</p>
+              <p className="font-display text-[15px] font-bold text-white">
+                Прогресс уровня
+              </p>
               <p className="num text-[12px] text-white/40">
-                {formatCoins(xp)} XP · до {level.level + 1} уровня {formatCoins(Math.max(0, totalXpForLevel(level.level + 1) - xp))} XP
+                {formatCoins(xp)} XP · до {level.level + 1} уровня{" "}
+                {formatCoins(
+                  Math.max(0, totalXpForLevel(level.level + 1) - xp),
+                )}{" "}
+                XP
               </p>
             </div>
           </div>
@@ -143,24 +164,26 @@ export function AchievementsPage() {
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.max(2, level.progress * 100)}%` }}
-                transition={{ duration: 0.9, ease: 'easeOut' }}
+                transition={{ duration: 0.9, ease: "easeOut" }}
                 className="h-full rounded-full bg-orchid-grad"
-                style={{ boxShadow: '0 0 18px rgba(167,139,250,0.6)' }}
+                style={{ boxShadow: "0 0 18px rgba(167,139,250,0.6)" }}
               />
             </div>
-            <p className="mt-1 text-[10px] text-white/25">XP начисляется за каждую ставку и победу</p>
+            <p className="mt-1 text-[10px] text-white/25">
+              XP начисляется за каждую ставку и победу
+            </p>
           </div>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((a, i) => {
-          const unlockedAt = achievements[a.id]
-          const isUnlocked = Boolean(unlockedAt)
-          const tier = TIER_STYLE[a.tier]
-          const Icon = ICONS[a.icon] ?? Trophy
-          const current = metrics[a.metric] ?? 0
-          const progress = Math.min(1, current / a.goal)
+          const unlockedAt = achievements[a.id];
+          const isUnlocked = Boolean(unlockedAt);
+          const tier = TIER_STYLE[a.tier];
+          const Icon = ICONS[a.icon] ?? Trophy;
+          const current = metrics[a.metric] ?? 0;
+          const progress = Math.min(1, current / a.goal);
           return (
             <motion.div
               key={a.id}
@@ -168,52 +191,88 @@ export function AchievementsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(i * 0.02, 0.3) }}
               className={cn(
-                'relative overflow-hidden rounded-2xl border p-4 transition-all',
+                "relative overflow-hidden rounded-2xl border p-4 transition-all",
                 isUnlocked
-                  ? 'border-white/[0.12] bg-gradient-to-br'
-                  : 'border-white/[0.05] bg-ink-850/50',
+                  ? "border-white/[0.12] bg-gradient-to-br"
+                  : "border-white/[0.05] bg-ink-850/50",
                 isUnlocked && tier.bg,
               )}
             >
               {isUnlocked && (
-                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-25 blur-2xl" style={{ background: tier.color }} />
+                <div
+                  className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-25 blur-2xl"
+                  style={{ background: tier.color }}
+                />
               )}
               <div className="relative flex items-start gap-3">
                 <span
-                  className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl border', isUnlocked ? 'border-transparent' : 'border-white/[0.06] bg-white/[0.03]')}
-                  style={isUnlocked ? { background: `${tier.color}22`, color: tier.color } : { color: 'rgba(255,255,255,0.2)' }}
+                  className={cn(
+                    "grid h-11 w-11 shrink-0 place-items-center rounded-xl border",
+                    isUnlocked
+                      ? "border-transparent"
+                      : "border-white/[0.06] bg-white/[0.03]",
+                  )}
+                  style={
+                    isUnlocked
+                      ? { background: `${tier.color}22`, color: tier.color }
+                      : { color: "rgba(255,255,255,0.2)" }
+                  }
                 >
                   {isUnlocked ? <Icon size={19} /> : <Lock size={16} />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className={cn('truncate font-display text-[13px] font-bold', isUnlocked ? 'text-white' : 'text-white/55')}>
+                    <p
+                      className={cn(
+                        "truncate font-display text-[13px] font-bold",
+                        isUnlocked ? "text-white" : "text-white/55",
+                      )}
+                    >
                       {a.title}
                     </p>
                     <span
                       className="shrink-0 rounded px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider"
-                      style={{ background: `${tier.color}1f`, color: tier.color }}
+                      style={{
+                        background: `${tier.color}1f`,
+                        color: tier.color,
+                      }}
                     >
                       {tier.label}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-white/35">{a.description}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-white/35">
+                    {a.description}
+                  </p>
                 </div>
               </div>
 
               <div className="relative mt-3">
                 <div className="mb-1 flex items-center justify-between text-[10px]">
                   <span className="text-white/30">
-                    {isUnlocked ? 'Получено' : `${formatCoins(Math.min(current, a.goal), { compact: true })} / ${formatCoins(a.goal, { compact: true })}`}
+                    {isUnlocked
+                      ? "Получено"
+                      : `${formatCoins(Math.min(current, a.goal), { compact: true })} / ${formatCoins(a.goal, { compact: true })}`}
                   </span>
-                  <span className="num font-semibold" style={{ color: isUnlocked ? tier.color : 'rgba(255,255,255,0.3)' }}>
-                    {isUnlocked ? formatDate(unlockedAt, { short: true }) : `${Math.round(progress * 100)}%`}
+                  <span
+                    className="num font-semibold"
+                    style={{
+                      color: isUnlocked ? tier.color : "rgba(255,255,255,0.3)",
+                    }}
+                  >
+                    {isUnlocked
+                      ? formatDate(unlockedAt, { short: true })
+                      : `${Math.round(progress * 100)}%`}
                   </span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
                   <div
                     className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.max(2, progress * 100)}%`, background: isUnlocked ? tier.color : 'rgba(255,255,255,0.2)' }}
+                    style={{
+                      width: `${Math.max(2, progress * 100)}%`,
+                      background: isUnlocked
+                        ? tier.color
+                        : "rgba(255,255,255,0.2)",
+                    }}
                   />
                 </div>
               </div>
@@ -232,9 +291,9 @@ export function AchievementsPage() {
                 )}
               </div>
             </motion.div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

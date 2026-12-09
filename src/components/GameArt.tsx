@@ -1,26 +1,31 @@
-import type { GameArtKind, AccentKey } from '@/types'
+import type { GameArtKind, AccentKey } from "@/types";
 
 const ACCENT_HEX: Record<AccentKey, string> = {
-  jade: '#34D399',
-  gold: '#F2CE74',
-  orchid: '#A78BFA',
-  ruby: '#FB7185',
-  sky: '#38BDF8',
-}
+  jade: "#34D399",
+  gold: "#F2CE74",
+  orchid: "#A78BFA",
+  ruby: "#FB7185",
+  sky: "#38BDF8",
+};
 
 interface ArtProps {
-  kind: GameArtKind
-  accent: AccentKey
-  seed?: number
-  className?: string
+  kind: GameArtKind;
+  accent: AccentKey;
+  seed?: number;
+  className?: string;
 }
 
 /** Уникальные векторные иллюстрации для каждой игры — без внешних ассетов. */
 export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
-  const c = ACCENT_HEX[accent]
-  const id = `ga-${kind}-${accent}-${seed}`
+  const c = ACCENT_HEX[accent];
+  const id = `ga-${kind}-${accent}-${seed}`;
   return (
-    <svg viewBox="0 0 400 240" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg
+      viewBox="0 0 400 240"
+      className={className}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id={`${id}-bg`} cx="50%" cy="18%" r="90%">
           <stop offset="0%" stopColor={c} stopOpacity="0.34" />
@@ -42,21 +47,42 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <pattern id={`${id}-grid`} width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M24 0H0V24" fill="none" stroke={c} strokeOpacity="0.07" strokeWidth="1" />
+        <pattern
+          id={`${id}-grid`}
+          width="24"
+          height="24"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M24 0H0V24"
+            fill="none"
+            stroke={c}
+            strokeOpacity="0.07"
+            strokeWidth="1"
+          />
         </pattern>
       </defs>
       <rect width="400" height="240" fill={`url(#${id}-bg)`} />
       <rect width="400" height="240" fill={`url(#${id}-grid)`} />
       <Body kind={kind} c={c} id={id} seed={seed} />
     </svg>
-  )
+  );
 }
 
-function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string; seed: number }) {
-  const s = seed
+function Body({
+  kind,
+  c,
+  id,
+  seed,
+}: {
+  kind: GameArtKind;
+  c: string;
+  id: string;
+  seed: number;
+}) {
+  const s = seed;
   switch (kind) {
-    case 'plinko':
+    case "plinko":
       return (
         <g>
           <g fill={c} fillOpacity="0.55">
@@ -72,7 +98,7 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             )}
           </g>
           <g>
-            {['10×', '3×', '1.5×', '0.5×', '1.5×', '3×', '10×'].map((m, i) => (
+            {["10×", "3×", "1.5×", "0.5×", "1.5×", "3×", "10×"].map((m, i) => (
               <g key={i}>
                 <rect
                   x={22 + i * 51}
@@ -80,22 +106,56 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   width="46"
                   height="30"
                   rx="8"
-                  fill={i === 3 ? 'rgba(244,63,94,0.28)' : i === 0 || i === 6 ? 'rgba(242,206,116,0.22)' : 'rgba(255,255,255,0.06)'}
-                  stroke={i === 3 ? 'rgba(244,63,94,0.45)' : 'rgba(255,255,255,0.12)'}
+                  fill={
+                    i === 3
+                      ? "rgba(244,63,94,0.28)"
+                      : i === 0 || i === 6
+                        ? "rgba(242,206,116,0.22)"
+                        : "rgba(255,255,255,0.06)"
+                  }
+                  stroke={
+                    i === 3 ? "rgba(244,63,94,0.45)" : "rgba(255,255,255,0.12)"
+                  }
                 />
-                <text x={45 + i * 51} y={210} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff" opacity="0.85">
+                <text
+                  x={45 + i * 51}
+                  y={210}
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontWeight="700"
+                  fill="#fff"
+                  opacity="0.85"
+                >
                   {m}
                 </text>
               </g>
             ))}
           </g>
-          <circle cx={200 + (s % 3) * 12 - 12} cy="132" r="9" fill={c} filter={`url(#${id}-glow)`} />
-          <circle cx={200 + (s % 3) * 12 - 12} cy="132" r="4" fill="#fff" opacity="0.9" />
-          <path d={`M${200 - 8} 40 L${200 + (s % 3) * 12 - 18} 118`} stroke={c} strokeOpacity="0.35" strokeDasharray="4 6" strokeWidth="2" />
+          <circle
+            cx={200 + (s % 3) * 12 - 12}
+            cy="132"
+            r="9"
+            fill={c}
+            filter={`url(#${id}-glow)`}
+          />
+          <circle
+            cx={200 + (s % 3) * 12 - 12}
+            cy="132"
+            r="4"
+            fill="#fff"
+            opacity="0.9"
+          />
+          <path
+            d={`M${200 - 8} 40 L${200 + (s % 3) * 12 - 18} 118`}
+            stroke={c}
+            strokeOpacity="0.35"
+            strokeDasharray="4 6"
+            strokeWidth="2"
+          />
         </g>
-      )
+      );
 
-    case 'rocket':
+    case "rocket":
       return (
         <g>
           {Array.from({ length: 22 }).map((_, i) => (
@@ -115,26 +175,62 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             strokeWidth="3"
             strokeDasharray="7 6"
           />
-          <path d="M40 200 C110 190 130 150 180 140 C230 130 260 86 330 44 L330 200 L40 200 Z" fill={c} opacity="0.08" />
+          <path
+            d="M40 200 C110 190 130 150 180 140 C230 130 260 86 330 44 L330 200 L40 200 Z"
+            fill={c}
+            opacity="0.08"
+          />
           <g transform="translate(292 60) rotate(24) scale(1.15)">
-            <path d="M0 -34 C12 -22 16 -6 16 10 L-16 10 C-16 -6 -12 -22 0 -34 Z" fill="#E9F6F1" />
-            <path d="M0 -34 C6 -26 10 -16 11 -6 L-11 -6 C-10 -16 -6 -26 0 -34 Z" fill={c} />
-            <circle cx="0" cy="-2" r="6" fill="#0B1411" stroke={c} strokeWidth="2" />
+            <path
+              d="M0 -34 C12 -22 16 -6 16 10 L-16 10 C-16 -6 -12 -22 0 -34 Z"
+              fill="#E9F6F1"
+            />
+            <path
+              d="M0 -34 C6 -26 10 -16 11 -6 L-11 -6 C-10 -16 -6 -26 0 -34 Z"
+              fill={c}
+            />
+            <circle
+              cx="0"
+              cy="-2"
+              r="6"
+              fill="#0B1411"
+              stroke={c}
+              strokeWidth="2"
+            />
             <path d="M-16 2 L-27 18 L-16 14 Z" fill={c} opacity="0.9" />
             <path d="M16 2 L27 18 L16 14 Z" fill={c} opacity="0.9" />
-            <path d="M-9 14 Q0 46 9 14 Z" fill="#F2CE74" filter={`url(#${id}-glow)`} />
+            <path
+              d="M-9 14 Q0 46 9 14 Z"
+              fill="#F2CE74"
+              filter={`url(#${id}-glow)`}
+            />
             <path d="M-4 14 Q0 32 4 14 Z" fill="#fff" opacity="0.85" />
           </g>
-          <text x="36" y="74" fontSize="44" fontWeight="800" fill="#fff" opacity="0.9" fontFamily="Manrope,sans-serif">
+          <text
+            x="36"
+            y="74"
+            fontSize="44"
+            fontWeight="800"
+            fill="#fff"
+            opacity="0.9"
+            fontFamily="Manrope,sans-serif"
+          >
             4.28×
           </text>
-          <text x="38" y="96" fontSize="12" fontWeight="600" fill="#fff" opacity="0.4">
+          <text
+            x="38"
+            y="96"
+            fontSize="12"
+            fontWeight="600"
+            fill="#fff"
+            opacity="0.4"
+          >
             МНОЖИТЕЛЬ РАСТЁТ
           </text>
         </g>
-      )
+      );
 
-    case 'dice':
+    case "dice":
       return (
         <g>
           <g transform="translate(112 66) rotate(-12)">
@@ -148,7 +244,14 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             </g>
           </g>
           <g transform="translate(214 92) rotate(14)">
-            <rect width="76" height="76" rx="18" fill="#16211D" stroke={c} strokeWidth="2" />
+            <rect
+              width="76"
+              height="76"
+              rx="18"
+              fill="#16211D"
+              stroke={c}
+              strokeWidth="2"
+            />
             <g fill={c}>
               <circle cx="19" cy="19" r="5.5" />
               <circle cx="57" cy="57" r="5.5" />
@@ -163,16 +266,16 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             <circle cx="252" cy="210" r="4" />
           </g>
         </g>
-      )
+      );
 
-    case 'mines':
+    case "mines":
       return (
         <g>
           {Array.from({ length: 25 }).map((_, i) => {
-            const col = i % 5
-            const row = Math.floor(i / 5)
-            const isGem = i === 7
-            const isBomb = i === 13
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const isGem = i === 7;
+            const isBomb = i === 13;
             return (
               <g key={i}>
                 <rect
@@ -181,8 +284,20 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   width="34"
                   height="32"
                   rx="9"
-                  fill={isGem ? 'rgba(52,211,153,0.22)' : isBomb ? 'rgba(244,63,94,0.2)' : 'rgba(255,255,255,0.05)'}
-                  stroke={isGem ? c : isBomb ? 'rgba(244,63,94,0.6)' : 'rgba(255,255,255,0.1)'}
+                  fill={
+                    isGem
+                      ? "rgba(52,211,153,0.22)"
+                      : isBomb
+                        ? "rgba(244,63,94,0.2)"
+                        : "rgba(255,255,255,0.05)"
+                  }
+                  stroke={
+                    isGem
+                      ? c
+                      : isBomb
+                        ? "rgba(244,63,94,0.6)"
+                        : "rgba(255,255,255,0.1)"
+                  }
                   strokeWidth={isGem || isBomb ? 1.8 : 1}
                 />
                 {isGem && (
@@ -193,7 +308,12 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                 )}
                 {isBomb && (
                   <g>
-                    <circle cx={104 + col * 40 + 17} cy={30 + row * 38 + 16} r="7" fill="#F43F5E" />
+                    <circle
+                      cx={104 + col * 40 + 17}
+                      cy={30 + row * 38 + 16}
+                      r="7"
+                      fill="#F43F5E"
+                    />
                     <path
                       d={`M${104 + col * 40 + 17} ${30 + row * 38 + 9} v-5`}
                       stroke="#F43F5E"
@@ -203,18 +323,33 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   </g>
                 )}
               </g>
-            )
+            );
           })}
-          <text x="330" y="70" textAnchor="middle" fontSize="26" fontWeight="800" fill="#fff" opacity="0.9">
+          <text
+            x="330"
+            y="70"
+            textAnchor="middle"
+            fontSize="26"
+            fontWeight="800"
+            fill="#fff"
+            opacity="0.9"
+          >
             1.85×
           </text>
-          <text x="330" y="90" textAnchor="middle" fontSize="10" fill="#fff" opacity="0.4">
+          <text
+            x="330"
+            y="90"
+            textAnchor="middle"
+            fontSize="10"
+            fill="#fff"
+            opacity="0.4"
+          >
             СЛЕД. ЯЧЕЙКА
           </text>
         </g>
-      )
+      );
 
-    case 'limbo':
+    case "limbo":
       return (
         <g>
           <g stroke="#fff" strokeOpacity="0.07">
@@ -229,29 +364,47 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             strokeWidth="3.5"
             filter={`url(#${id}-glow)`}
           />
-          <path d={`M40 190 C90 186 110 150 150 132 C190 114 210 90 250 74 C280 62 310 58 340 56 L340 200 L40 200 Z`} fill={c} opacity="0.12" />
+          <path
+            d={`M40 190 C90 186 110 150 150 132 C190 114 210 90 250 74 C280 62 310 58 340 56 L340 200 L40 200 Z`}
+            fill={c}
+            opacity="0.12"
+          />
           <circle cx="340" cy="56" r="7" fill={c} />
           <circle cx="340" cy="56" r="14" fill={c} opacity="0.18" />
-          <text x="42" y="52" fontSize="34" fontWeight="800" fill="#fff" fontFamily="Manrope,sans-serif">
+          <text
+            x="42"
+            y="52"
+            fontSize="34"
+            fontWeight="800"
+            fill="#fff"
+            fontFamily="Manrope,sans-serif"
+          >
             18.46×
           </text>
-          <text x="44" y="72" fontSize="10" fill="#fff" opacity="0.4" letterSpacing="2">
+          <text
+            x="44"
+            y="72"
+            fontSize="10"
+            fill="#fff"
+            opacity="0.4"
+            letterSpacing="2"
+          >
             РЕЗУЛЬТАТ РАУНДА
           </text>
         </g>
-      )
+      );
 
-    case 'keno': {
-      const nums = Array.from({ length: 24 }, (_, i) => i + 1)
-      const picked = new Set([3, 7, 12, 17, 21])
-      const drawn = new Set([5, 7, 11, 17, 19, 21])
+    case "keno": {
+      const nums = Array.from({ length: 24 }, (_, i) => i + 1);
+      const picked = new Set([3, 7, 12, 17, 21]);
+      const drawn = new Set([5, 7, 11, 17, 19, 21]);
       return (
         <g>
           {nums.map((n, i) => {
-            const col = i % 8
-            const row = Math.floor(i / 8)
-            const isDrawn = drawn.has(n)
-            const isPicked = picked.has(n)
+            const col = i % 8;
+            const row = Math.floor(i / 8);
+            const isDrawn = drawn.has(n);
+            const isPicked = picked.has(n);
             return (
               <g key={n}>
                 <rect
@@ -260,8 +413,16 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   width="32"
                   height="34"
                   rx="9"
-                  fill={isDrawn && isPicked ? c : isPicked ? 'rgba(255,255,255,0.12)' : isDrawn ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.04)'}
-                  stroke={isDrawn ? c : 'rgba(255,255,255,0.1)'}
+                  fill={
+                    isDrawn && isPicked
+                      ? c
+                      : isPicked
+                        ? "rgba(255,255,255,0.12)"
+                        : isDrawn
+                          ? "rgba(255,255,255,0.16)"
+                          : "rgba(255,255,255,0.04)"
+                  }
+                  stroke={isDrawn ? c : "rgba(255,255,255,0.1)"}
                   strokeWidth={isDrawn ? 1.6 : 1}
                 />
                 <text
@@ -270,34 +431,39 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   textAnchor="middle"
                   fontSize="13"
                   fontWeight="700"
-                  fill={isDrawn && isPicked ? '#04120C' : '#fff'}
+                  fill={isDrawn && isPicked ? "#04120C" : "#fff"}
                   opacity={isDrawn || isPicked ? 1 : 0.55}
                 >
                   {n}
                 </text>
               </g>
-            )
+            );
           })}
         </g>
-      )
+      );
     }
 
-    case 'wheel': {
-      const segments = 12
-      const colors = [c, 'rgba(255,255,255,0.08)']
+    case "wheel": {
+      const segments = 12;
+      const colors = [c, "rgba(255,255,255,0.08)"];
       return (
         <g>
           <g transform="translate(200 120)">
-            <circle r="94" fill="#0B1210" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+            <circle
+              r="94"
+              fill="#0B1210"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="2"
+            />
             {Array.from({ length: segments }).map((_, i) => {
-              const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2
-              const a1 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2
-              const r = 88
-              const x0 = Math.cos(a0) * r
-              const y0 = Math.sin(a0) * r
-              const x1 = Math.cos(a1) * r
-              const y1 = Math.sin(a1) * r
-              const fill = i % 4 === 0 ? '#F2CE74' : colors[i % 2]
+              const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2;
+              const a1 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2;
+              const r = 88;
+              const x0 = Math.cos(a0) * r;
+              const y0 = Math.sin(a0) * r;
+              const x1 = Math.cos(a1) * r;
+              const y1 = Math.sin(a1) * r;
+              const fill = i % 4 === 0 ? "#F2CE74" : colors[i % 2];
               return (
                 <path
                   key={i}
@@ -307,7 +473,7 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
                   stroke="#060908"
                   strokeWidth="1.5"
                 />
-              )
+              );
             })}
             <circle r="26" fill="#0B1210" stroke={c} strokeWidth="2" />
             <circle r="8" fill={c} />
@@ -316,34 +482,57 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             </g>
           </g>
         </g>
-      )
+      );
     }
 
-    case 'slots': {
-      const symbols = ['7', '★', '◆']
+    case "slots": {
+      const symbols = ["7", "★", "◆"];
       return (
         <g>
-          <rect x="78" y="46" width="244" height="150" rx="22" fill="#0A100E" stroke="rgba(255,255,255,0.1)" strokeWidth="2" />
+          <rect
+            x="78"
+            y="46"
+            width="244"
+            height="150"
+            rx="22"
+            fill="#0A100E"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="2"
+          />
           {[0, 1, 2].map((i) => (
             <g key={i}>
-              <rect x={94 + i * 78} y="62" width="62" height="118" rx="14" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" />
+              <rect
+                x={94 + i * 78}
+                y="62"
+                width="62"
+                height="118"
+                rx="14"
+                fill="rgba(255,255,255,0.04)"
+                stroke="rgba(255,255,255,0.08)"
+              />
               <text
                 x={125 + i * 78}
                 y="136"
                 textAnchor="middle"
                 fontSize="46"
                 fontWeight="800"
-                fill={i === 1 ? '#F2CE74' : c}
+                fill={i === 1 ? "#F2CE74" : c}
                 filter={`url(#${id}-glow)`}
                 fontFamily="Manrope,sans-serif"
               >
                 {symbols[i]}
               </text>
-              <path d={`M${103 + i * 78} 152 H${147 + i * 78}`} stroke={c} strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
+              <path
+                d={`M${103 + i * 78} 152 H${147 + i * 78}`}
+                stroke={c}
+                strokeOpacity="0.35"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
             </g>
           ))}
           <g>
-            {['◆', '★', '7', '★', '◆'].map((sym, i) => (
+            {["◆", "★", "7", "★", "◆"].map((sym, i) => (
               <text
                 key={i}
                 x={112 + i * 44}
@@ -359,54 +548,113 @@ function Body({ kind, c, id, seed }: { kind: GameArtKind; c: string; id: string;
             ))}
           </g>
         </g>
-      )
+      );
     }
 
-    case 'baccarat':
-    case 'blackjack': {
-      const isBj = kind === 'blackjack'
+    case "baccarat":
+    case "blackjack": {
+      const isBj = kind === "blackjack";
       return (
         <g>
           <g transform="translate(96 54) rotate(-9)">
-            <rect width="78" height="112" rx="11" className="card-face" fill="#F3F8F6" />
-            <text x="14" y="30" fontSize="20" fontWeight="800" style={{ fill: '#16211D' }}>
+            <rect
+              width="78"
+              height="112"
+              rx="11"
+              className="card-face"
+              fill="#F3F8F6"
+            />
+            <text
+              x="14"
+              y="30"
+              fontSize="20"
+              fontWeight="800"
+              style={{ fill: "#16211D" }}
+            >
               A
             </text>
-            <text x="24" y="52" fontSize="24" style={{ fill: isBj ? '#0f766e' : '#b91c1c' }}>
+            <text
+              x="24"
+              y="52"
+              fontSize="24"
+              style={{ fill: isBj ? "#0f766e" : "#b91c1c" }}
+            >
               ♠
             </text>
           </g>
           <g transform="translate(168 62) rotate(5)">
-            <rect width="78" height="112" rx="11" className="card-face" fill="#F3F8F6" />
-            <text x="14" y="30" fontSize="20" fontWeight="800" style={{ fill: '#16211D' }}>
+            <rect
+              width="78"
+              height="112"
+              rx="11"
+              className="card-face"
+              fill="#F3F8F6"
+            />
+            <text
+              x="14"
+              y="30"
+              fontSize="20"
+              fontWeight="800"
+              style={{ fill: "#16211D" }}
+            >
               K
             </text>
-            <text x="24" y="52" fontSize="24" style={{ fill: '#b91c1c' }}>
+            <text x="24" y="52" fontSize="24" style={{ fill: "#b91c1c" }}>
               ♥
             </text>
           </g>
           <g transform="translate(246 58) rotate(-4)">
             <rect width="78" height="112" rx="11" className="card-back" />
-            <rect x="8" y="8" width="62" height="96" rx="7" fill="none" stroke="rgba(52,211,153,0.4)" />
-            <text x="39" y="66" textAnchor="middle" fontSize="24" fontWeight="800" fill="#34D399" opacity="0.7">
+            <rect
+              x="8"
+              y="8"
+              width="62"
+              height="96"
+              rx="7"
+              fill="none"
+              stroke="rgba(52,211,153,0.4)"
+            />
+            <text
+              x="39"
+              y="66"
+              textAnchor="middle"
+              fontSize="24"
+              fontWeight="800"
+              fill="#34D399"
+              opacity="0.7"
+            >
               L
             </text>
           </g>
-          <text x={isBj ? 84 : 84} y="206" fontSize="13" fontWeight="700" fill="#fff" opacity="0.5" letterSpacing="1.5">
-            {isBj ? '21 · BLACKJACK' : 'ИГРОК · БАНКИР'}
+          <text
+            x={isBj ? 84 : 84}
+            y="206"
+            fontSize="13"
+            fontWeight="700"
+            fill="#fff"
+            opacity="0.5"
+            letterSpacing="1.5"
+          >
+            {isBj ? "21 · BLACKJACK" : "ИГРОК · БАНКИР"}
           </text>
           <g transform="translate(300 170)">
             <circle r="26" fill={c} opacity="0.16" />
             <circle r="26" fill="none" stroke={c} strokeWidth="1.5" />
-            <text y="7" textAnchor="middle" fontSize="18" fontWeight="800" fill={c}>
-              {isBj ? '21' : '9'}
+            <text
+              y="7"
+              textAnchor="middle"
+              fontSize="18"
+              fontWeight="800"
+              fill={c}
+            >
+              {isBj ? "21" : "9"}
             </text>
           </g>
         </g>
-      )
+      );
     }
 
     default:
-      return null
+      return null;
   }
 }

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { Ghost, Home, Dices } from 'lucide-react'
+import { Link } from "react-router-dom";
+import { Ghost, Home, Dices } from "lucide-react";
 
 export function NotFoundPage() {
   return (
@@ -7,7 +7,9 @@ export function NotFoundPage() {
       <div className="mb-5 grid h-20 w-20 place-items-center rounded-3xl border border-white/[0.07] bg-white/[0.03]">
         <Ghost size={34} className="text-white/25" />
       </div>
-      <h1 className="font-display text-4xl font-extrabold tracking-tight text-white">404</h1>
+      <h1 className="font-display text-4xl font-extrabold tracking-tight text-white">
+        404
+      </h1>
       <p className="mt-2 text-sm text-white/40">
         Такой страницы нет. Возможно, игра переехала или ссылка устарела.
       </p>
@@ -20,5 +22,5 @@ export function NotFoundPage() {
         </Link>
       </div>
     </div>
-  )
+  );
 }

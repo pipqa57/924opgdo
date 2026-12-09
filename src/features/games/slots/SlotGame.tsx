@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { GameShell } from '../GameShell'
-import { BetPanel, Field, useStakeBounds } from '../BetPanel'
-import { GAMES_BY_ID } from '@/data/games'
-import { useStore } from '@/store/store'
-import { cn, formatCoins, formatMultiplier } from '@/lib/format'
-import { sfx } from '@/lib/sound'
-import { SLOT_CONFIGS, type SlotConfig, type SlotSymbol } from './config'
-import { evaluateSpin, spinGrid, type SpinEvaluation } from './engine'
-import { randomInt } from '@/lib/rng'
-import { Play, RotateCw, Zap, Gauge, Sparkles, Trophy } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { GameShell } from "../GameShell";
+import { BetPanel, Field, useStakeBounds } from "../BetPanel";
+import { GAMES_BY_ID } from "@/data/games";
+import { useStore } from "@/store/store";
+import { cn, formatCoins, formatMultiplier } from "@/lib/format";
+import { sfx } from "@/lib/sound";
+import { SLOT_CONFIGS, type SlotConfig, type SlotSymbol } from "./config";
+import { evaluateSpin, spinGrid, type SpinEvaluation } from "./engine";
+import { randomInt } from "@/lib/rng";
+import { Play, RotateCw, Zap, Gauge, Sparkles, Trophy } from "lucide-react";
 
-const CELL_H = 78
+const CELL_H = 78;
 // грид всегда сохраняет высоту остановленного барабана, поэтому подмена
 // слоя анимации не вызывает скачков раскладки
-const REEL_H = CELL_H * 3
+const REEL_H = CELL_H * 3;
 
 function Reel({
   column,
@@ -22,281 +22,337 @@ function Reel({
   stopDelay,
   theme,
 }: {
-  column: SlotSymbol[]
-  spinning: boolean
-  stopDelay: number
-  theme: SlotConfig['theme']
+  column: SlotSymbol[];
+  spinning: boolean;
+  stopDelay: number;
+  theme: SlotConfig["theme"];
 }) {
   const [flicker, setFlicker] = useState<SlotSymbol[]>(() =>
     Array.from({ length: 3 }, () => column[randomInt(column.length)]),
-  )
-  const raf = useRef(0)
-  const start = useRef(0)
+  );
+  const raf = useRef(0);
+  const start = useRef(0);
 
   useEffect(() => {
     if (!spinning) {
-      setFlicker(column)
-      return
+      setFlicker(column);
+      return;
     }
-    start.current = performance.now()
-    const pool = column
-    let last = 0
+    start.current = performance.now();
+    const pool = column;
+    let last = 0;
     const tick = () => {
-      const elapsed = performance.now() - start.current
-      const progress = Math.min(1, elapsed / stopDelay)
-      const speed = 55 + (1 - progress) * 90
+      const elapsed = performance.now() - start.current;
+      const progress = Math.min(1, elapsed / stopDelay);
+      const speed = 55 + (1 - progress) * 90;
       if (elapsed > last) {
-        last = elapsed + speed
-        setFlicker(Array.from({ length: 3 }, () => pool[randomInt(pool.length)]))
+        last = elapsed + speed;
+        setFlicker(
+          Array.from({ length: 3 }, () => pool[randomInt(pool.length)]),
+        );
       }
-      if (progress < 1) raf.current = requestAnimationFrame(tick)
+      if (progress < 1) raf.current = requestAnimationFrame(tick);
       else {
-        setFlicker(column)
+        setFlicker(column);
       }
-    }
-    raf.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf.current)
-  }, [spinning, stopDelay, column])
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [spinning, stopDelay, column]);
 
   return (
     <div
-      className={cn('relative overflow-hidden rounded-lg border border-white/[0.07]', theme.reelBg)}
+      className={cn(
+        "relative overflow-hidden rounded-lg border border-white/[0.07]",
+        theme.reelBg,
+      )}
       style={{ height: REEL_H }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-black/70 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-black/70 to-transparent" />
-      <div className={cn('transition-[filter] duration-150', spinning && 'reel-blur')}>
-        {spinning ? (
-          flicker.map((symbol, i) => (
-            <div
-              key={i}
-              className="grid place-items-center border-b border-white/[0.04] last:border-0"
-              style={{ height: CELL_H }}
-            >
-              <SymbolFace symbol={symbol} />
-            </div>
-          ))
-        ) : null}
+      <div
+        className={cn(
+          "transition-[filter] duration-150",
+          spinning && "reel-blur",
+        )}
+      >
+        {spinning
+          ? flicker.map((symbol, i) => (
+              <div
+                key={i}
+                className="grid place-items-center border-b border-white/[0.04] last:border-0"
+                style={{ height: CELL_H }}
+              >
+                <SymbolFace symbol={symbol} />
+              </div>
+            ))
+          : null}
       </div>
       {spinning && (
         <motion.div
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-white/[0.07] to-transparent"
-          animate={{ y: ['-100%', '100%'] }}
-          transition={{ duration: 0.45, repeat: Infinity, ease: 'linear' }}
+          animate={{ y: ["-100%", "100%"] }}
+          transition={{ duration: 0.45, repeat: Infinity, ease: "linear" }}
         />
       )}
     </div>
-  )
+  );
 }
 
-function SymbolFace({ symbol, highlighted, big }: { symbol: SlotSymbol; highlighted?: boolean; big?: boolean }) {
+function SymbolFace({
+  symbol,
+  highlighted,
+  big,
+}: {
+  symbol: SlotSymbol;
+  highlighted?: boolean;
+  big?: boolean;
+}) {
   return (
     <div
-      className={cn('relative grid place-items-center', highlighted && 'animate-pop')}
+      className={cn(
+        "relative grid place-items-center",
+        highlighted && "animate-pop",
+      )}
       style={{
         color: symbol.color,
-        textShadow: highlighted ? `0 0 24px ${symbol.glow ?? symbol.color}` : `0 4px 16px rgba(0,0,0,0.5)`,
+        textShadow: highlighted
+          ? `0 0 24px ${symbol.glow ?? symbol.color}`
+          : `0 4px 16px rgba(0,0,0,0.5)`,
       }}
     >
       <span
         className={cn(
-          'slot-symbol font-display font-extrabold leading-none',
-          big ? 'text-[26px] min-[420px]:text-[30px] sm:text-[34px]' : 'text-[24px] sm:text-[31px]',
+          "slot-symbol font-display font-extrabold leading-none",
+          big
+            ? "text-[26px] min-[420px]:text-[30px] sm:text-[34px]"
+            : "text-[24px] sm:text-[31px]",
         )}
-        style={{ letterSpacing: symbol.glyph.length > 1 ? '-0.04em' : 0 }}
+        style={{ letterSpacing: symbol.glyph.length > 1 ? "-0.04em" : 0 }}
       >
         {symbol.glyph}
       </span>
-      {symbol.kind === 'wild' && (
+      {symbol.kind === "wild" && (
         <span className="absolute -right-0.5 -top-0.5 rounded bg-white/15 px-1 text-[7px] font-black uppercase tracking-wide text-white/80">
           wild
         </span>
       )}
-      {symbol.kind === 'scatter' && (
+      {symbol.kind === "scatter" && (
         <span className="absolute -right-0.5 -top-0.5 rounded bg-gold-400/90 px-1 text-[7px] font-black uppercase tracking-wide text-[#2a1e08]">
           sc
         </span>
       )}
     </div>
-  )
+  );
 }
 
 export function SlotGame({ slotId }: { slotId: string }) {
-  const meta = GAMES_BY_ID[`slots-${slotId}`]
-  const config = SLOT_CONFIGS[slotId]
-  const game = meta
-  const { max } = useStakeBounds(game)
-  const balance = useStore((s) => s.balance)
-  const startBet = useStore((s) => s.startBet)
-  const finishBet = useStore((s) => s.finishBet)
-  const pushToast = useStore((s) => s.pushToast)
+  const meta = GAMES_BY_ID[`slots-${slotId}`];
+  const config = SLOT_CONFIGS[slotId];
+  const game = meta;
+  const { max } = useStakeBounds(game);
+  const balance = useStore((s) => s.balance);
+  const startBet = useStore((s) => s.startBet);
+  const finishBet = useStore((s) => s.finishBet);
+  const pushToast = useStore((s) => s.pushToast);
 
   // ?mock=1 — витрина интерфейса: показывает уже завершённый раунд без списания средств
   const mock = useMemo(() => {
-    if (typeof window === 'undefined') return null
-    return new URLSearchParams(window.location.search).get('mock') === '1'
-  }, [])
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("mock") === "1";
+  }, []);
   const mockRound = useMemo(() => {
-    if (!mock) return null
-    const startingBet = Math.max(game.minBet, config.lines.length * 20)
+    if (!mock) return null;
+    const startingBet = Math.max(game.minBet, config.lines.length * 20);
     // ищем сетку с выигрышем (не более 200 попыток, иначе берём как есть)
-    let best: { grid: ReturnType<typeof spinGrid>; ev: SpinEvaluation } | null = null
+    let best: { grid: ReturnType<typeof spinGrid>; ev: SpinEvaluation } | null =
+      null;
     for (let i = 0; i < 200; i++) {
-      const g = spinGrid(config)
-      const ev = evaluateSpin(config, g, startingBet)
-      if (!best || ev.totalPayout > best.ev.totalPayout) best = { grid: g, ev }
-      if (ev.lineWins.length > 1) break
+      const g = spinGrid(config);
+      const ev = evaluateSpin(config, g, startingBet);
+      if (!best || ev.totalPayout > best.ev.totalPayout) best = { grid: g, ev };
+      if (ev.lineWins.length > 1) break;
     }
-    return best
-  }, [mock, config, game.minBet])
+    return best;
+  }, [mock, config, game.minBet]);
 
-  const [stake, setStake] = useState(Math.max(game.minBet, config.lines.length * 20))
-  const [grid, setGrid] = useState(() => mockRound?.grid ?? spinGrid(config))
-  const [spinning, setSpinning] = useState(false)
-  const [evaluation, setEvaluation] = useState<SpinEvaluation | null>(() => (mockRound ? mockRound.ev : null))
-  const [turbo, setTurbo] = useState(false)
-  const [auto, setAuto] = useState(0)
-  const [lastWin, setLastWin] = useState<number | null>(() => (mockRound ? mockRound.ev.totalPayout : null))
-  const [history, setHistory] = useState<{ id: string; multiplier: number; win: number }[]>([])
-  const spinningRef = useRef(false)
-  const autoRef = useRef(0)
-  const stakeRef = useRef(stake)
-  stakeRef.current = stake
+  const [stake, setStake] = useState(
+    Math.max(game.minBet, config.lines.length * 20),
+  );
+  const [grid, setGrid] = useState(() => mockRound?.grid ?? spinGrid(config));
+  const [spinning, setSpinning] = useState(false);
+  const [evaluation, setEvaluation] = useState<SpinEvaluation | null>(() =>
+    mockRound ? mockRound.ev : null,
+  );
+  const [turbo, setTurbo] = useState(false);
+  const [auto, setAuto] = useState(0);
+  const [lastWin, setLastWin] = useState<number | null>(() =>
+    mockRound ? mockRound.ev.totalPayout : null,
+  );
+  const [history, setHistory] = useState<
+    { id: string; multiplier: number; win: number }[]
+  >([]);
+  const spinningRef = useRef(false);
+  const autoRef = useRef(0);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
 
-  const betIdRef = useRef<string | null>(null)
+  const betIdRef = useRef<string | null>(null);
 
-  const totalBet = stake
-  const lineBet = totalBet / config.lines.length
+  const totalBet = stake;
+  const lineBet = totalBet / config.lines.length;
 
   const runSpin = useCallback(() => {
-    if (spinningRef.current) return
-    const bet = stakeRef.current
+    if (spinningRef.current) return;
+    const bet = stakeRef.current;
     if (bet > useStore.getState().balance) {
-      setAuto(0)
-      autoRef.current = 0
-      pushToast({ title: 'Недостаточно монет', description: 'Пополните баланс', variant: 'lose' })
-      sfx.error()
-      return
+      setAuto(0);
+      autoRef.current = 0;
+      pushToast({
+        title: "Недостаточно монет",
+        description: "Пополните баланс",
+        variant: "lose",
+      });
+      sfx.error();
+      return;
     }
-    const res = startBet(game.id, bet)
+    const res = startBet(game.id, bet);
     if (!res.ok || !res.betId) {
-      setAuto(0)
-      autoRef.current = 0
-      return
+      setAuto(0);
+      autoRef.current = 0;
+      return;
     }
-    betIdRef.current = res.betId
-    spinningRef.current = true
-    setSpinning(true)
-    setEvaluation(null)
-    setLastWin(null)
-    sfx.spin()
+    betIdRef.current = res.betId;
+    spinningRef.current = true;
+    setSpinning(true);
+    setEvaluation(null);
+    setLastWin(null);
+    sfx.spin();
 
-    const nextGrid = spinGrid(config)
-    const ev = evaluateSpin(config, nextGrid, bet)
-    const baseDelay = turbo ? 240 : 520
-    const gap = turbo ? 110 : 240
+    const nextGrid = spinGrid(config);
+    const ev = evaluateSpin(config, nextGrid, bet);
+    const baseDelay = turbo ? 240 : 520;
+    const gap = turbo ? 110 : 240;
 
     nextGrid.forEach((_, r) => {
-      window.setTimeout(() => sfx.reelStop(r), baseDelay + r * gap)
-    })
+      window.setTimeout(() => sfx.reelStop(r), baseDelay + r * gap);
+    });
 
-    const totalDelay = baseDelay + (config.reels - 1) * gap + 90
+    const totalDelay = baseDelay + (config.reels - 1) * gap + 90;
     window.setTimeout(() => {
-      setGrid(nextGrid)
-      setSpinning(false)
-      spinningRef.current = false
-      setEvaluation(ev)
-      setLastWin(ev.totalPayout)
+      setGrid(nextGrid);
+      setSpinning(false);
+      spinningRef.current = false;
+      setEvaluation(ev);
+      setLastWin(ev.totalPayout);
       if (betIdRef.current) {
         finishBet(betIdRef.current, {
           payout: ev.totalPayout,
           multiplier: ev.totalMultiplier,
           meta: { slot: config.id, lines: ev.lineWins.length },
-        })
+        });
       }
-      setHistory((h) => [{ id: `${Date.now()}`, multiplier: ev.totalMultiplier, win: ev.totalPayout }, ...h].slice(0, 20))
+      setHistory((h) =>
+        [
+          {
+            id: `${Date.now()}`,
+            multiplier: ev.totalMultiplier,
+            win: ev.totalPayout,
+          },
+          ...h,
+        ].slice(0, 20),
+      );
 
       if (ev.totalPayout > 0) {
-        if (ev.totalMultiplier >= 20) sfx.jackpot()
-        else if (ev.totalMultiplier >= 5) sfx.bigWin()
-        else sfx.win()
+        if (ev.totalMultiplier >= 20) sfx.jackpot();
+        else if (ev.totalMultiplier >= 5) sfx.bigWin();
+        else sfx.win();
         if (ev.totalMultiplier >= 5) {
           pushToast({
-            title: ev.totalMultiplier >= 20 ? '🎉 Мега-занос!' : 'Крупный выигрыш',
+            title:
+              ev.totalMultiplier >= 20 ? "🎉 Мега-занос!" : "Крупный выигрыш",
             description: `${formatMultiplier(ev.totalMultiplier)} · +${formatCoins(ev.totalPayout)}`,
-            variant: 'win',
+            variant: "win",
             amount: ev.totalPayout,
-          })
+          });
         }
       } else {
-        sfx.tick()
+        sfx.tick();
       }
 
       if (autoRef.current > 0) {
-        autoRef.current -= 1
-        setAuto(autoRef.current)
+        autoRef.current -= 1;
+        setAuto(autoRef.current);
         if (autoRef.current > 0) {
-          window.setTimeout(() => runSpin(), turbo ? 320 : 820)
+          window.setTimeout(() => runSpin(), turbo ? 320 : 820);
         }
       }
-    }, totalDelay)
-  }, [config, finishBet, game.id, pushToast, startBet, turbo])
+    }, totalDelay);
+  }, [config, finishBet, game.id, pushToast, startBet, turbo]);
 
   const startAuto = (count: number) => {
-    if (spinningRef.current) return
-    autoRef.current = count
-    setAuto(count)
-    runSpin()
-  }
+    if (spinningRef.current) return;
+    autoRef.current = count;
+    setAuto(count);
+    runSpin();
+  };
 
   const stopAuto = () => {
-    autoRef.current = 0
-    setAuto(0)
-  }
+    autoRef.current = 0;
+    setAuto(0);
+  };
 
   useEffect(() => {
     return () => {
       if (betIdRef.current && spinningRef.current) {
-        useStore.getState().refundBet(betIdRef.current)
+        useStore.getState().refundBet(betIdRef.current);
       }
-    }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, []);
 
   const winCells = useMemo(() => {
-    const set = new Set<string>()
-    if (!evaluation) return set
-    evaluation.lineWins.forEach((w) => w.positions.forEach((p) => set.add(`${p.reel}-${p.row}`)))
-    evaluation.scatterWin?.positions.forEach((p) => set.add(`${p.reel}-${p.row}`))
-    return set
-  }, [evaluation])
+    const set = new Set<string>();
+    if (!evaluation) return set;
+    evaluation.lineWins.forEach((w) =>
+      w.positions.forEach((p) => set.add(`${p.reel}-${p.row}`)),
+    );
+    evaluation.scatterWin?.positions.forEach((p) =>
+      set.add(`${p.reel}-${p.row}`),
+    );
+    return set;
+  }, [evaluation]);
 
-  const topLine = evaluation?.lineWins[0]
+  const topLine = evaluation?.lineWins[0];
 
   const paytableRows = useMemo(
     () => [...config.symbols].sort((a, b) => b.pays[0] - a.pays[0]),
     [config.symbols],
-  )
+  );
 
   return (
     <GameShell
       game={game}
       history={
         <div className="flex flex-wrap gap-1.5">
-          {history.length === 0 && <span className="px-1 py-2 text-[12px] text-white/30">Спины появятся здесь</span>}
+          {history.length === 0 && (
+            <span className="px-1 py-2 text-[12px] text-white/30">
+              Спины появятся здесь
+            </span>
+          )}
           {history.map((h) => (
             <span
               key={h.id}
               className={cn(
-                'num rounded-md border px-2 py-1 text-[11px] font-bold',
+                "num rounded-md border px-2 py-1 text-[11px] font-bold",
                 h.win > 0
                   ? h.multiplier >= 10
-                    ? 'border-gold-400/35 bg-gold-400/12 text-gold-300'
-                    : 'border-jade-400/30 bg-jade-400/10 text-jade-300'
-                  : 'border-white/[0.07] bg-white/[0.03] text-white/35',
+                    ? "border-gold-400/35 bg-gold-400/12 text-gold-300"
+                    : "border-jade-400/30 bg-jade-400/10 text-jade-300"
+                  : "border-white/[0.07] bg-white/[0.03] text-white/35",
               )}
             >
-              {h.win > 0 ? formatMultiplier(h.multiplier) : '—'}
+              {h.win > 0 ? formatMultiplier(h.multiplier) : "—"}
             </span>
           ))}
         </div>
@@ -308,20 +364,34 @@ export function SlotGame({ slotId }: { slotId: string }) {
             {config.rules.map((r, i) => (
               <li key={i}>• {r}</li>
             ))}
-            <li>• RTP {game.rtp}% (измерено симуляцией 300 000 спинов) · волатильность {game.volatility}</li>
+            <li>
+              • RTP {game.rtp}% (измерено симуляцией 300 000 спинов) ·
+              волатильность {game.volatility}
+            </li>
           </ul>
           <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/35">Таблица выплат (× ставки на линию)</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/35">
+              Таблица выплат (× ставки на линию)
+            </p>
             <div className="space-y-1">
               {paytableRows.map((s) => (
-                <div key={s.id} className="flex items-center gap-2 text-[11.5px]">
-                  <span className="w-6 text-center font-bold" style={{ color: s.color }}>
+                <div
+                  key={s.id}
+                  className="flex items-center gap-2 text-[11.5px]"
+                >
+                  <span
+                    className="w-6 text-center font-bold"
+                    style={{ color: s.color }}
+                  >
                     {s.glyph}
                   </span>
                   <span className="w-20 truncate text-white/40">{s.name}</span>
                   <span className="num ml-auto flex gap-2">
                     {s.pays.map((p, i) => (
-                      <span key={i} className="rounded bg-white/[0.05] px-1.5 py-0.5 text-white/70">
+                      <span
+                        key={i}
+                        className="rounded bg-white/[0.05] px-1.5 py-0.5 text-white/70"
+                      >
                         {i + 3}× {p}×
                       </span>
                     ))}
@@ -344,16 +414,28 @@ export function SlotGame({ slotId }: { slotId: string }) {
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">На линию</p>
-                    <p className="num text-[13px] font-bold text-white">{formatCoins(lineBet)}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                      На линию
+                    </p>
+                    <p className="num text-[13px] font-bold text-white">
+                      {formatCoins(lineBet)}
+                    </p>
                   </div>
                   <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">Линий</p>
-                    <p className="num text-[13px] font-bold text-white">{config.lines.length}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                      Линий
+                    </p>
+                    <p className="num text-[13px] font-bold text-white">
+                      {config.lines.length}
+                    </p>
                   </div>
                 </div>
                 {auto > 0 ? (
-                  <button type="button" onClick={stopAuto} className="btn-danger w-full py-3.5 text-[15px]">
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger w-full py-3.5 text-[15px]"
+                  >
                     Остановить авто ({auto})
                   </button>
                 ) : (
@@ -363,8 +445,13 @@ export function SlotGame({ slotId }: { slotId: string }) {
                     disabled={spinning || stake > balance}
                     className="btn-primary w-full py-3.5 text-[15px]"
                   >
-                    <RotateCw size={17} className={spinning ? 'animate-spin' : ''} />
-                    {spinning ? 'Вращение…' : `Крутить · ${formatCoins(totalBet)}`}
+                    <RotateCw
+                      size={17}
+                      className={spinning ? "animate-spin" : ""}
+                    />
+                    {spinning
+                      ? "Вращение…"
+                      : `Крутить · ${formatCoins(totalBet)}`}
                   </button>
                 )}
                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -387,27 +474,36 @@ export function SlotGame({ slotId }: { slotId: string }) {
               <button
                 type="button"
                 onClick={() => {
-                  setTurbo((t) => !t)
-                  sfx.click()
+                  setTurbo((t) => !t);
+                  sfx.click();
                 }}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-[12px] font-semibold',
+                  "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-[12px] font-semibold",
                   turbo
-                    ? 'border-gold-400/40 bg-gold-400/12 text-gold-300'
-                    : 'border-white/[0.07] bg-white/[0.03] text-white/50',
+                    ? "border-gold-400/40 bg-gold-400/12 text-gold-300"
+                    : "border-white/[0.07] bg-white/[0.03] text-white/50",
                 )}
               >
                 <span className="flex items-center gap-1.5">
                   <Gauge size={14} /> Турбо-режим
                 </span>
-                <span>{turbo ? 'ВКЛ' : 'ВЫКЛ'}</span>
+                <span>{turbo ? "ВКЛ" : "ВЫКЛ"}</span>
               </button>
             </Field>
-            <Field label="Таблица выплат" hint={`Максимальный выигрыш ${formatCoins(Math.min(config.maxWinMultiplier * totalBet, max * config.maxWinMultiplier))}`}>
+            <Field
+              label="Таблица выплат"
+              hint={`Максимальный выигрыш ${formatCoins(Math.min(config.maxWinMultiplier * totalBet, max * config.maxWinMultiplier))}`}
+            >
               <div className="max-h-[164px] space-y-1 overflow-y-auto pr-1">
                 {paytableRows.map((s) => (
-                  <div key={s.id} className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1 text-[11px]">
-                    <span className="w-5 text-center font-bold" style={{ color: s.color }}>
+                  <div
+                    key={s.id}
+                    className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1 text-[11px]"
+                  >
+                    <span
+                      className="w-5 text-center font-bold"
+                      style={{ color: s.color }}
+                    >
                       {s.glyph}
                     </span>
                     <span className="truncate text-white/35">{s.name}</span>
@@ -426,22 +522,42 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className={cn('surface border p-4', lastWin > 0 ? 'border-gold-400/25' : 'border-white/[0.06]')}
+                className={cn(
+                  "surface border p-4",
+                  lastWin > 0 ? "border-gold-400/25" : "border-white/[0.06]",
+                )}
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
-                    {lastWin > 0 ? <Trophy size={12} /> : <Sparkles size={12} />} Последний спин
+                    {lastWin > 0 ? (
+                      <Trophy size={12} />
+                    ) : (
+                      <Sparkles size={12} />
+                    )}{" "}
+                    Последний спин
                   </span>
-                  <span className="num text-[11px] text-white/35">{evaluation?.totalMultiplier ? formatMultiplier(evaluation.totalMultiplier) : '—'}</span>
+                  <span className="num text-[11px] text-white/35">
+                    {evaluation?.totalMultiplier
+                      ? formatMultiplier(evaluation.totalMultiplier)
+                      : "—"}
+                  </span>
                 </div>
-                <p className={cn('num mt-1 font-display text-2xl font-extrabold', lastWin > 0 ? 'text-gold-300' : 'text-white/30')}>
-                  {lastWin > 0 ? `+${formatCoins(lastWin)}` : '0'}
+                <p
+                  className={cn(
+                    "num mt-1 font-display text-2xl font-extrabold",
+                    lastWin > 0 ? "text-gold-300" : "text-white/30",
+                  )}
+                >
+                  {lastWin > 0 ? `+${formatCoins(lastWin)}` : "0"}
                 </p>
                 {evaluation && evaluation.lineWins.length > 0 && (
                   <p className="mt-0.5 text-[11px] text-white/35">
-                    {evaluation.lineWins.length} {evaluation.lineWins.length === 1 ? 'линия' : 'линий'} ·{' '}
-                    {evaluation.scatterWin ? 'scatter ' : ''}
-                    {topLine ? `${config.symbols.find((s) => s.id === topLine.symbolId)?.name}` : ''}
+                    {evaluation.lineWins.length}{" "}
+                    {evaluation.lineWins.length === 1 ? "линия" : "линий"} ·{" "}
+                    {evaluation.scatterWin ? "scatter " : ""}
+                    {topLine
+                      ? `${config.symbols.find((s) => s.id === topLine.symbolId)?.name}`
+                      : ""}
                   </p>
                 )}
               </motion.div>
@@ -450,7 +566,13 @@ export function SlotGame({ slotId }: { slotId: string }) {
         </>
       }
     >
-      <div className={cn('relative overflow-hidden rounded-2xl border-2 p-2.5 sm:p-4', config.theme.frame, config.theme.cabinet)}>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-2xl border-2 p-2.5 sm:p-4",
+          config.theme.frame,
+          config.theme.cabinet,
+        )}
+      >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
 
         <div className="relative mb-2 flex items-center justify-between px-1">
@@ -478,7 +600,9 @@ export function SlotGame({ slotId }: { slotId: string }) {
         <div className="relative">
           <div
             className="grid gap-1.5 rounded-xl bg-black/50 p-1.5 sm:gap-2 sm:p-2"
-            style={{ gridTemplateColumns: `repeat(${config.reels}, minmax(0,1fr))` }}
+            style={{
+              gridTemplateColumns: `repeat(${config.reels}, minmax(0,1fr))`,
+            }}
           >
             {grid.map((column, r) => (
               <div key={r} className="relative">
@@ -489,16 +613,23 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   theme={config.theme}
                 />
                 {!spinning && (
-                  <div className="absolute inset-0 grid" style={{ gridTemplateRows: `repeat(${config.rows}, 1fr)` }}>
+                  <div
+                    className="absolute inset-0 grid"
+                    style={{ gridTemplateRows: `repeat(${config.rows}, 1fr)` }}
+                  >
                     {column.map((symbol, row) => (
                       <div
                         key={row}
                         className={cn(
-                          'relative grid place-items-center transition-all duration-200',
-                          winCells.has(`${r}-${row}`) && 'z-10',
+                          "relative grid place-items-center transition-all duration-200",
+                          winCells.has(`${r}-${row}`) && "z-10",
                         )}
                       >
-                        <SymbolFace symbol={symbol} highlighted={winCells.has(`${r}-${row}`)} big />
+                        <SymbolFace
+                          symbol={symbol}
+                          highlighted={winCells.has(`${r}-${row}`)}
+                          big
+                        />
                         {winCells.has(`${r}-${row}`) && (
                           <motion.span
                             initial={{ opacity: 0, scale: 0.6 }}
@@ -517,14 +648,24 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 {!spinning && (
                   <div className="pointer-events-none absolute inset-0">
                     {config.lines.map((rows, li) => {
-                      const active = evaluation?.lineWins.some((w) => w.lineIndex === li)
-                      if (!active) return null
+                      const active = evaluation?.lineWins.some(
+                        (w) => w.lineIndex === li,
+                      );
+                      if (!active) return null;
                       return (
-                        <svg key={li} viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                        <svg
+                          key={li}
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          className="absolute inset-0 h-full w-full"
+                        >
                           <path
                             d={rows
-                              .map((row, i) => `${i === 0 ? 'M' : 'L'}${(i / (config.reels - 1 || 1)) * 100} ${((row + 0.5) / config.rows) * 100}`)
-                              .join(' ')}
+                              .map(
+                                (row, i) =>
+                                  `${i === 0 ? "M" : "L"}${(i / (config.reels - 1 || 1)) * 100} ${((row + 0.5) / config.rows) * 100}`,
+                              )
+                              .join(" ")}
                             fill="none"
                             stroke={config.theme.accent}
                             strokeWidth="1.6"
@@ -533,7 +674,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                             strokeDasharray="3 2"
                           />
                         </svg>
-                      )
+                      );
                     })}
                   </div>
                 )}
@@ -553,15 +694,24 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   className="rounded-2xl border px-5 py-3 text-center backdrop-blur-md"
                   style={{
                     borderColor: `${config.theme.accent}70`,
-                    background: 'rgba(6,9,8,0.72)',
+                    background: "rgba(6,9,8,0.72)",
                     boxShadow: `0 0 60px -12px ${config.theme.accent}`,
                   }}
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: config.theme.accent }}>
-                    {evaluation.totalMultiplier >= 20 ? 'Мега-занос' : 'Выигрыш'}
+                  <p
+                    className="text-[10px] font-bold uppercase tracking-[0.25em]"
+                    style={{ color: config.theme.accent }}
+                  >
+                    {evaluation.totalMultiplier >= 20
+                      ? "Мега-занос"
+                      : "Выигрыш"}
                   </p>
-                  <p className="num font-display text-[30px] font-extrabold text-white">+{formatCoins(evaluation.totalPayout)}</p>
-                  <p className="num text-[11px] text-white/45">{formatMultiplier(evaluation.totalMultiplier)} от ставки</p>
+                  <p className="num font-display text-[30px] font-extrabold text-white">
+                    +{formatCoins(evaluation.totalPayout)}
+                  </p>
+                  <p className="num text-[11px] text-white/45">
+                    {formatMultiplier(evaluation.totalMultiplier)} от ставки
+                  </p>
                 </div>
               </motion.div>
             )}
@@ -575,8 +725,14 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 key={i}
                 className="num grid h-4 w-4 place-items-center rounded text-[8px] font-bold"
                 style={{
-                  background: evaluation?.lineWins.some((w) => w.lineIndex === i) ? `${config.theme.accent}35` : 'rgba(255,255,255,0.05)',
-                  color: evaluation?.lineWins.some((w) => w.lineIndex === i) ? config.theme.accent : 'rgba(255,255,255,0.25)',
+                  background: evaluation?.lineWins.some(
+                    (w) => w.lineIndex === i,
+                  )
+                    ? `${config.theme.accent}35`
+                    : "rgba(255,255,255,0.05)",
+                  color: evaluation?.lineWins.some((w) => w.lineIndex === i)
+                    ? config.theme.accent
+                    : "rgba(255,255,255,0.25)",
                 }}
               >
                 {i + 1}
@@ -584,10 +740,14 @@ export function SlotGame({ slotId }: { slotId: string }) {
             ))}
           </div>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-white/25">
-            {spinning ? 'Вращение…' : auto > 0 ? `Авто: осталось ${auto}` : 'Готово'}
+            {spinning
+              ? "Вращение…"
+              : auto > 0
+                ? `Авто: осталось ${auto}`
+                : "Готово"}
           </span>
         </div>
       </div>
     </GameShell>
-  )
+  );
 }

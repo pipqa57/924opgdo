@@ -1,6 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { Link, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Menu,
   Plus,
@@ -17,40 +17,43 @@ import {
   ChevronDown,
   Sparkles,
   X,
-} from 'lucide-react'
-import { Logo } from './Logo'
-import { useStore } from '@/store/store'
-import { cn, formatCoins } from '@/lib/format'
-import { levelFromXp } from '@/data/achievements'
-import { GAMES } from '@/data/games'
-import { GameArt } from './GameArt'
-import { sfx } from '@/lib/sound'
-import { DepositModal } from '@/features/wallet/DepositModal'
+} from "lucide-react";
+import { Logo } from "./Logo";
+import { useStore } from "@/store/store";
+import { cn, formatCoins } from "@/lib/format";
+import { levelFromXp } from "@/data/achievements";
+import { GAMES } from "@/data/games";
+import { GameArt } from "./GameArt";
+import { sfx } from "@/lib/sound";
+import { DepositModal } from "@/features/wallet/DepositModal";
 
 export function Header({ onMenu }: { onMenu: () => void }) {
-  const balance = useStore((s) => s.balance)
-  const settings = useStore((s) => s.settings)
-  const updateSettings = useStore((s) => s.updateSettings)
-  const profile = useStore((s) => s.profile)
-  const daily = useStore((s) => s.daily)
-  const canClaim = useStore((s) => s.canClaimDaily)
-  const achievements = useStore((s) => s.achievements)
-  const xp = useStore((s) => s.xp)
-  const navigate = useNavigate()
-  const level = useMemo(() => levelFromXp(xp), [xp])
+  const balance = useStore((s) => s.balance);
+  const settings = useStore((s) => s.settings);
+  const updateSettings = useStore((s) => s.updateSettings);
+  const profile = useStore((s) => s.profile);
+  const daily = useStore((s) => s.daily);
+  const canClaim = useStore((s) => s.canClaimDaily);
+  const achievements = useStore((s) => s.achievements);
+  const xp = useStore((s) => s.xp);
+  const navigate = useNavigate();
+  const level = useMemo(() => levelFromXp(xp), [xp]);
 
-  const [depositOpen, setDepositOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return GAMES.slice(0, 6)
+    const q = query.trim().toLowerCase();
+    if (!q) return GAMES.slice(0, 6);
     return GAMES.filter(
-      (g) => g.name.toLowerCase().includes(q) || g.nameRu.toLowerCase().includes(q) || g.tagline.toLowerCase().includes(q),
-    ).slice(0, 8)
-  }, [query])
+      (g) =>
+        g.name.toLowerCase().includes(q) ||
+        g.nameRu.toLowerCase().includes(q) ||
+        g.tagline.toLowerCase().includes(q),
+    ).slice(0, 8);
+  }, [query]);
 
   return (
     <>
@@ -60,8 +63,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             type="button"
             aria-label="Открыть меню"
             onClick={() => {
-              sfx.click()
-              onMenu()
+              sfx.click();
+              onMenu();
             }}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/60 transition-colors hover:text-white lg:hidden"
           >
@@ -90,10 +93,10 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <Link
               to="/bonuses"
               className={cn(
-                'relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all sm:flex',
+                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all sm:flex",
                 canClaim()
-                  ? 'border-gold-400/40 bg-gold-400/10 text-gold-300 hover:bg-gold-400/15'
-                  : 'border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white',
+                  ? "border-gold-400/40 bg-gold-400/10 text-gold-300 hover:bg-gold-400/15"
+                  : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
               )}
               title="Ежедневный бонус"
             >
@@ -108,11 +111,19 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
             <button
               type="button"
-              aria-label={settings.soundEnabled ? 'Выключить звук' : 'Включить звук'}
-              onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
+              aria-label={
+                settings.soundEnabled ? "Выключить звук" : "Включить звук"
+              }
+              onClick={() =>
+                updateSettings({ soundEnabled: !settings.soundEnabled })
+              }
               className="hidden h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/50 transition-colors hover:text-white sm:grid"
             >
-              {settings.soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              {settings.soundEnabled ? (
+                <Volume2 size={17} />
+              ) : (
+                <VolumeX size={17} />
+              )}
             </button>
 
             <div className="balance-chip">
@@ -121,7 +132,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               </span>
               <div className="min-w-0 leading-none">
                 <div className="num max-w-[74px] truncate text-[13px] font-bold tracking-tight text-white sm:max-w-[130px] sm:text-[15px]">
-                  {settings.hideBalance ? '••••••' : formatCoins(balance)}
+                  {settings.hideBalance ? "••••••" : formatCoins(balance)}
                 </div>
                 <div className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-wider text-white/30 sm:block">
                   виртуальные монеты
@@ -129,19 +140,27 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               </div>
               <button
                 type="button"
-                aria-label={settings.hideBalance ? 'Показать баланс' : 'Скрыть баланс'}
-                onClick={() => updateSettings({ hideBalance: !settings.hideBalance })}
+                aria-label={
+                  settings.hideBalance ? "Показать баланс" : "Скрыть баланс"
+                }
+                onClick={() =>
+                  updateSettings({ hideBalance: !settings.hideBalance })
+                }
                 className="ml-0.5 hidden rounded-md p-1 text-white/25 hover:text-white/60 sm:block"
               >
-                {settings.hideBalance ? <EyeOff size={13} /> : <Eye size={13} />}
+                {settings.hideBalance ? (
+                  <EyeOff size={13} />
+                ) : (
+                  <Eye size={13} />
+                )}
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => {
-                sfx.chip()
-                setDepositOpen(true)
+                sfx.chip();
+                setDepositOpen(true);
               }}
               className="btn-primary h-10 px-3 text-[13px] sm:px-4"
             >
@@ -153,20 +172,30 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               <button
                 type="button"
                 onClick={() => {
-                  sfx.click()
-                  setMenuOpen((v) => !v)
+                  sfx.click();
+                  setMenuOpen((v) => !v);
                 }}
                 className="flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] pl-1 pr-1.5 transition-colors hover:border-white/15 sm:pr-2.5"
                 aria-expanded={menuOpen}
               >
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-700 text-lg">{profile.avatar}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-700 text-lg">
+                  {profile.avatar}
+                </span>
                 <span className="hidden text-left leading-none sm:block">
-                  <span className="block max-w-[90px] truncate text-[12.5px] font-bold text-white">{profile.nickname}</span>
+                  <span className="block max-w-[90px] truncate text-[12.5px] font-bold text-white">
+                    {profile.nickname}
+                  </span>
                   <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-wider text-accent">
                     Уровень {level.level}
                   </span>
                 </span>
-                <ChevronDown size={14} className={cn('hidden text-white/30 transition-transform sm:block', menuOpen && 'rotate-180')} />
+                <ChevronDown
+                  size={14}
+                  className={cn(
+                    "hidden text-white/30 transition-transform sm:block",
+                    menuOpen && "rotate-180",
+                  )}
+                />
               </button>
 
               <AnimatePresence>
@@ -186,39 +215,60 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       className="surface absolute right-0 top-12 z-20 w-[268px] p-1.5"
                     >
                       <div className="flex items-center gap-3 rounded-xl p-2.5">
-                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-700 text-xl">{profile.avatar}</span>
+                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-700 text-xl">
+                          {profile.avatar}
+                        </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-bold text-white">{profile.nickname}</p>
-                          <p className="num text-[10.5px] text-white/35">{profile.id}</p>
+                          <p className="truncate text-[13.5px] font-bold text-white">
+                            {profile.nickname}
+                          </p>
+                          <p className="num text-[10.5px] text-white/35">
+                            {profile.id}
+                          </p>
                         </div>
                       </div>
                       <div className="mb-1.5 rounded-xl border border-white/[0.06] bg-black/25 p-2.5">
                         <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold">
-                          <span className="text-white/40">До уровня {level.level + 1}</span>
-                          <span className="num accent-text">{Math.round(level.progress * 100)}%</span>
+                          <span className="text-white/40">
+                            До уровня {level.level + 1}
+                          </span>
+                          <span className="num accent-text">
+                            {Math.round(level.progress * 100)}%
+                          </span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                          <div className="h-full rounded-full accent-bg" style={{ width: `${level.progress * 100}%` }} />
+                          <div
+                            className="h-full rounded-full accent-bg"
+                            style={{ width: `${level.progress * 100}%` }}
+                          />
                         </div>
                       </div>
                       {[
-                        { to: '/profile', label: 'Профиль', icon: User },
-                        { to: '/wallet', label: 'Кошелёк и операции', icon: Wallet },
-                        { to: '/achievements', label: 'Достижения', icon: Trophy },
-                        { to: '/settings', label: 'Настройки', icon: Settings },
+                        { to: "/profile", label: "Профиль", icon: User },
+                        {
+                          to: "/wallet",
+                          label: "Кошелёк и операции",
+                          icon: Wallet,
+                        },
+                        {
+                          to: "/achievements",
+                          label: "Достижения",
+                          icon: Trophy,
+                        },
+                        { to: "/settings", label: "Настройки", icon: Settings },
                       ].map((item) => (
                         <button
                           key={item.to}
                           type="button"
                           onClick={() => {
-                            setMenuOpen(false)
-                            navigate(item.to)
+                            setMenuOpen(false);
+                            navigate(item.to);
                           }}
                           className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
                         >
                           <item.icon size={15} className="text-white/35" />
                           {item.label}
-                          {item.to === '/achievements' && (
+                          {item.to === "/achievements" && (
                             <span className="num ml-auto rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-bold text-white/50">
                               {Object.keys(achievements).length}
                             </span>
@@ -227,16 +277,20 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       ))}
                       <div className="mt-1 flex items-center justify-between rounded-xl border border-gold-400/20 bg-gold-400/[0.07] p-2.5">
                         <div>
-                          <p className="text-[11px] font-bold text-gold-300">Бонус дня</p>
+                          <p className="text-[11px] font-bold text-gold-300">
+                            Бонус дня
+                          </p>
                           <p className="text-[10px] text-white/35">
-                            {canClaim() ? 'Доступен сейчас' : `Серия: ${daily.streak} дн.`}
+                            {canClaim()
+                              ? "Доступен сейчас"
+                              : `Серия: ${daily.streak} дн.`}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
-                            setMenuOpen(false)
-                            navigate('/bonuses')
+                            setMenuOpen(false);
+                            navigate("/bonuses");
                           }}
                           className="btn-gold px-2.5 py-1.5 text-[11px]"
                         >
@@ -279,10 +333,10 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   placeholder="Plinko, Rocket, слоты…"
                   className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
                   onKeyDown={(e) => {
-                    if (e.key === 'Escape') setSearchOpen(false)
-                    if (e.key === 'Enter' && results[0]) {
-                      setSearchOpen(false)
-                      navigate(`/game/${results[0].id}`)
+                    if (e.key === "Escape") setSearchOpen(false);
+                    if (e.key === "Enter" && results[0]) {
+                      setSearchOpen(false);
+                      navigate(`/game/${results[0].id}`);
                     }
                   }}
                 />
@@ -307,20 +361,31 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                     key={g.id}
                     type="button"
                     onClick={() => {
-                      setSearchOpen(false)
-                      setQuery('')
-                      navigate(`/game/${g.id}`)
+                      setSearchOpen(false);
+                      setQuery("");
+                      navigate(`/game/${g.id}`);
                     }}
                     className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06]"
                   >
                     <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10">
-                      <GameArt kind={g.art} accent={g.accent} seed={7} className="h-full w-full" />
+                      <GameArt
+                        kind={g.art}
+                        accent={g.accent}
+                        seed={7}
+                        className="h-full w-full"
+                      />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-white">{g.name}</span>
-                      <span className="block truncate text-[11px] text-white/35">{g.tagline}</span>
+                      <span className="block truncate text-[13px] font-semibold text-white">
+                        {g.name}
+                      </span>
+                      <span className="block truncate text-[11px] text-white/35">
+                        {g.tagline}
+                      </span>
                     </span>
-                    <span className="num shrink-0 text-[11px] font-bold text-white/30">RTP {g.rtp}%</span>
+                    <span className="num shrink-0 text-[11px] font-bold text-white/30">
+                      RTP {g.rtp}%
+                    </span>
                   </button>
                 ))}
               </div>
@@ -329,5 +394,5 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         )}
       </AnimatePresence>
     </>
-  )
+  );
 }
