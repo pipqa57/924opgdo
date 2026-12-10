@@ -120,7 +120,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               <Gift size={16} />
               <span className="hidden md:block">Бонус</span>
               {canClaim() && (
-                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-gold-400 text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-gold-400 text-[9px] font-black text-[#2a1e08]">
                   !
                 </span>
               )}

@@ -16,33 +16,6 @@ interface BetPanelProps {
   title?: string;
 }
 
-/**
- * «Липкая» панель действия для игрового экрана на телефоне.
- * Основная кнопка всегда в зоне большого пальца и не требует прокрутки,
- * но не перекрывает field ставки: он находится непосредственно над ней.
- */
-export function StickyAction({
-  children,
-  hint,
-}: {
-  children: ReactNode;
-  hint?: ReactNode;
-}) {
-  return (
-    <div
-      className="pointer-events-none fixed inset-x-0 z-[60] lg:hidden"
-      style={{ bottom: "calc(var(--tabbar-total) + 8px)" }}
-    >
-      <div className="pointer-events-auto mx-auto max-w-lg px-3">
-        <div className="rounded-xl border border-white/[0.1] bg-[#0b0e15]/95 p-2 shadow-[0_-10px_40px_-12px_rgba(0,0,0,0.95)] backdrop-blur-xl">
-          {hint}
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function useStakeBounds(game: GameMeta) {
   const balance = useStore((s) => s.balance);
   return useMemo(

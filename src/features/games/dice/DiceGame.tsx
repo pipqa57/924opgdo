@@ -145,11 +145,11 @@ export function DiceGame() {
         style={{ left: `calc(${value}% - 1.5px)` }}
         animate={{ opacity: rolling ? 1 : 1 }}
       >
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-gold-400 px-1.5 py-0.5 text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-gold-400 px-1.5 py-0.5 text-[9.5px] font-black text-[#2a1e08]">
           {value.toFixed(2)}
         </div>
       </motion.div>
-      <div className="absolute inset-x-0 bottom-1 flex justify-between px-2 text-[11px] sm:text-[9px] font-semibold text-white/25">
+      <div className="absolute inset-x-0 bottom-1 flex justify-between px-2 text-[9.5px] font-semibold text-white/30">
         <span>0</span>
         <span>25</span>
         <span>50</span>

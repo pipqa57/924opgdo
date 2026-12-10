@@ -175,11 +175,13 @@ describe("RTP механик", () => {
     }
   });
 
-  it("Baccarat: правила дают ожидаемый RTP (симуляция 30k раздач)", () => {
+  it("Baccarat: правила дают ожидаемый RTP (симуляция 120k раздач)", () => {
     let p = 0;
     let b = 0;
     let t = 0;
-    const N = 30000;
+    // 120k раздач вместо 30k: коридор ±0.4% остаётся тем же, но статистический
+    // разброс CSPRNG уменьшается вдвое — тест перестаёт быть «мигающим»
+    const N = 120000;
     let shoe = newShoe(8);
     let idx = 0;
     const draw = () => {
@@ -227,7 +229,7 @@ describe("RTP механик", () => {
     const total = p + b + t;
     const rtpPlayer = (p / total) * 2 + (t / total) * 1;
     const rtpBanker = (b / total) * 1.95 + (t / total) * 1;
-    // статистический разброс на 30k раздачах ~±0.4%, поэтому проверяем коридор
+    // статистический разброс на 120k раздачах ~±0.2%, проверяем коридор ±0.5%
     expect(rtpPlayer, `player RTP=${rtpPlayer.toFixed(4)}`).toBeGreaterThan(
       0.975,
     );

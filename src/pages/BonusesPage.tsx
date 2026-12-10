@@ -175,7 +175,7 @@ export function BonusesPage() {
                   >
                     <p
                       className={cn(
-                        "text-[11px] sm:text-[9px] font-bold uppercase tracking-wider",
+                        "text-[9px] font-bold uppercase tracking-[0.14em]",
                         claimed ? "text-gold-300" : "text-white/25",
                       )}
                     >

@@ -455,7 +455,7 @@ export function CoinAmount({
   return (
     <span className={cn("num inline-flex items-center gap-1.5", className)}>
       {showIcon && (
-        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[9px] font-black text-[#2a1e08]">
           L
         </span>
       )}

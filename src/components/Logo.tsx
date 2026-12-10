@@ -50,7 +50,7 @@ export function Logo({
           <div className="font-display text-[19px] font-extrabold tracking-[0.16em] text-white">
             LUMEN
           </div>
-          <div className="mt-1 text-[11px] sm:text-[9px] font-semibold uppercase tracking-[0.28em] text-white/30">
+          <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.28em] text-white/30">
             Virtual Casino
           </div>
         </div>
