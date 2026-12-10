@@ -1,5 +1,5 @@
 /* LUMEN · service worker для установки на домашний экран и офлайн-оболочки */
-const VERSION = 'lumen-v1'
+const VERSION = 'lumen-v2'
 // пути считаем относительно scope, чтобы работать и из подкаталога (GitHub Pages)
 const BASE = new URL('./', self.location).pathname
 const shell = (path) => BASE + path.replace(/^\//, '')
@@ -27,13 +27,16 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
 
-  // навигация: сеть, при офлайне — закешированная оболочка (SPA-роутинг работает)
+  // навигация: сеть, при офлайне — закешированная оболочка (SPA-роутинг работает).
+  // Ответы с ошибкой не кешируем, чтобы страница не «залипала» на битой сборке.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(VERSION).then((cache) => cache.put(shell('index.html'), copy))
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(VERSION).then((cache) => cache.put(shell('index.html'), copy))
+          }
           return response
         })
         .catch(() => caches.match(shell('index.html')).then((cached) => cached || Response.error())),

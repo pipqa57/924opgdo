@@ -26,9 +26,19 @@ const unlock = () => {
 window.addEventListener("pointerdown", unlock, { once: false });
 window.addEventListener("keydown", unlock, { once: false });
 
+// Приложение может жить в подкаталоге (GitHub Pages: /924opgdo/).
+// basename берём из <base> или из пути документа, чтобы роутер не считал
+// префикс каталога частью маршрута.
+const basename = (() => {
+  const baseTag = document.querySelector("base")?.getAttribute("href");
+  const path = baseTag ?? window.location.pathname;
+  const dir = path.endsWith("/") ? path : path.replace(/[^/]*$/, "");
+  return dir.replace(/\/$/, "") || "/";
+})();
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <App />
     </BrowserRouter>
   </React.StrictMode>,

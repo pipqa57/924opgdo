@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:pages": "BASE_URL=/924opgdo/ vite build && cp dist/index.html dist/404.html && touch dist/.nojekyll"
+    "build:pages": "BASE_URL=/924opgdo/ vite build && cp dist/index.html dist/404.html && touch dist/.nojekyll",
+    "build:docs": "node scripts/build-docs.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
