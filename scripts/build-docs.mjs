@@ -32,7 +32,7 @@ const page = `<!doctype html>
     <!-- база нужна и для относительных ассетов, и для BrowserRouter на прямых ссылках (/game/mines) -->
     <base href="/${repo}/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover" />
-    <meta name="theme-color" content="#101210" />
+    <meta name="theme-color" content="#07080C" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="LUMEN — виртуальное казино-симулятор: 15 игровых режимов на виртуальные монеты. Без реальных денег." />
     <title>LUMEN · Виртуальное казино</title>
@@ -56,7 +56,7 @@ const page = `<!doctype html>
 ${mods.map((m) => `    <link rel="modulepreload" crossorigin href="${rel(m)}" />`).join('\n')}
 ${css.map((c) => `    <link rel="stylesheet" crossorigin href="${rel(c)}" />`).join('\n')}
     <style>
-      html, body { margin: 0; min-height: 100%; background: #101210; color: #fff; }
+      html, body { margin: 0; min-height: 100%; background: #07080C; color: #fff; }
       .boot-warn {
         max-width: 460px; margin: 18vh auto; padding: 24px; border-radius: 18px;
         border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.04);

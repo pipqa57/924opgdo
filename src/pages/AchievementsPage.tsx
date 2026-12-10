@@ -104,13 +104,16 @@ export function AchievementsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
+      <div className="page-head mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <Trophy size={22} className="text-gold-400" /> Достижения
+          <h1 className="page-title">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-gold-400/12 text-gold-300 sm:h-9 sm:w-9">
+              <Trophy size={18} />
+            </span>
+            Достижения
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="page-sub">
             Открыто {unlockedCount} из {ACHIEVEMENTS.length} · награды{" "}
             {formatCoins(earnedRewards)} / {formatCoins(totalRewards)}
           </p>
@@ -130,15 +133,22 @@ export function AchievementsPage() {
       </div>
 
       {/* LEVEL CARD */}
-      <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-orchid-500/[0.12] via-ink-850/80 to-ink-900/80 p-5">
+      <div className="edge-light relative mt-4 overflow-hidden rounded-2xl border border-white/[0.09] p-5 shadow-e2">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(110% 130% at 100% 0%, rgba(var(--orchid-rgb),0.18), transparent 58%), linear-gradient(160deg, #14172a 0%, #0c0e16 100%)",
+          }}
+        />
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-orchid-500/20 blur-[80px]" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-orchid-400/30 bg-orchid-500/10">
+            <div className="relative grid h-16 w-16 place-items-center rounded-xl border border-orchid-400/30 bg-orchid-500/10">
               <span className="font-display text-2xl font-extrabold text-orchid-200">
                 {level.level}
               </span>
-              <span className="absolute -bottom-1 rounded-full border border-orchid-400/40 bg-ink-900 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-orchid-300">
+              <span className="absolute -bottom-1 rounded-full border border-orchid-400/40 bg-ink-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-orchid-300">
                 уровень
               </span>
             </div>
@@ -191,7 +201,7 @@ export function AchievementsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(i * 0.02, 0.3) }}
               className={cn(
-                "relative overflow-hidden rounded-2xl border p-4 transition-all",
+                "relative overflow-hidden rounded-xl border p-4 transition-all",
                 isUnlocked
                   ? "border-white/[0.12] bg-gradient-to-br"
                   : "border-white/[0.05] bg-ink-850/50",
@@ -207,7 +217,7 @@ export function AchievementsPage() {
               <div className="relative flex items-start gap-3">
                 <span
                   className={cn(
-                    "grid h-11 w-11 shrink-0 place-items-center rounded-xl border",
+                    "grid h-11 w-11 shrink-0 place-items-center rounded-lg border",
                     isUnlocked
                       ? "border-transparent"
                       : "border-white/[0.06] bg-white/[0.03]",
@@ -231,7 +241,7 @@ export function AchievementsPage() {
                       {a.title}
                     </p>
                     <span
-                      className="shrink-0 rounded px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider"
+                      className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider"
                       style={{
                         background: `${tier.color}1f`,
                         color: tier.color,

@@ -26,15 +26,16 @@ import { StatTile, EmptyState, Segmented } from "@/components/ui";
 import { ACCENTS } from "@/lib/theme";
 import { Link } from "react-router-dom";
 
+/* палитра графиков из дизайн-системы: один акцент + поддерживающие тона */
 const ACCENT_COLORS = [
-  "#00E58A",
-  "#F2CE74",
-  "#A78BFA",
+  "#1FE39B",
+  "#EECB7A",
+  "#8B7CF6",
   "#FB7185",
   "#38BDF8",
-  "#4ADE80",
-  "#FBBF24",
-  "#C084FC",
+  "#05A26D",
+  "#B98A32",
+  "#7059E0",
 ];
 
 export function StatsPage() {
@@ -133,13 +134,16 @@ export function StatsPage() {
   const distinctGames = Object.keys(stats.perGame).length;
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
+      <div className="page-head mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <BarChart3 size={22} className="text-accent" /> Статистика
+          <h1 className="page-title">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-accent/10 text-accent sm:h-9 sm:w-9">
+              <BarChart3 size={18} />
+            </span>
+            Статистика
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="page-sub">
             Аналитика ваших виртуальных сессий
           </p>
         </div>
@@ -227,7 +231,7 @@ export function StatsPage() {
                 title="Пока нет данных"
                 hint="Сыграйте несколько раундов — график построится автоматически"
                 action={
-                  <Link to="/games" className="btn-primary py-2 text-[12px]">
+                  <Link to="/games" className="btn-primary tap px-3.5 py-2.5 text-[12px]">
                     Перейти к играм
                   </Link>
                 }
@@ -306,11 +310,41 @@ export function StatsPage() {
           </div>
 
           <section className="surface overflow-hidden">
-            <header className="border-b border-white/[0.05] px-4 py-3">
-              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="border-b border-white/[0.055] px-4 py-3">
+              <h2 className="font-display text-[11px] font-extrabold uppercase tracking-[0.15em] text-white/50">
                 По играм
               </h2>
             </header>
+            <div className="divide-y divide-white/[0.04] md:hidden">
+              {perGame.slice(0, 8).map((g) => (
+                <div key={g.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-white/[0.08]">
+                    <GameArt
+                      kind={g.game!.art}
+                      accent={g.game!.accent}
+                      seed={g.id.length}
+                      className="h-full w-full"
+                    />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-semibold text-white/80">
+                      {g.game!.name}
+                    </p>
+                    <p className="num text-[10.5px] text-white/35">
+                      {g.plays} игр · ставка {formatCoins(g.wagered, { compact: true })}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "num shrink-0 text-[12px] font-bold",
+                      g.net >= 0 ? "text-jade-300" : "text-ruby-400",
+                    )}
+                  >
+                    {formatSigned(g.net)}
+                  </span>
+                </div>
+              ))}
+            </div>
             {perGame.length === 0 ? (
               <EmptyState
                 icon={<Activity size={20} />}
@@ -318,10 +352,10 @@ export function StatsPage() {
                 hint="Сыграйте в любую игру"
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[520px] text-left text-[12px]">
                   <thead>
-                    <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-wider text-white/30">
+                    <tr className="border-b border-white/[0.055] text-[10px] uppercase tracking-wider text-white/30">
                       <th className="px-4 py-2 font-semibold">Игра</th>
                       <th className="px-3 py-2 text-right font-semibold">
                         Игр

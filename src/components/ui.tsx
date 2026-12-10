@@ -30,7 +30,7 @@ export function IconButton({
         onClick?.();
       }}
       className={cn(
-        "grid h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/60 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-95",
+        "btn-icon",
         active && "border-accent/40 bg-accent/10 text-accent",
         className,
       )}
@@ -60,7 +60,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wide",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-[0.01em]",
         tones[tone],
         className,
       )}
@@ -90,8 +90,8 @@ export function Panel({
   return (
     <section className={cn("surface overflow-hidden", className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-4 py-3 sm:px-5">
-          <h3 className="flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.14em] text-white/55">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.055] px-4 py-3 sm:px-5">
+          <h3 className="flex items-center gap-2 font-display text-[12px] font-extrabold uppercase tracking-[0.15em] text-white/55">
             {icon}
             {title}
           </h3>
@@ -153,46 +153,46 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/70 backdrop-blur-md"
+            className="absolute inset-0 bg-[#04050a]/78 backdrop-blur-md"
           />
           <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            initial={{ opacity: 0, y: 34, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            exit={{ opacity: 0, y: 24, scale: 0.985 }}
+            transition={{ type: "spring", stiffness: 400, damping: 34, mass: 0.9 }}
             role="dialog"
             aria-modal="true"
             className={cn(
-              "surface relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none sm:max-h-[88vh] sm:rounded-2xl",
+              "sheet surface-glass relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl rounded-b-none sm:max-h-[88vh] sm:rounded-3xl",
               maxWidth,
             )}
             style={{ paddingBottom: "var(--safe-bottom)" }}
           >
             {/* ручка bottom-sheet на мобильном */}
-            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/15 sm:hidden" />
+            <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-white/18 sm:hidden" />
 
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-3 sm:px-5 sm:py-4">
-              <div>
-                <h2 className="font-display text-lg font-bold tracking-tight text-white">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.07] px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="min-w-0">
+                <h2 className="font-display text-[17px] font-extrabold tracking-tight text-white">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-[13px] text-white/45">{subtitle}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-snug text-white/45">{subtitle}</p>
                 )}
               </div>
               <IconButton
                 label="Закрыть"
                 onClick={onClose}
-                className="h-9 w-9 shrink-0"
+                className="h-11 w-11 shrink-0"
               >
-                <X size={16} />
+                <X size={17} />
               </IconButton>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:thin] sm:px-5">
               {children}
             </div>
             {footer && (
-              <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5 sm:py-4">
+              <div className="shrink-0 border-t border-white/[0.07] bg-black/25 px-4 py-3 sm:px-5 sm:py-4">
                 {footer}
               </div>
             )}
@@ -246,11 +246,7 @@ export function AmountInput({
 
   return (
     <div
-      className={cn(
-        "flex items-center gap-1 rounded-xl border border-white/[0.08] bg-black/30 px-2 transition-colors focus-within:border-accent/60",
-        disabled && "opacity-50",
-        className,
-      )}
+      className={cn("field-shell", disabled && "opacity-50", className)}
     >
       <button
         type="button"
@@ -262,9 +258,9 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-11 w-9 place-items-center rounded-sm text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-30 sm:h-9 sm:w-8"
       >
-        <Minus size={14} />
+        <Minus size={15} />
       </button>
       <div className="relative flex-1">
         <input
@@ -280,9 +276,9 @@ export function AmountInput({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          className="num w-full bg-transparent py-2.5 text-center text-[15px] font-bold text-white outline-none"
+          className="num w-full bg-transparent py-2.5 text-center text-[16px] font-bold text-white outline-none"
         />
-        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] uppercase tracking-[0.16em] text-white/25">
           {suffix}
         </span>
       </div>
@@ -297,9 +293,9 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-11 w-9 place-items-center rounded-sm text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-30 sm:h-9 sm:w-8"
       >
-        <Plus size={14} />
+        <Plus size={15} />
       </button>
     </div>
   );
@@ -327,16 +323,18 @@ export function Toggle({
         onChange(!checked);
       }}
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200",
-        checked ? "bg-[color:var(--accent-strong)]" : "bg-white/15",
+        "relative h-7 w-[52px] shrink-0 rounded-full border transition-colors duration-200",
+        checked
+          ? "border-transparent bg-[color:var(--accent-strong)] shadow-[0_6px_18px_-8px_rgba(var(--accent-rgb),0.9)]"
+          : "border-white/10 bg-white/[0.12]",
       )}
     >
       <motion.span
         layout
-        transition={{ type: "spring", stiffness: 500, damping: 32 }}
+        transition={{ type: "spring", stiffness: 520, damping: 34 }}
         className={cn(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-md",
-          checked ? "left-[22px]" : "left-0.5",
+          "absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full bg-white shadow-md",
+          checked ? "left-[26px]" : "left-[3px]",
         )}
       />
     </button>
@@ -361,7 +359,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-xl border border-white/[0.07] bg-black/30 p-1",
+        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-lg border border-white/[0.08] bg-black/30 p-1",
         className,
       )}
     >
@@ -376,17 +374,17 @@ export function Segmented<T extends string>({
               onChange(o.value);
             }}
             className={cn(
-              "relative shrink-0 whitespace-nowrap rounded-lg font-semibold transition-colors",
+              "relative shrink-0 whitespace-nowrap rounded-sm font-semibold transition-colors",
               size === "sm"
-                ? "px-2.5 py-1 text-[11px]"
-                : "px-3.5 py-1.5 text-[13px]",
+                ? "px-2.5 py-1.5 text-[11.5px]"
+                : "px-3.5 py-2 text-[12.5px] sm:py-1.5",
               active ? "text-[#04120c]" : "text-white/50 hover:text-white/85",
             )}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${options.map((x) => x.value).join("")}`}
-                className="absolute inset-0 rounded-lg bg-accent"
+                className="absolute inset-0 rounded-sm bg-accent shadow-[0_4px_14px_-8px_rgba(var(--accent-rgb),0.9)]"
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}
               />
             )}
@@ -421,9 +419,9 @@ export function StatTile({
     orchid: "text-orchid-300",
   };
   return (
-    <div className="surface-2 p-4">
+    <div className="surface-2 edge-light p-3.5 sm:p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">
+        <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/35">
           {label}
         </span>
         <span className="text-white/25">{icon}</span>
@@ -482,7 +480,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.07] bg-white/[0.03] text-white/30">
+      <div className="grid h-14 w-14 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.035] text-white/30">
         {icon}
       </div>
       <div>
@@ -514,4 +512,174 @@ export function useStakePresets(balance: number, min: number, max: number) {
 
 export function CoinIcon({ size = 16 }: { size?: number }) {
   return <Coins size={size} />;
+}
+
+/* ---------------- Motion primitives (Agent 6) ---------------- */
+
+/**
+ * Появление секции при попадании во вьюпорт.
+ * Лёгкий вариант: без тяжёлых blur и layout-анимаций, что важно для FPS на телефонах.
+ */
+export function Reveal({
+  children,
+  delay = 0,
+  y = 12,
+  className,
+}: {
+  children: ReactNode;
+  delay?: number;
+  y?: number;
+  className?: string;
+}) {
+  // без IntersectionObserver (старые браузеры, jsdom) показываем контент сразу —
+  // никакого «невидимого» контента быть не должно
+  const supported =
+    typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
+
+  if (!supported) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Нажатие: тактильная микрокопия (только transform, GPU-friendly). */
+export function Pressable({
+  children,
+  className,
+  onClick,
+  label,
+  disabled,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+  label?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <motion.button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      whileTap={disabled ? undefined : { scale: 0.97 }}
+      whileHover={disabled ? undefined : { y: -1 }}
+      transition={{ type: "spring", stiffness: 500, damping: 32 }}
+      className={className}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+/** Плавная смена чисел (баланс, множители). */
+export function AnimatedNumber({
+  value,
+  format,
+  className,
+}: {
+  value: number;
+  format?: (v: number) => string;
+  className?: string;
+}) {
+  const [display, setDisplay] = useState(value);
+  const prev = useRef(value);
+
+  useEffect(() => {
+    const from = prev.current;
+    const to = value;
+    prev.current = value;
+    if (from === to) return;
+    const reduced =
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.motion === "reduced";
+    if (reduced) {
+      setDisplay(to);
+      return;
+    }
+    const start = performance.now();
+    const duration = 520;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(from + (to - from) * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else setDisplay(to);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  return (
+    <span className={className}>
+      {format ? format(display) : Math.round(display).toLocaleString("ru-RU")}
+    </span>
+  );
+}
+
+/** Полоса прогресса с градиентом и свечением. */
+export function ProgressBar({
+  value,
+  className,
+  tone = "accent",
+  height = 8,
+}: {
+  value: number;
+  className?: string;
+  tone?: "accent" | "gold" | "orchid";
+  height?: number;
+}) {
+  const tones = {
+    accent: "linear-gradient(90deg, var(--accent-deep), var(--accent-soft))",
+    gold: "linear-gradient(90deg, #b98a32, #fbe9b8)",
+    orchid: "linear-gradient(90deg, #7059e0, #c3b8fd)",
+  };
+  const glow = {
+    accent: "rgba(var(--accent-rgb),0.65)",
+    gold: "rgba(var(--gold-rgb),0.55)",
+    orchid: "rgba(var(--orchid-rgb),0.6)",
+  };
+  return (
+    <div
+      className={cn("relative w-full overflow-hidden rounded-full bg-white/[0.07]", className)}
+      style={{ height }}
+      role="progressbar"
+      aria-valuenow={Math.round(Math.min(1, Math.max(0, value)) * 100)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <motion.div
+        initial={{ width: 0 }}
+        animate={{ width: `${Math.max(1.5, Math.min(1, value) * 100)}%` }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        className="h-full rounded-full"
+        style={{ background: tones[tone], boxShadow: `0 0 14px ${glow[tone]}` }}
+      />
+    </div>
+  );
+}
+
+/** Skeleton-плейсхолдер карточки игры. */
+export function GameCardSkeleton() {
+  return (
+    <div className="surface overflow-hidden p-0">
+      <div className="skeleton aspect-[16/11] w-full rounded-none" />
+      <div className="space-y-2 p-3">
+        <div className="skeleton h-3 w-3/5" />
+        <div className="skeleton h-2.5 w-2/5" />
+      </div>
+    </div>
+  );
 }

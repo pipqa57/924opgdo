@@ -4,44 +4,35 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ChevronRight,
+  Dices,
   Flame,
   Gift,
   Heart,
   History,
   Play,
+  Plus,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   Trophy,
-  Users,
   Zap,
-  ShieldCheck,
-  Dices,
 } from "lucide-react";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { GameCard, GameRow } from "@/components/GameCard";
 import { MobileHome } from "@/components/MobileHome";
 import { GameArt } from "@/components/GameArt";
 import { useStore } from "@/store/store";
-import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
+import { cn, formatCoins, formatMultiplier } from "@/lib/format";
 import { randomFloat, randomInt, pick } from "@/lib/rng";
 import { levelFromXp, ACHIEVEMENTS } from "@/data/achievements";
 import { ACCENTS } from "@/lib/theme";
 import { sfx } from "@/lib/sound";
-import { GameArt as GA } from "@/components/GameArt";
+import { DepositModal } from "@/features/wallet/DepositModal";
+import { ProgressBar, Reveal } from "@/components/ui";
 
 const PLAYERS = [
-  "NeonWolf",
-  "Astra",
-  "LuckyOrel",
-  "Kryptos",
-  "Максим",
-  "V1rtuoso",
-  "SilverFox",
-  "Nika",
-  "ZeroCool",
-  "Aurum",
-  "Сокол",
-  "Jade",
+  "NeonWolf", "Astra", "LuckyOrel", "Kryptos", "Максим", "V1rtuoso",
+  "SilverFox", "Nika", "ZeroCool", "Aurum", "Сокол", "Jade",
 ];
 const AVATARS = ["🦊", "🐺", "🦁", "🐉", "🦉", "🐯", "🦅", "🐼", "🐸", "🦈"];
 
@@ -52,7 +43,6 @@ interface LiveWin {
   gameId: string;
   multiplier: number;
   amount: number;
-  at: Date;
 }
 
 function useLiveWins(count = 8) {
@@ -68,7 +58,6 @@ function useLiveWins(count = 8) {
         gameId: game.id,
         multiplier,
         amount: Math.round(50 * multiplier * (0.5 + randomFloat() * 40)),
-        at: new Date(Date.now() - randomInt(600000)),
       };
     }),
   );
@@ -87,7 +76,6 @@ function useLiveWins(count = 8) {
             gameId: game.id,
             multiplier,
             amount: Math.round(50 * multiplier * (0.5 + randomFloat() * 40)),
-            at: new Date(),
           },
           ...prev,
         ].slice(0, count),
@@ -110,419 +98,396 @@ export function HomePage() {
   const claimDaily = useStore((s) => s.claimDaily);
   const dailyReward = useStore((s) => s.dailyReward());
   const achievements = useStore((s) => s.achievements);
+  const hideBalance = useStore((s) => s.settings.hideBalance);
   const liveWins = useLiveWins();
+  const [depositOpen, setDepositOpen] = useState(false);
 
   const level = useMemo(() => levelFromXp(xp), [xp]);
-  const favoriteGames = GAMES.filter((g) => favorites.includes(g.id)).slice(
-    0,
-    6,
-  );
+  const favoriteGames = GAMES.filter((g) => favorites.includes(g.id)).slice(0, 6);
   const recentGames = recent.map((id) => GAMES_BY_ID[id]).filter(Boolean);
-  const popular = useMemo(() => {
-    return [...GAMES]
-      .map((g) => ({
-        g,
-        score:
-          (stats.perGame[g.id]?.plays ?? 0) +
-          (g.badge === "Хит" ? 40 : 0) +
-          (g.badge === "Топ" ? 25 : 0) +
-          (g.category === "originals" ? 12 : 0),
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((x) => x.g);
-  }, [stats.perGame]);
+  const popular = useMemo(
+    () =>
+      [...GAMES]
+        .map((g) => ({
+          g,
+          score:
+            (stats.perGame[g.id]?.plays ?? 0) +
+            (g.badge === "Хит" ? 40 : 0) +
+            (g.badge === "Топ" ? 25 : 0) +
+            (g.category === "originals" ? 12 : 0),
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6)
+        .map((x) => x.g),
+    [stats.perGame],
+  );
 
-  const leaderboard = useMemo(() => {
-    return [...GAMES]
-      .map((g) => ({ g, plays: stats.perGame[g.id]?.plays ?? 0 }))
-      .filter((x) => x.plays > 0)
-      .sort((a, b) => b.plays - a.plays)
-      .slice(0, 5);
-  }, [stats.perGame]);
+  const leaderboard = useMemo(
+    () =>
+      [...GAMES]
+        .map((g) => ({ g, plays: stats.perGame[g.id]?.plays ?? 0 }))
+        .filter((x) => x.plays > 0)
+        .sort((a, b) => b.plays - a.plays)
+        .slice(0, 5),
+    [stats.perGame],
+  );
 
-  const nextAchievements = ACHIEVEMENTS.filter(
-    (a) => !achievements[a.id],
-  ).slice(0, 3);
+  const nextAchievements = ACHIEVEMENTS.filter((a) => !achievements[a.id]).slice(0, 3);
+  const heroGame = popular[0] ?? GAMES[0];
 
   const desktop = (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      {/* HERO — только планшет и десктоп: мобильная версия в MobileHome */}
-      <section className="relative mt-3 hidden overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/80 via-ink-900/70 to-ink-950 lg:block">
+    <div className="mx-auto max-w-[1500px] px-5 pb-12">
+      {/* ═════════ HERO ═════════ */}
+      <section className="relative mt-4 overflow-hidden rounded-3xl border border-white/[0.08] shadow-e3">
         <div className="pointer-events-none absolute inset-0">
           <div
-            className="absolute -left-24 -top-32 h-[min(420px,100vw)] w-[min(420px,100vw)] rounded-full opacity-40 blur-[100px]"
+            className="absolute inset-0 opacity-90"
             style={{
               background:
-                "radial-gradient(circle, rgba(var(--accent-rgb),0.5), transparent 70%)",
+                "radial-gradient(120% 120% at 8% 0%, rgba(var(--accent-rgb),0.22), transparent 55%), radial-gradient(80% 90% at 92% 10%, rgba(var(--orchid-rgb),0.2), transparent 58%), linear-gradient(160deg, #12162300, #0a0c13 60%, #080a10 100%)",
             }}
           />
-          <div className="absolute -right-20 top-0 h-[min(380px,100vw)] w-[min(380px,100vw)] rounded-full bg-orchid-500/20 opacity-50 blur-[110px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,9,8,0.95)_0%,rgba(6,9,8,0.4)_55%,transparent_100%)]" />
+          <div className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-accent/[0.14] blur-[110px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(6,8,13,0.94)_0%,rgba(6,8,13,0.55)_46%,transparent_72%)]" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         </div>
 
-        <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:p-10">
+        <div className="relative grid gap-8 p-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:p-10">
           <div>
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="chip border-accent/25 bg-accent/10 text-accent">
-                <Sparkles size={11} /> 15 игровых режимов · виртуальная валюта
+              <span className="chip-accent">
+                <Sparkles size={11} /> {GAMES.length} режимов · виртуальная валюта
               </span>
-              <h1 className="mt-4 max-w-xl font-display text-[34px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-[46px] lg:text-[54px]">
+              <h1 className="mt-4 max-w-xl font-display text-[38px] font-extrabold leading-[1.03] tracking-tight text-white sm:text-[46px] lg:text-[52px]">
                 Играйте <span className="text-gradient-jade">свободно</span>.
                 <br />
                 Выигрывайте <span className="text-gradient-gold">красиво</span>.
               </h1>
-              <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-white/45 sm:text-[14.5px]">
-                Премиальная виртуальная casino-платформа. Plinko, Rocket, слоты,
-                покерные столы — всё на честной математике и криптографически
-                стойком ГСЧ. Без реальных ставок.
+              <p className="mt-3.5 max-w-md text-[14px] leading-relaxed text-white/45">
+                Премиальная платформа виртуальных игр. Plinko, Rocket, слоты и
+                покерные столы — прозрачная математика, честный ГСЧ, мгновенные
+                выплаты в монетах.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                <Link to="/games" className="btn-primary px-5 py-3 text-[14px]">
-                  <Play size={16} fill="currentColor" /> Начать играть
+                <Link to={`/game/${heroGame.id}`} className="btn-primary px-5 py-3 text-[14px]">
+                  <Play size={16} fill="currentColor" /> Играть в {heroGame.name}
                 </Link>
-                <Link to="/bonuses" className="btn-ghost px-5 py-3 text-[14px]">
-                  <Gift size={16} /> Забрать бонус
+                <Link to="/games" className="btn-ghost px-5 py-3 text-[14px]">
+                  Каталог игр <ArrowRight size={15} />
                 </Link>
               </div>
 
-              <div className="mt-7 grid max-w-lg grid-cols-3 gap-2.5">
+              <div className="mt-7 flex flex-wrap gap-2">
                 {[
-                  { icon: Users, label: "Аккаунт", value: "1 виртуальный" },
-                  { icon: ShieldCheck, label: "RTP", value: "до 99.5%" },
-                  { icon: Zap, label: "Пополнение", value: "без лимита" },
+                  { icon: ShieldCheck, label: "RTP до 99%" },
+                  { icon: Zap, label: "Мгновенные раунды" },
+                  { icon: Trophy, label: `${ACHIEVEMENTS.length} достижений` },
                 ].map((s) => (
-                  <div
-                    key={s.label}
-                    className="rounded-xl border border-white/[0.07] bg-black/30 px-3 py-2.5 backdrop-blur"
-                  >
-                    <s.icon size={14} className="mb-1 accent-text" />
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
-                      {s.label}
-                    </p>
-                    <p className="text-[12px] font-bold text-white/80">
-                      {s.value}
-                    </p>
-                  </div>
+                  <span key={s.label} className="chip py-1.5">
+                    <s.icon size={12} className="text-accent" /> {s.label}
+                  </span>
                 ))}
               </div>
             </motion.div>
           </div>
 
-          <div className="relative hidden lg:block">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, rotate: -2 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="relative"
-            >
-              <div className="grid grid-cols-2 gap-2.5">
-                {popular.slice(0, 4).map((g, i) => (
-                  <Link
-                    key={g.id}
-                    to={`/game/${g.id}`}
-                    className={cn(
-                      "group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-850/70",
-                      i === 0 && "col-span-2",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "relative overflow-hidden",
-                        i === 0 ? "aspect-[16/8]" : "aspect-square",
-                      )}
-                    >
-                      <GameArt
-                        kind={g.art}
-                        accent={g.accent}
-                        seed={g.id.length + i}
-                        className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-transparent" />
-                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3">
-                        <div>
-                          <p className="font-display text-[13px] font-bold text-white">
-                            {g.name}
-                          </p>
-                          <p className="text-[10px] text-white/40">
-                            {g.nameRu}
-                          </p>
-                        </div>
-                        <span
-                          className="num rounded-md px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-black text-[#04120c]"
-                          style={{ background: ACCENTS[g.accent].hex }}
-                        >
-                          {g.badge ?? "PLAY"}
-                        </span>
+          {/* витрина игр */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="hidden lg:block"
+          >
+            <div className="grid grid-cols-3 grid-rows-2 gap-2.5">
+              {popular.slice(0, 5).map((g, i) => (
+                <Link
+                  key={g.id}
+                  to={`/game/${g.id}`}
+                  className={cn(
+                    "group relative overflow-hidden rounded-xl border border-white/[0.1] bg-ink-850/70 shadow-e2 transition-transform duration-300 hover:-translate-y-1",
+                    i === 0 && "col-span-2 row-span-2",
+                  )}
+                >
+                  <div className={cn("relative h-full w-full", i === 0 ? "min-h-[196px]" : "min-h-[92px]")}>
+                    <GameArt
+                      kind={g.art}
+                      accent={g.accent}
+                      seed={g.id.length + i}
+                      className="h-full w-full transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#05070c] via-transparent to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-[13px] font-extrabold text-white">
+                          {g.name}
+                        </p>
+                        <p className="truncate text-[10px] text-white/40">{g.tagline}</p>
                       </div>
+                      <span
+                        className="num shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-black text-[#04120c]"
+                        style={{ background: ACCENTS[g.accent].hex }}
+                      >
+                        {g.badge ?? "PLAY"}
+                      </span>
                     </div>
-                  </Link>
-                ))}
-              </div>
-            </motion.div>
-          </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* QUICK STATS */}
-      <section className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {[
-          {
-            label: "Баланс",
-            value: formatCoins(balance),
-            icon: "🪙",
-            tone: "text-gold-300",
-            to: "/wallet",
-          },
-          {
-            label: "Уровень",
-            value: `${level.level}`,
-            sub: `${level.current}/${level.needed} XP`,
-            icon: "⭐",
-            tone: "text-orchid-300",
-            to: "/profile",
-          },
-          {
-            label: "Сыграно игр",
-            value: formatCoins(stats.gamesPlayed, { compact: true }),
-            sub: `побед ${stats.wins}`,
-            icon: "🎯",
-            tone: "text-jade-300",
-            to: "/stats",
-          },
-          {
-            label: "Лучший выигрыш",
-            value: formatCoins(stats.biggestWin, { compact: true }),
-            sub: `${formatMultiplier(stats.biggestMultiplier)}`,
-            icon: "🏆",
-            tone: "text-gold-300",
-            to: "/stats",
-          },
-        ].map((s) => (
-          <Link
-            key={s.label}
-            to={s.to}
-            className="surface-2 group flex items-center gap-3 p-3 transition-colors hover:border-white/15"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-lg">
-              {s.icon}
+      {/* ═════════ ВЕРХНЯЯ ПАНЕЛЬ: БАЛАНС / БОНУС / УРОВЕНЬ ═════════ */}
+      <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_1fr_1fr]">
+        <div
+          className="edge-light relative overflow-hidden rounded-2xl border border-white/[0.09] p-5 shadow-e3"
+          style={{
+            background:
+              "radial-gradient(120% 130% at 100% 0%, rgba(var(--accent-rgb),0.18), transparent 55%), linear-gradient(160deg, #151a28 0%, #0c0e16 100%)",
+          }}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+            Ваш баланс
+          </p>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="num font-display text-[34px] font-extrabold leading-none tracking-tight text-white">
+              {hideBalance ? "••••••" : formatCoins(balance)}
             </span>
-            <span className="min-w-0">
-              <span className="block text-[10px] uppercase tracking-wider text-white/30">
-                {s.label}
-              </span>
-              <span
-                className={cn(
-                  "num block truncate font-display text-[16px] font-bold",
-                  s.tone,
-                )}
-              >
-                {s.value}
-              </span>
-              {s.sub && (
-                <span className="num block truncate text-[10px] text-white/25">
-                  {s.sub}
-                </span>
-              )}
+            <span className="rounded-md bg-gold-400/15 px-1.5 py-0.5 text-[10px] font-black text-gold-300">
+              LMN
             </span>
-            <ChevronRight
-              size={14}
-              className="ml-auto shrink-0 text-white/15 transition-transform group-hover:translate-x-0.5 group-hover:text-white/40"
-            />
-          </Link>
-        ))}
-      </section>
-
-      <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-5">
-          {/* POPULAR */}
-          <section>
-            <SectionHeader
-              title="Популярные игры"
-              icon={<Flame size={14} />}
-              to="/games"
-              hint="Выбор игроков LUMEN"
-            />
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3">
-              {popular.map((g) => (
-                <GameCard key={g.id} game={g} />
-              ))}
-            </div>
-          </section>
-
-          {/* DAILY BONUS */}
-          <section className="relative overflow-hidden rounded-2xl border border-gold-400/20 bg-gradient-to-br from-gold-500/[0.12] via-ink-850/80 to-ink-900/80 p-4 sm:p-5">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold-400/20 blur-3xl" />
-            <div className="relative flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-2xl">
-                  🎁
-                </div>
-                <div>
-                  <p className="font-display text-[15px] font-bold text-white">
-                    {canClaim
-                      ? "Ежедневный бонус доступен"
-                      : "Бонус уже получен"}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-white/45">
-                    {canClaim
-                      ? `Заберите ${formatCoins(dailyReward)} монет · серия ${daily.streak + 1} дн.`
-                      : `Серия ${daily.streak} дн. · возвращайтесь завтра`}
-                  </p>
-                  <div className="mt-2 flex gap-1">
-                    {Array.from({ length: 7 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className={cn(
-                          "h-1.5 w-6 rounded-full",
-                          i < Math.min(7, daily.streak)
-                            ? "bg-gold-400"
-                            : "bg-white/10",
-                        )}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={!canClaim}
-                onClick={() => {
-                  const r = claimDaily();
-                  if (r.ok) sfx.jackpot();
-                }}
-                className={cn(
-                  "btn-gold px-5 py-3 text-[13.5px]",
-                  !canClaim && "opacity-50",
-                )}
-              >
-                <Gift size={16} />{" "}
-                {canClaim ? `Забрать +${formatCoins(dailyReward)}` : "Получено"}
-              </button>
-            </div>
-          </section>
-
-          {/* CATALOG */}
-          <section>
-            <SectionHeader
-              title="Каталог игровых режимов"
-              icon={<Dices size={14} />}
-              to="/games"
-              hint={`${GAMES.length} игр`}
-            />
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-3">
-              {GAMES.slice(0, 8).map((g) => (
-                <GameCard key={g.id} game={g} size="sm" />
-              ))}
-            </div>
-            <Link
-              to="/games"
-              className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] py-2.5 text-[12.5px] font-semibold text-white/45 transition-colors hover:border-white/15 hover:text-white"
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sfx.chip();
+                setDepositOpen(true);
+              }}
+              className="btn-primary flex-1 py-2.5 text-[13px]"
+              aria-label="Пополнить виртуальный баланс"
             >
-              Открыть весь каталог <ArrowRight size={14} />
+              <Plus size={15} strokeWidth={2.8} /> Пополнить
+            </button>
+            <Link to="/wallet" className="btn-ghost px-3.5 py-2.5 text-[13px]">
+              Кошелёк
             </Link>
-          </section>
+          </div>
+        </div>
 
-          {/* FAVORITES */}
-          {favoriteGames.length > 0 && (
+        <div className="relative overflow-hidden rounded-2xl border border-gold-400/25 bg-gradient-to-br from-gold-400/[0.12] via-ink-850/70 to-ink-900/70 p-5 shadow-e2">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gold-400/20 blur-3xl" />
+          <div className="relative flex items-start justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold-300/80">
+                Бонус дня
+              </p>
+              <p className="num mt-2 font-display text-[26px] font-extrabold leading-none text-white">
+                +{formatCoins(dailyReward)}
+              </p>
+              <p className="mt-1.5 text-[11.5px] text-white/45">
+                {canClaim ? `Серия ${daily.streak + 1} дн. · заберите сейчас` : `Серия ${daily.streak} дн.`}
+              </p>
+            </div>
+            <span className="grid h-11 w-11 place-items-center rounded-lg border border-gold-400/30 bg-gold-400/12 text-gold-300">
+              <Gift size={20} />
+            </span>
+          </div>
+          <div className="relative mt-3 flex gap-1">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "h-1.5 flex-1 rounded-full",
+                  i < Math.min(7, daily.streak) ? "bg-gold-400" : "bg-white/10",
+                )}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={!canClaim}
+            onClick={() => {
+              const r = claimDaily();
+              if (r.ok) sfx.jackpot();
+            }}
+            className={cn("btn-gold mt-3.5 w-full py-2.5 text-[13px]", !canClaim && "opacity-50")}
+          >
+            {canClaim ? "Забрать бонус" : "Уже получен"}
+          </button>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.08] bg-panel p-5 shadow-e2">
+          <div className="flex items-start justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+              Уровень
+            </p>
+            <Link to="/achievements" className="text-[11px] font-semibold text-accent hover:text-white">
+              Награды
+            </Link>
+          </div>
+          <div className="mt-2 flex items-end justify-between">
+            <span className="font-display text-[30px] font-extrabold leading-none text-white">
+              {level.level}
+            </span>
+            <span className="num text-[11px] text-white/40">
+              {level.current} / {level.needed} XP
+            </span>
+          </div>
+          <ProgressBar value={level.progress} className="mt-3" height={7} />
+          <div className="mt-3.5 space-y-1.5">
+            {nextAchievements.slice(0, 2).map((a) => (
+              <div key={a.id} className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1.5">
+                <Trophy size={11} className="shrink-0 text-gold-400/70" />
+                <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-white/60">
+                  {a.title}
+                </p>
+                <span className="num shrink-0 text-[10px] font-bold text-gold-400/80">
+                  +{formatCoins(a.reward, { compact: true })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_344px]">
+        <div className="space-y-7">
+          {/* ───── ПОПУЛЯРНЫЕ ИГРЫ ───── */}
+          <Reveal>
             <section>
               <SectionHeader
-                title="Избранное"
-                icon={<Heart size={14} />}
-                to="/favorites"
-                hint={`${favorites.length} игр`}
+                title="Популярные игры"
+                icon={<Flame size={15} />}
+                to="/games"
+                hint="Выбор игроков LUMEN"
               />
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3">
-                {favoriteGames.slice(0, 3).map((g) => (
+              <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {popular.map((g) => (
                   <GameCard key={g.id} game={g} />
                 ))}
               </div>
             </section>
-          )}
+          </Reveal>
 
-          {/* RECENT */}
-          <section>
-            <SectionHeader
-              title="Недавно сыгранные"
-              icon={<History size={14} />}
-              to="/history"
-              hint={
-                recentGames.length ? `${recentGames.length} игр` : "пока пусто"
-              }
-            />
-            {recentGames.length === 0 ? (
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] p-5">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-white/25">
-                  <History size={17} />
-                </div>
-                <div>
-                  <p className="text-[12.5px] font-semibold text-white/60">
-                    Вы ещё не играли
-                  </p>
-                  <p className="text-[11px] text-white/30">
-                    Сыграйте один раунд — игра появится здесь
-                  </p>
-                </div>
-                <Link
-                  to="/games"
-                  className="btn-soft ml-auto shrink-0 py-1.5 text-[11.5px]"
-                >
-                  В каталог
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-3">
-                {recentGames.slice(0, 4).map((g) => (
+          {/* ───── КАТАЛОГ ───── */}
+          <Reveal>
+            <section>
+              <SectionHeader
+                title="Каталог игровых режимов"
+                icon={<Dices size={15} />}
+                to="/games"
+                hint={`${GAMES.length} игр · originals, слоты, столы`}
+              />
+              <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {GAMES.slice(0, 8).map((g) => (
                   <GameCard key={g.id} game={g} size="sm" />
                 ))}
               </div>
-            )}
-          </section>
+              <Link
+                to="/games"
+                className="mt-3.5 flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] py-3 text-[12.5px] font-semibold text-white/50 transition-colors hover:border-white/[0.16] hover:text-white"
+              >
+                Открыть весь каталог <ArrowRight size={14} />
+              </Link>
+            </section>
+          </Reveal>
+
+          {/* ───── ИЗБРАННОЕ ───── */}
+          {favoriteGames.length > 0 && (
+            <Reveal>
+              <section>
+                <SectionHeader
+                  title="Избранное"
+                  icon={<Heart size={15} />}
+                  to="/favorites"
+                  hint={`${favorites.length} игр`}
+                />
+                <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {favoriteGames.slice(0, 3).map((g) => (
+                    <GameCard key={g.id} game={g} />
+                  ))}
+                </div>
+              </section>
+            </Reveal>
+          )}
+
+          {/* ───── НЕДАВНО ───── */}
+          <Reveal>
+            <section>
+              <SectionHeader
+                title="Недавно сыгранные"
+                icon={<History size={15} />}
+                to="/history"
+                hint={recentGames.length ? `${recentGames.length} игр` : "пока пусто"}
+              />
+              {recentGames.length === 0 ? (
+                <div className="mt-3.5 flex items-center gap-4 rounded-xl border border-dashed border-white/[0.1] bg-white/[0.015] p-5">
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white/[0.04] text-white/25">
+                    <History size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-white/65">Вы ещё не играли</p>
+                    <p className="text-[11.5px] text-white/30">
+                      Сыграйте один раунд — игра появится здесь
+                    </p>
+                  </div>
+                  <Link to="/games" className="btn-soft ml-auto shrink-0 py-2 text-[12px]">
+                    В каталог
+                  </Link>
+                </div>
+              ) : (
+                <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {recentGames.slice(0, 4).map((g) => (
+                    <GameCard key={g.id} game={g} size="sm" />
+                  ))}
+                </div>
+              )}
+            </section>
+          </Reveal>
         </div>
 
-        {/* SIDEBAR RIGHT */}
+        {/* ───── ПРАВАЯ КОЛОНКА ───── */}
         <div className="space-y-4">
-          {/* LIVE WINS */}
           <section className="surface overflow-hidden">
-            <header className="flex items-center justify-between border-b border-white/[0.05] px-4 py-3">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3">
+              <h3 className="flex items-center gap-2 font-display text-[11px] font-extrabold uppercase tracking-[0.15em] text-white/55">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade-400 opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-jade-400" />
                 </span>
                 Последние выигрыши
               </h3>
-              <span className="chip">live</span>
+              <span className="chip py-0.5 text-[9.5px]">live</span>
             </header>
-            <div className="max-h-[380px] overflow-y-auto">
+            <div className="max-h-[392px] overflow-y-auto">
               {liveWins.map((w) => {
                 const game = GAMES_BY_ID[w.gameId];
                 if (!game) return null;
                 return (
                   <div
                     key={w.id}
-                    className="flex items-center gap-2.5 border-b border-white/[0.03] px-3 py-2 last:border-0"
+                    className="flex items-center gap-2.5 border-b border-white/[0.035] px-3 py-2.5 last:border-0"
                   >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink-700 text-[15px]">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-ink-700 text-[14px]">
                       {w.avatar}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11.5px] font-semibold text-white/80">
                         {w.player}
                       </p>
-                      <p className="truncate text-[10px] text-white/30">
-                        {game.name}
-                      </p>
+                      <p className="truncate text-[10px] text-white/30">{game.name}</p>
                     </div>
                     <div className="text-right">
                       <p className="num text-[11.5px] font-bold text-jade-300">
                         +{formatCoins(w.amount, { compact: true })}
                       </p>
-                      <p className="num text-[11px] sm:text-[9.5px] text-white/25">
+                      <p className="num text-[9.5px] text-white/25">
                         {formatMultiplier(w.multiplier)}
                       </p>
                     </div>
@@ -532,74 +497,10 @@ export function HomePage() {
             </div>
           </section>
 
-          {/* LEVEL */}
-          <section className="surface p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
-                <TrendingUp size={13} /> Прогресс
-              </h3>
-              <Link
-                to="/achievements"
-                className="text-[11px] font-semibold text-white/35 hover:text-white"
-              >
-                Достижения
-              </Link>
-            </div>
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
-                  Уровень
-                </p>
-                <p className="font-display text-3xl font-extrabold text-white">
-                  {level.level}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="num text-[11px] text-white/40">
-                  {formatCoins(level.current)} / {formatCoins(level.needed)} XP
-                </p>
-                <p className="text-[10px] text-white/25">
-                  до уровня {level.level + 1}
-                </p>
-              </div>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.max(2, level.progress * 100)}%` }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full rounded-full accent-bg"
-                style={{ boxShadow: "0 0 14px rgba(var(--accent-rgb),0.7)" }}
-              />
-            </div>
-            <div className="mt-3 space-y-1.5">
-              {nextAchievements.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center gap-2 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5"
-                >
-                  <Trophy size={12} className="text-gold-400/70" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] font-semibold text-white/65">
-                      {a.title}
-                    </p>
-                    <p className="truncate text-[11px] sm:text-[9.5px] text-white/25">
-                      {a.description}
-                    </p>
-                  </div>
-                  <span className="num shrink-0 text-[11px] sm:text-[9.5px] font-bold text-gold-400/70">
-                    +{formatCoins(a.reward, { compact: true })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* LEADERBOARD */}
           <section className="surface overflow-hidden">
-            <header className="border-b border-white/[0.05] px-4 py-3">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
-                <Trophy size={13} /> Ваш топ игр
+            <header className="border-b border-white/[0.055] px-4 py-3">
+              <h3 className="flex items-center gap-2 font-display text-[11px] font-extrabold uppercase tracking-[0.15em] text-white/55">
+                <TrendingUp size={13} /> Ваш топ игр
               </h3>
             </header>
             <div className="p-2">
@@ -615,37 +516,20 @@ export function HomePage() {
             </div>
           </section>
 
-          {/* TRUST */}
-          <section className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/35">
-              Честная игра
+          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
+            <h4 className="mb-2.5 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.15em] text-white/40">
+              <ShieldCheck size={12} className="text-jade-400/80" /> Честная игра
             </h4>
             <ul className="space-y-1.5 text-[11px] leading-relaxed text-white/35">
-              <li className="flex gap-1.5">
-                <ShieldCheck
-                  size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
-                />{" "}
-                CSPRNG — криптографический генератор
-              </li>
-              <li className="flex gap-1.5">
-                <ShieldCheck
-                  size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
-                />{" "}
-                Защита от двойного списания ставок
-              </li>
-              <li className="flex gap-1.5">
-                <ShieldCheck
-                  size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
-                />{" "}
-                Полная история всех операций
-              </li>
+              <li>• CSPRNG — криптографический генератор</li>
+              <li>• Защита от двойного списания ставок</li>
+              <li>• Полная история всех операций</li>
             </ul>
           </section>
         </div>
       </div>
+
+      <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />
     </div>
   );
 
@@ -672,21 +556,19 @@ function SectionHeader({
   hint?: string;
 }) {
   return (
-    <div className="flex items-end justify-between">
+    <div className="section-head">
       <div>
-        <h2 className="flex items-center gap-2 font-display text-[15.5px] font-extrabold tracking-tight text-white sm:text-[17px]">
-          <span className="text-accent">{icon}</span>
+        <h2 className="section-title">
+          <span className="grid h-6 w-6 place-items-center rounded-md bg-accent/10 text-accent">
+            {icon}
+          </span>
           {title}
         </h2>
-        {hint && <p className="mt-0.5 text-[11px] text-white/30">{hint}</p>}
+        {hint && <p className="mt-1 text-[11px] text-white/30">{hint}</p>}
       </div>
-      <Link
-        to={to}
-        className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold text-white/35 transition-colors hover:text-white"
-      >
+      <Link to={to} className="section-link">
         Все <ChevronRight size={13} />
       </Link>
     </div>
   );
-
 }

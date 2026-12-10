@@ -97,12 +97,16 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
       {/* HEADER CARD */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative mt-4 overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/90 via-ink-900/80 to-ink-950"
+        className="relative mt-4 overflow-hidden rounded-3xl border border-white/[0.08] shadow-e3"
+        style={{
+          background:
+            "radial-gradient(110% 120% at 8% 0%, rgba(var(--accent-rgb),0.16), transparent 55%), radial-gradient(90% 100% at 96% 6%, rgba(var(--orchid-rgb),0.15), transparent 58%), linear-gradient(160deg, #131725 0%, #0b0d15 62%, #080a10 100%)",
+        }}
       >
         <div className="pointer-events-none absolute inset-0">
           <div
@@ -113,13 +117,14 @@ export function ProfilePage() {
             }}
           />
           <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-orchid-500/20 blur-[90px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,9,8,0.7),transparent_60%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,8,13,0.55),transparent_62%)]" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/22 to-transparent" />
         </div>
 
         <div className="relative p-5 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <div className="relative">
-              <div className="grid h-24 w-24 place-items-center rounded-3xl border border-white/10 bg-ink-750 text-[46px] shadow-card sm:h-28 sm:w-28 sm:text-[54px]">
+              <div className="grid h-24 w-24 place-items-center rounded-3xl border border-white/[0.12] bg-gradient-to-br from-ink-700 to-ink-850 text-[46px] shadow-e3 sm:h-28 sm:w-28 sm:text-[54px]">
                 {profile.avatar}
               </div>
               <span className="absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full border border-gold-400/40 bg-ink-900 px-2 py-0.5 text-[10px] font-bold text-gold-300">
@@ -140,7 +145,7 @@ export function ProfilePage() {
                     setBio(profile.bio);
                     setEditOpen(true);
                   }}
-                  className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/45 hover:text-white"
+                  className="grid h-11 w-11 place-items-center rounded-md border border-white/10 bg-white/[0.04] text-white/45 transition-colors hover:text-white md:h-8 md:w-8"
                   aria-label="Редактировать профиль"
                 >
                   <Pencil size={12} />
@@ -183,8 +188,8 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="shrink-0 rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:w-56">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-white/30">
+            <div className="shrink-0 rounded-xl border border-white/[0.08] bg-black/30 p-4 sm:w-56">
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.15em] text-white/30">
                 Баланс
               </p>
               <p className="num mt-1 font-display text-2xl font-extrabold text-gold-300">
@@ -454,14 +459,14 @@ export function ProfilePage() {
           </div>
           <div>
             <label className="label">Аватар</label>
-            <div className="grid grid-cols-8 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
               {AVATARS.map((a) => (
                 <button
                   key={a}
                   type="button"
                   onClick={() => setAvatar(a)}
                   className={cn(
-                    "grid aspect-square place-items-center rounded-lg border text-lg transition-all",
+                    "grid aspect-square min-h-[40px] place-items-center rounded-lg border text-lg transition-all active:scale-95",
                     avatar === a
                       ? "border-accent/50 bg-accent/12"
                       : "border-white/[0.07] bg-white/[0.03] hover:border-white/20",
@@ -485,7 +490,7 @@ export function ProfilePage() {
               {bio.length}/140 символов
             </p>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-black/25 p-3">
+          <div className="rounded-lg border border-white/[0.06] bg-black/25 p-3">
             <p className="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-white/30">
               Неизменяемые данные
             </p>

@@ -100,17 +100,20 @@ export function WalletPage() {
   }, [transactions, filter, query]);
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
+      <div className="page-head mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <Wallet size={22} className="text-gold-400" /> Виртуальный кошелёк
+          <h1 className="page-title">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-gold-400/12 text-gold-300 sm:h-9 sm:w-9">
+              <Wallet size={18} />
+            </span>
+            Виртуальный кошелёк
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="page-sub">
             Пополнения без лимита · только виртуальные монеты
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => {
@@ -118,14 +121,14 @@ export function WalletPage() {
               setSetOpen(true);
               sfx.click();
             }}
-            className="btn-ghost py-2.5"
+            className="btn-ghost tap flex-1 px-3 text-[12.5px] sm:flex-none"
           >
             <Settings2 size={15} /> Установить баланс
           </button>
           <button
             type="button"
             onClick={() => setDepositOpen(true)}
-            className="btn-primary py-2.5"
+            className="btn-primary tap flex-1 px-3 text-[12.5px] sm:flex-none sm:px-4"
           >
             <Plus size={16} /> Пополнить
           </button>
@@ -138,7 +141,11 @@ export function WalletPage() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-[#15241f] via-[#0d1714] to-[#080d0b] p-5"
+            className="edge-light relative overflow-hidden rounded-2xl border border-white/[0.09] p-5 shadow-e3"
+            style={{
+              background:
+                "radial-gradient(120% 130% at 100% 0%, rgba(var(--gold-rgb),0.16), transparent 58%), linear-gradient(160deg, #171c2b 0%, #0c0e16 100%)",
+            }}
           >
             <div
               className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full opacity-40 blur-3xl"
@@ -149,7 +156,7 @@ export function WalletPage() {
             />
             <div className="pointer-events-none absolute inset-0 opacity-[0.06]">
               <div className="absolute -left-6 top-8 h-32 w-32 rotate-12 rounded-3xl border border-white" />
-              <div className="absolute right-4 top-20 h-20 w-20 -rotate-12 rounded-2xl border border-white" />
+              <div className="absolute right-4 top-20 h-16 w-16 -rotate-12 rounded-2xl border border-white" />
             </div>
             <div className="relative">
               <div className="flex items-start justify-between">
@@ -164,13 +171,13 @@ export function WalletPage() {
                     виртуальных монет
                   </p>
                 </div>
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-grad text-[15px] font-black text-[#2a1e08] shadow-goldglow">
+                <span className="grid h-11 w-11 place-items-center rounded-lg bg-gold-grad text-[15px] font-black text-[#2a1e08] shadow-goldglow">
                   L
                 </span>
               </div>
               <div className="mt-5 flex items-end justify-between">
                 <div>
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-[9px] uppercase tracking-[0.14em] text-white/25">
                     Всего пополнено
                   </p>
                   <p className="num text-[12.5px] font-bold text-white/70">
@@ -178,7 +185,7 @@ export function WalletPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-[9px] uppercase tracking-[0.14em] text-white/25">
                     Оборот
                   </p>
                   <p className="num text-[12.5px] font-bold text-white/70">
@@ -210,7 +217,7 @@ export function WalletPage() {
             />
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+          <div className="flex items-start gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3">
             <Info size={14} className="mt-0.5 shrink-0 text-white/30" />
             <p className="text-[11px] leading-relaxed text-white/35">
               Монеты начисляются мгновенно и не имеют денежной стоимости. Карты,
@@ -221,8 +228,8 @@ export function WalletPage() {
 
         {/* TRANSACTIONS */}
         <div className="surface overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.05] px-4 py-3">
-            <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white/50">
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.055] px-4 py-3">
+            <h2 className="font-display text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-white/50">
               История операций
             </h2>
             <div className="relative ml-auto">

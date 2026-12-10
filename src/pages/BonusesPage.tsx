@@ -65,20 +65,23 @@ export function BonusesPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
+      <div className="page-head mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <Gift size={22} className="text-gold-400" /> Бонусы и награды
+          <h1 className="page-title">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-gold-400/12 text-gold-300 sm:h-9 sm:w-9">
+              <Gift size={18} />
+            </span>
+            Бонусы и награды
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="page-sub">
             Ежедневные награды, уровни и виртуальные пополнения
           </p>
         </div>
         <button
           type="button"
           onClick={() => setDepositOpen(true)}
-          className="btn-primary py-2.5"
+          className="btn-primary tap px-4 text-[13px]"
         >
           <Coins size={15} /> Пополнить баланс
         </button>
@@ -90,7 +93,11 @@ export function BonusesPage() {
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-3xl border border-gold-400/25 bg-gradient-to-br from-gold-500/[0.14] via-ink-850/85 to-ink-900/85 p-5 sm:p-6"
+            className="edge-light relative overflow-hidden rounded-3xl border border-gold-400/[0.28] p-5 shadow-e3 sm:p-6"
+            style={{
+              background:
+                "radial-gradient(110% 130% at 100% 0%, rgba(var(--gold-rgb),0.16), transparent 58%), radial-gradient(80% 90% at 0% 100%, rgba(var(--accent-rgb),0.09), transparent 60%), linear-gradient(160deg, #171927 0%, #0c0e16 100%)",
+            }}
           >
             <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold-400/20 blur-[80px]" />
             <div className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-jade-400/10 blur-[70px]" />
@@ -197,7 +204,7 @@ export function BonusesPage() {
           <section className="surface p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="flex items-center gap-2 font-display text-[14px] font-bold text-white">
+                <h2 className="flex items-center gap-2 font-display text-[13px] font-extrabold text-white">
                   <TrendingUp size={15} className="text-orchid-300" /> Награды
                   за уровни
                 </h2>
@@ -216,7 +223,7 @@ export function BonusesPage() {
                   <div
                     key={r.level}
                     className={cn(
-                      "rounded-xl border p-3 text-center",
+                      "rounded-lg border p-3 text-center",
                       reached
                         ? "border-orchid-400/30 bg-orchid-500/[0.08]"
                         : "border-white/[0.06] bg-white/[0.02]",
@@ -243,7 +250,7 @@ export function BonusesPage() {
                     <p className="num mt-0.5 text-[11px] text-gold-400/85">
                       +{formatCoins(r.reward, { compact: true })}
                     </p>
-                    <p className="mt-1 text-[11px] sm:text-[9.5px] text-white/25">
+                    <p className="mt-1 text-[10px] text-white/25">
                       {reached ? "получено" : "впереди"}
                     </p>
                   </div>
@@ -256,7 +263,7 @@ export function BonusesPage() {
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="surface flex flex-col justify-between p-4">
               <div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-jade-500/12 text-jade-300">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-jade-500/12 text-jade-300">
                   <Coins size={18} />
                 </span>
                 <h3 className="mt-3 font-display text-[14px] font-bold text-white">
@@ -270,7 +277,7 @@ export function BonusesPage() {
               <button
                 type="button"
                 onClick={() => setDepositOpen(true)}
-                className="btn-primary mt-3 w-full py-2.5"
+                className="btn-primary tap mt-3 w-full py-2.5"
               >
                 <Zap size={15} /> Пополнить сейчас
               </button>
@@ -278,7 +285,7 @@ export function BonusesPage() {
 
             <div className="surface flex flex-col justify-between p-4">
               <div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-gold-500/12 text-gold-300">
                   <Trophy size={18} />
                 </span>
                 <h3 className="mt-3 font-display text-[14px] font-bold text-white">

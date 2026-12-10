@@ -419,7 +419,7 @@ export function WheelGame() {
 
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <div className="mt-[120px] text-center">
-              <p className="text-[11px] sm:text-[9px] font-bold uppercase tracking-[0.2em] text-white/25">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
                 LUMEN
               </p>
             </div>

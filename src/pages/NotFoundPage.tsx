@@ -14,10 +14,10 @@ export function NotFoundPage() {
         Такой страницы нет. Возможно, игра переехала или ссылка устарела.
       </p>
       <div className="mt-6 flex gap-2">
-        <Link to="/" className="btn-primary py-2.5">
+        <Link to="/" className="btn-primary tap px-4 py-2.5">
           <Home size={15} /> На главную
         </Link>
-        <Link to="/games" className="btn-ghost py-2.5">
+        <Link to="/games" className="btn-ghost tap px-4 py-2.5">
           <Dices size={15} /> Каталог игр
         </Link>
       </div>

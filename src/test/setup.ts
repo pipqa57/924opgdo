@@ -12,6 +12,41 @@ class ResizeObserverStub {
   (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver ??
   ResizeObserverStub;
 
+/* IntersectionObserver: нужен framer-motion для whileInView.
+   Сразу сообщаем «элемент виден», иначе контент остаётся с opacity: 0. */
+class IntersectionObserverStub {
+  private cb: IntersectionObserverCallback;
+  constructor(cb: IntersectionObserverCallback) {
+    this.cb = cb;
+  }
+  observe(target: Element) {
+    this.cb(
+      [
+        {
+          target,
+          isIntersecting: true,
+          intersectionRatio: 1,
+          boundingClientRect: target.getBoundingClientRect(),
+          intersectionRect: target.getBoundingClientRect(),
+          rootBounds: null,
+          time: 0,
+        } as IntersectionObserverEntry,
+      ],
+      this as unknown as IntersectionObserver,
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+(
+  globalThis as unknown as { IntersectionObserver: unknown }
+).IntersectionObserver =
+  (globalThis as unknown as { IntersectionObserver?: unknown }).IntersectionObserver ??
+  IntersectionObserverStub;
+
 const mql = (query: string) => ({
   matches: false,
   media: query,

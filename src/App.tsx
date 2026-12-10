@@ -19,13 +19,20 @@ import { GamePage } from "./pages/GamePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useStore } from "./store/store";
 
+/**
+ * AGENT 6 · Переход между страницами.
+ * Только opacity + translateY (GPU), короткая длительность — без «дёрганий»
+ * на слабых телефонах. Для игр переход чуть быстрее, чтобы не тормозить старт.
+ */
 function PageTransition({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const isGame = location.pathname.startsWith("/game/");
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: isGame ? 6 : 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: isGame ? 0.18 : 0.28, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -70,9 +77,9 @@ export default function App() {
       <div className="app-bg min-h-[100dvh]">
         <Sidebar />
         <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
-        <div className="lg:pl-[248px]">
+        <div className="lg:pl-[252px]">
           <Header onMenu={() => setMobileOpen(true)} />
-          <main className="min-h-[calc(100dvh-4rem)] pb-tabbar lg:pb-0">
+          <main className="min-h-[calc(100dvh-var(--header-h))] pb-tabbar lg:pb-0">
             <AnimatePresence mode="wait">
               <Routes location={location} key={location.pathname}>
                 <Route
@@ -174,7 +181,7 @@ export default function App() {
               </Routes>
             </AnimatePresence>
           </main>
-          <footer className="border-t border-white/[0.05] px-4 py-6 sm:px-6">
+          <footer className="border-t border-white/[0.05] px-4 py-6 lg:pl-4 sm:px-6">
             <div className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-2 text-[11px] text-white/25 sm:flex-row">
               <p>
                 © {new Date().getFullYear()} LUMEN Virtual Casino ·

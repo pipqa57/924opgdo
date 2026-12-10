@@ -354,7 +354,7 @@ export function DiceGame() {
         </>
       }
     >
-      <div className="flex min-h-[360px] flex-col justify-center px-1 py-4 sm:px-4">
+      <div className="flex min-h-[330px] flex-col justify-center px-3 py-4 sm:min-h-[360px] sm:px-4">
         <div className="mb-1 flex items-end justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">

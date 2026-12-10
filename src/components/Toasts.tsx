@@ -40,7 +40,7 @@ export function Toasts() {
               exit={{ opacity: 0, x: 40, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
               className={cn(
-                "pointer-events-auto w-full max-w-sm overflow-hidden rounded-xl border bg-gradient-to-br to-ink-900/95 backdrop-blur-xl",
+                "pointer-events-auto w-full max-w-sm overflow-hidden rounded-xl border bg-gradient-to-br to-[#0a0c12]/97 shadow-e3 backdrop-blur-xl",
                 variantStyles[variant],
               )}
               style={{ boxShadow: "0 20px 50px -20px rgba(0,0,0,0.95)" }}
@@ -91,7 +91,7 @@ export function Toasts() {
                   type="button"
                   aria-label="Скрыть"
                   onClick={() => dismiss(t.id)}
-                  className="rounded-md p-1 text-white/30 transition-colors hover:bg-white/10 hover:text-white"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/30 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X size={13} />
                 </button>

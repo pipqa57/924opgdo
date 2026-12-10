@@ -679,7 +679,7 @@ export function RocketGame() {
                 key={q}
                 type="button"
                 onClick={() => setAutoCashout(q)}
-                className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-1 text-[10.5px] font-bold text-white/45 transition-colors hover:text-white"
+                className="tap rounded-md border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-bold text-white/50 transition-colors active:bg-white/[0.09] hover:text-white"
               >
                 Авто {q}×
               </button>

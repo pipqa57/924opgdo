@@ -279,7 +279,7 @@ export function LimboGame() {
         </>
       }
     >
-      <div className="relative flex min-h-[380px] flex-col items-center justify-center px-4 py-6">
+      <div className="relative flex min-h-[320px] flex-col items-center justify-center px-4 py-5 sm:min-h-[380px] sm:py-6">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute left-1/2 top-1/2 h-full max-h-[420px] w-full max-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
           <div className="absolute left-1/2 top-1/2 h-full max-h-[280px] w-full max-w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />

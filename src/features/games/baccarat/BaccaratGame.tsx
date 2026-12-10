@@ -352,7 +352,7 @@ export function BaccaratGame() {
         </>
       }
     >
-      <div className="relative min-h-[400px] px-1 py-2">
+      <div className="relative min-h-[340px] px-2.5 py-2.5 sm:min-h-[400px] sm:px-1">
         <div className="pointer-events-none absolute inset-x-6 top-1/2 h-40 -translate-y-1/2 rounded-full border border-white/[0.04]" />
 
         <div className="grid gap-5 sm:grid-cols-2">

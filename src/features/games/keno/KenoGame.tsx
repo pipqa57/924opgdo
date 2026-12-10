@@ -385,7 +385,7 @@ export function KenoGame() {
                   <motion.span
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-gold-400 text-[8px] font-black text-[#2a1e08]"
+                    className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-gold-400 text-[9px] font-black text-[#2a1e08]"
                   >
                     ✓
                   </motion.span>

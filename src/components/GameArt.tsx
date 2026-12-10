@@ -1,11 +1,21 @@
 import type { GameArtKind, AccentKey } from "@/types";
 
 const ACCENT_HEX: Record<AccentKey, string> = {
-  jade: "#00E58A",
-  gold: "#F2CE74",
-  orchid: "#A78BFA",
+  jade: "#1FE39B",
+  gold: "#EECB7A",
+  orchid: "#8B7CF6",
   ruby: "#FB7185",
   sky: "#38BDF8",
+};
+
+/* Второй (комплементарный) цвет — даёт каждой игре собственный характер,
+   но держит общий «дорогой» тон: акцент + холодный или тёплый контраст. */
+const ACCENT_ALT: Record<AccentKey, string> = {
+  jade: "#38BDF8",
+  gold: "#FB7185",
+  orchid: "#38BDF8",
+  ruby: "#EECB7A",
+  sky: "#8B7CF6",
 };
 
 interface ArtProps {
@@ -18,6 +28,7 @@ interface ArtProps {
 /** Уникальные векторные иллюстрации для каждой игры — без внешних ассетов. */
 export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
   const c = ACCENT_HEX[accent];
+  const alt = ACCENT_ALT[accent];
   const id = `ga-${kind}-${accent}-${seed}`;
   return (
     <svg
@@ -27,18 +38,27 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id={`${id}-bg`} cx="50%" cy="18%" r="90%">
-          <stop offset="0%" stopColor={c} stopOpacity="0.34" />
-          <stop offset="52%" stopColor={c} stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#060908" stopOpacity="0.96" />
+        <radialGradient id={`${id}-bg`} cx="50%" cy="14%" r="92%">
+          <stop offset="0%" stopColor={c} stopOpacity="0.4" />
+          <stop offset="48%" stopColor={c} stopOpacity="0.09" />
+          <stop offset="100%" stopColor="#05070c" stopOpacity="0.97" />
+        </radialGradient>
+        <radialGradient id={`${id}-alt`} cx="88%" cy="86%" r="70%">
+          <stop offset="0%" stopColor={alt} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={alt} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-spot`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={c} stopOpacity="0.5" />
+          <stop offset="70%" stopColor={c} stopOpacity="0.06" />
+          <stop offset="100%" stopColor={c} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={c} stopOpacity="0.95" />
           <stop offset="100%" stopColor={c} stopOpacity="0.15" />
         </linearGradient>
         <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FBE6A8" />
-          <stop offset="100%" stopColor="#C69333" />
+          <stop offset="0%" stopColor="#FBEBBE" />
+          <stop offset="100%" stopColor="#B98A32" />
         </linearGradient>
         <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" result="b" />
@@ -63,7 +83,10 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
         </pattern>
       </defs>
       <rect width="400" height="240" fill={`url(#${id}-bg)`} />
+      <rect width="400" height="240" fill={`url(#${id}-alt)`} />
       <rect width="400" height="240" fill={`url(#${id}-grid)`} />
+      {/* «витринная» подсветка сцены */}
+      <ellipse cx="200" cy="252" rx="190" ry="64" fill={`url(#${id}-spot)`} opacity="0.5" />
       <Body kind={kind} c={c} id={id} seed={seed} />
     </svg>
   );

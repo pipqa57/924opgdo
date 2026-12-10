@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -52,6 +53,45 @@ export function GameShell({
   const isFav = favorites.includes(game.id);
   const gameBets = bets.filter((b) => b.gameId === game.id).slice(0, 40);
 
+  /* ── Единый «фидбэк раунда» для всех игр (Agent 4 · Agent 6).
+     Слушает РЕАЛЬНЫЕ завершённые ставки в сторе — ничего не дублирует и не
+     подменяет игровую логику, поэтому баланс и математика не затрагиваются. ── */
+  const newestBet = bets[0];
+  const seenBet = useRef<string | null>(newestBet?.id ?? null);
+  const [flash, setFlash] = useState<{
+    id: string;
+    won: boolean;
+    payout: number;
+    stake: number;
+    multiplier: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!newestBet) return;
+    if (newestBet.gameId !== game.id) return;
+    if (seenBet.current === newestBet.id) return;
+    seenBet.current = newestBet.id;
+    const won = newestBet.payout > 0;
+    setFlash({
+      id: newestBet.id,
+      won,
+      payout: newestBet.payout,
+      stake: newestBet.stake,
+      multiplier: newestBet.multiplier,
+    });
+    const t = window.setTimeout(() => setFlash(null), won ? 2200 : 1400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestBet?.id]);
+
+  const reducedMotion = useMemo(
+    () =>
+      typeof document !== "undefined" &&
+      (document.documentElement.dataset.motion === "reduced" ||
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
+    [],
+  );
+
   useEffect(() => {
     pushRecent(game.id);
     document.title = `${game.name} · LUMEN`;
@@ -89,21 +129,21 @@ export function GameShell({
       )}
     >
       {/* МОБИЛЬНЫЙ ТОП-БАР: назад, название, история, правила, ещё */}
-      <div className="mb-2 flex items-center gap-1.5 sm:mb-4">
+      <div className="sticky top-14 z-30 -mx-3 mb-2 flex items-center gap-1.5 border-b border-white/[0.055] bg-[#080a10]/90 px-3 py-2 backdrop-blur-xl sm:mb-4 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/70 active:bg-white/[0.08]"
+          className="btn-icon h-10 w-10"
           aria-label="Назад"
         >
           <ArrowLeft size={18} />
         </button>
 
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-[15px] font-extrabold leading-tight text-white">
+        <div className="min-w-0 flex-1 px-0.5">
+          <h1 className="truncate font-display text-[15px] font-extrabold leading-tight tracking-tight text-white">
             {game.nameRu}
           </h1>
-          <p className="num truncate text-[10.5px] text-white/35">
+          <p className="num truncate text-[10px] text-white/35">
             RTP {game.rtp}% · {game.volatility} волатильность
           </p>
         </div>
@@ -111,7 +151,7 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="btn-icon h-10 w-10"
           aria-label="История раундов"
         >
           <History size={17} />
@@ -119,7 +159,7 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setInfoOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="btn-icon h-10 w-10"
           aria-label="Правила и выплаты"
         >
           <Info size={17} />
@@ -127,12 +167,73 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="btn-icon h-10 w-10"
           aria-label="Ещё"
         >
           <MoreHorizontal size={17} />
         </button>
       </div>
+
+      {/* ФИДБЭК РАУНДА: всплывающий результат поверх сцены */}
+      <AnimatePresence>
+        {flash && (
+          <motion.div
+            key={flash.id}
+            initial={{ opacity: 0, y: 14, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="pointer-events-none fixed inset-x-0 top-[18%] z-[80] flex justify-center px-6 lg:top-[26%]"
+            role="status"
+            aria-live="polite"
+          >
+            <div
+              className={cn(
+                "relative overflow-hidden rounded-2xl border px-5 py-3 text-center shadow-e3 backdrop-blur-xl",
+                flash.won
+                  ? "border-jade-400/40 bg-gradient-to-b from-jade-500/22 to-[#0a0f0d]/92"
+                  : "border-white/[0.1] bg-gradient-to-b from-white/[0.07] to-[#0a0c10]/92",
+              )}
+            >
+              {flash.won && !reducedMotion && (
+                <motion.span
+                  initial={{ scale: 0.4, opacity: 0.6 }}
+                  animate={{ scale: 2.6, opacity: 0 }}
+                  transition={{ duration: 1.1, ease: "easeOut" }}
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(31,227,155,0.45),transparent_62%)]"
+                />
+              )}
+              <p
+                className={cn(
+                  "relative text-[10px] font-bold uppercase tracking-[0.2em]",
+                  flash.won ? "text-jade-300/90" : "text-white/40",
+                )}
+              >
+                {flash.won
+                  ? flash.multiplier >= 10
+                    ? "Мега-занос"
+                    : flash.multiplier >= 2
+                      ? "Победа"
+                      : "Выигрыш"
+                  : "Раунд завершён"}
+              </p>
+              <p
+                className={cn(
+                  "num relative mt-0.5 font-display text-[26px] font-extrabold leading-none tracking-tight",
+                  flash.won ? "text-gradient-jade" : "text-white/45",
+                )}
+              >
+                {flash.won ? `+${formatCoins(flash.payout)}` : `−${formatCoins(flash.stake)}`}
+              </p>
+              {flash.won && (
+                <p className="num relative mt-1 text-[11px] font-semibold text-white/45">
+                  ×{flash.multiplier.toFixed(2)} · ставка {formatCoins(flash.stake)}
+                </p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ДЕСКТОПНЫЙ ТОП-БАР (без изменений) */}
       <div className="mb-3 hidden flex-wrap items-center gap-2 sm:mb-4 lg:flex" aria-hidden="true">
@@ -212,8 +313,9 @@ export function GameShell({
 
       <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,1fr)_352px] lg:gap-4">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/60">
-            <div className="pointer-events-none absolute inset-0 opacity-[0.5]">
+          <div className="edge-light relative overflow-hidden rounded-2xl border border-white/[0.08] shadow-e2">
+            {/* подложка-арт: на мобильном скрыта, чтобы не мешать читаемости игрового поля */}
+            <div className="pointer-events-none absolute inset-0 hidden opacity-[0.42] sm:block">
               <GameArt
                 kind={game.art}
                 accent={game.accent}
@@ -221,20 +323,21 @@ export function GameShell({
                 className="h-full w-full"
               />
             </div>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-950/10 to-ink-950/85" />
-            <div className="relative p-2 sm:p-5">
-              <div className="game-stage rounded-xl">{children}</div>
+            <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-b from-[#06080d]/50 via-[#06080d]/20 to-[#06080d]/88 sm:block" />
+            <div className="relative p-2 sm:p-4">
+              <div className="game-stage overflow-hidden rounded-lg border border-white/[0.05]">
+                {children}
+              </div>
             </div>
           </div>
-
         </div>
 
         {/* история раундов — после контролов на мобильном */}
         <div className="order-3 space-y-3 lg:col-start-1 lg:row-start-2 lg:space-y-4">
           {history && (
             <div className="surface overflow-hidden">
-              <div className="flex items-center justify-between border-b border-white/[0.05] px-4 py-2.5">
-                <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/45">
+              <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-2.5">
+                <h3 className="flex items-center gap-2 font-display text-[10.5px] font-extrabold uppercase tracking-[0.15em] text-white/45">
                   <History size={13} /> Последние результаты
                 </h3>
                 <button
@@ -250,8 +353,8 @@ export function GameShell({
           )}
 
           <div className="surface hidden p-4 lg:block">
-            <h3 className="mb-2 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/45">
-              Об игре
+            <h3 className="mb-2 flex items-center gap-2 font-display text-[11px] font-extrabold uppercase tracking-[0.15em] text-white/45">
+              <Info size={13} /> Об игре
             </h3>
             <p className="text-[13px] leading-relaxed text-white/50">
               {game.description}
@@ -280,7 +383,7 @@ export function GameShell({
         </div>
 
         {/* панель ставки: сразу под игрой на мобильном, справа на десктопе */}
-        <aside className="order-2 space-y-2.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4">
+        <aside className="order-2 space-y-2.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4 lg:sticky lg:top-24 lg:self-start">
           {side}
         </aside>
 

@@ -51,7 +51,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-5">
+      <div className="flex h-16 items-center justify-between px-4">
         <NavLink to="/" onClick={onNavigate} aria-label="LUMEN — на главную">
           <Logo size={34} />
         </NavLink>
@@ -68,10 +68,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav
-        className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+        className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-4"
         aria-label="Основная навигация"
       >
-        <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+        <p className="px-3 pb-2 pt-2 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/25">
           Меню
         </p>
         {(onNavigate ? NAV.filter((i) => !BOTTOM_TABS.includes(i.to)) : NAV).map((item) => {
@@ -87,7 +87,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               }}
               className={({ isActive }) =>
                 cn(
-                  "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all",
+                  "group relative flex min-h-[42px] items-center gap-3 rounded-md px-3 py-2.5 text-[13.5px] font-semibold transition-all",
                   isActive
                     ? "text-white"
                     : "text-white/45 hover:bg-white/[0.04] hover:text-white/85",
@@ -104,7 +104,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                         stiffness: 500,
                         damping: 36,
                       }}
-                      className="absolute inset-0 rounded-xl border border-accent/20 bg-accent/[0.09]"
+                      className="absolute inset-0 rounded-md border border-accent/20 bg-accent/[0.09]"
                     />
                   )}
                   {isActive && (
@@ -128,7 +128,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         {favGames.length > 0 && (
           <>
-            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+            <p className="px-3 pb-2 pt-5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/25">
               Избранное
             </p>
             {favGames.map((g) => (
@@ -136,7 +136,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 key={g.id}
                 to={`/game/${g.id}`}
                 onClick={onNavigate}
-                className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]"
+                className="group flex min-h-[44px] items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.045]"
               >
                 <span className="relative h-8 w-11 shrink-0 overflow-hidden rounded-md border border-white/10">
                   <GameArt
@@ -156,7 +156,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         {recentGames.length > 0 && (
           <>
-            <p className="px-3 pb-1.5 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
+            <p className="px-3 pb-2 pt-5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/25">
               Недавно
             </p>
             {recentGames.map(
@@ -166,7 +166,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     key={g.id}
                     to={`/game/${g.id}`}
                     onClick={onNavigate}
-                    className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]"
+                    className="group flex min-h-[44px] items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.045]"
                   >
                     <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-white/10">
                       <GameArt
@@ -186,7 +186,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </nav>
 
-      <div className="mx-3 mb-3 overflow-hidden rounded-xl border border-accent/20 bg-gradient-to-br from-accent/[0.12] to-transparent p-3.5">
+      <div className="mx-3 mb-3 overflow-hidden rounded-lg border border-accent/20 bg-gradient-to-br from-accent/[0.1] to-transparent p-3.5">
         <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider accent-text">
           <Sparkles size={12} /> Демо-режим
         </div>
@@ -199,7 +199,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <NavLink
         to="/games"
         onClick={onNavigate}
-        className="mx-3 mb-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3 text-[13px] font-semibold text-white/70 transition-colors hover:border-white/15 hover:text-white"
+        className="mx-3 mb-4 flex min-h-[48px] items-center justify-between rounded-lg border border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-[13px] font-semibold text-white/70 transition-colors hover:border-white/[0.16] hover:text-white"
       >
         <span className="flex items-center gap-2">
           <Dices size={16} className="accent-text" /> Все игры
@@ -212,7 +212,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-white/[0.06] bg-ink-900/60 backdrop-blur-2xl lg:block">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-white/[0.06] bg-[#090b12]/82 backdrop-blur-2xl lg:block">
       <SidebarContent />
     </aside>
   );
@@ -234,14 +234,14 @@ export function MobileSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/65 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#04050a]/70 backdrop-blur-sm"
           />
           <motion.div
             initial={{ x: -280 }}
             animate={{ x: 0 }}
             exit={{ x: -280 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="absolute inset-y-0 left-0 w-[min(280px,86vw)] border-r border-white/[0.08] bg-ink-900/95 pt-safe backdrop-blur-2xl"
+            className="absolute inset-y-0 left-0 w-[min(288px,86vw)] border-r border-white/[0.08] bg-[#090b12]/97 pt-safe pb-safe backdrop-blur-2xl"
           >
             <SidebarContent onNavigate={onClose} />
           </motion.div>

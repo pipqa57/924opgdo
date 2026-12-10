@@ -2,21 +2,100 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================================
+   LUMEN · DESIGN SYSTEM (Agent 2)
+   Premium Dark Gaming / Modern Fintech
+   Токены: цвет, типографика, радиусы, тени, движение, слои.
+   Все компоненты используют ТОЛЬКО эти значения.
+   ========================================================================= */
+
 :root {
   color-scheme: dark;
-  /* премиальная палитра: графит + изумруд */
-  --bg: #101210;
-  --surface: #191d1a;
-  --surface-2: #222722;
-  --accent: #00e58a;
-  --accent-strong: #00c97a;
-  --accent-deep: #009d61;
-  --accent-rgb: 0 229 138;
-  --gold: #f2ce74;
-  --gold-rgb: 242 206 116;
-  --orchid: #a78bfa;
-  --radius: 18px;
+
+  /* ---------- поверхность ---------- */
+  --bg: #07080c;
+  --bg-elevated: #0b0d14;
+  --surface: #0f1118;
+  --surface-2: #161925;
+  --surface-3: #1d2130;
+
+  /* ---------- акцент (управляется темой) ---------- */
+  --accent: #1fe39b;
+  --accent-strong: #16d190;
+  --accent-deep: #05a26d;
+  --accent-soft: #7df3c6;
+  --accent-rgb: 31 227 155;
+
+  /* ---------- семантика ---------- */
+  --gold: #eecb7a;
+  --gold-rgb: 238 203 122;
+  --orchid: #8b7cf6;
+  --orchid-rgb: 139 124 246;
+  --ruby: #fb7185;
+  --ruby-rgb: 251 113 133;
+  --sky: #38bdf8;
+  --sky-rgb: 56 189 248;
+
+  /* ---------- текст ---------- */
+  --text: #f1f4f8;
+  --text-muted: rgba(241, 244, 248, 0.62);
+  --text-dim: rgba(241, 244, 248, 0.4);
+  --text-faint: rgba(241, 244, 248, 0.26);
+
+  /* ---------- линии ---------- */
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.13);
+
+  /* ---------- радиусы ---------- */
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+  --r-2xl: 26px;
+  --r-3xl: 32px;
+  --radius: var(--r-lg);
+
+  /* ---------- тени ---------- */
+  --e1: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --e2: 0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 10px 24px -16px rgba(0, 0, 0, 0.9);
+  --e3: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset, 0 26px 60px -32px rgba(0, 0, 0, 0.95);
+  --glow-accent: 0 10px 34px -12px rgba(var(--accent-rgb), 0.55);
+
+  /* ---------- движение ---------- */
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 420ms;
+
+  /* ---------- сетка ---------- */
+  --gutter: 12px;
+
+  /* ---------- safe areas / навигация ---------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --tabbar-h: 64px;
+  --tabbar-total: calc(var(--tabbar-h) + var(--safe-bottom));
+  --header-h: 56px;
 }
+
+@supports not (padding: env(safe-area-inset-bottom)) {
+  :root {
+    --safe-top: 0px;
+    --safe-bottom: 0px;
+  }
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+
+/* =========================== BASE =========================== */
 
 @layer base {
   * {
@@ -27,54 +106,73 @@
   #root {
     min-height: 100%;
   }
-  /* высота приложения без «прыжков» при появлении адресной строки на мобильном */
   #root {
     min-height: 100dvh;
   }
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
   body {
     margin: 0;
     background-color: var(--bg);
-    color: #e8efec;
+    color: var(--text);
     font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    letter-spacing: -0.006em;
   }
+  /* мягкая световая подложка: три пятна, без «шума» */
   body::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -2;
     background:
-      radial-gradient(1000px 620px at 12% -8%, rgba(var(--accent-rgb), 0.14), transparent 62%),
-      radial-gradient(900px 600px at 96% 2%, rgba(167, 139, 250, 0.11), transparent 60%),
-      radial-gradient(1200px 800px at 50% 108%, rgba(242, 206, 116, 0.05), transparent 60%),
-      var(--bg);
+      radial-gradient(1100px 680px at 8% -12%, rgba(var(--accent-rgb), 0.13), transparent 62%),
+      radial-gradient(900px 620px at 98% -4%, rgba(var(--orchid-rgb), 0.1), transparent 60%),
+      radial-gradient(1200px 820px at 50% 112%, rgba(var(--gold-rgb), 0.05), transparent 62%),
+      linear-gradient(180deg, #080a10 0%, #07080c 55%, #06070a 100%);
     pointer-events: none;
   }
+  /* тонкая сетка — «технологичная» фактура, почти незаметная */
   body::after {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -1;
-    opacity: 0.035;
+    opacity: 0.5;
     pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(80% 60% at 50% 0%, black, transparent 78%);
+    -webkit-mask-image: radial-gradient(80% 60% at 50% 0%, black, transparent 78%);
   }
   ::selection {
-    background: rgba(var(--accent-rgb), 0.28);
+    background: rgba(var(--accent-rgb), 0.26);
+    color: #fff;
   }
   h1,
   h2,
   h3,
   h4 {
     font-family: Manrope, Inter, system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.022em;
+    font-weight: 800;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid rgba(var(--accent-rgb), 0.65);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -84,129 +182,281 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2a332c;
+    background: #232838;
     border-radius: 999px;
     border: 2px solid var(--bg);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #2e403a;
+    background: #2f3548;
   }
+
+  /* слайдеры: единый вид во всех играх */
   input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
+    height: 28px;
   }
   input[type='range']::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent-strong), rgba(var(--accent-rgb), 0.18));
+    background: linear-gradient(90deg, var(--accent) 0%, rgba(var(--accent-rgb), 0.22) 100%);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
   }
   input[type='range']::-moz-range-track {
     height: 6px;
     border-radius: 999px;
-    background: rgba(var(--accent-rgb), 0.2);
+    background: rgba(var(--accent-rgb), 0.22);
+  }
+  input[type='range']::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
-    height: 20px;
-    width: 20px;
-    margin-top: -7px;
+    height: 22px;
+    width: 22px;
+    margin-top: -8px;
     border-radius: 999px;
-    background: #eafff6;
-    border: 3px solid var(--accent-deep);
-    box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.16), 0 4px 12px rgba(0, 0, 0, 0.5);
+    background: radial-gradient(circle at 35% 30%, #ffffff, #d7fff0 70%);
+    border: 2px solid var(--accent-deep);
+    box-shadow: 0 0 0 5px rgba(var(--accent-rgb), 0.14), 0 6px 14px rgba(0, 0, 0, 0.55);
     cursor: grab;
-    transition: transform 0.15s ease;
+    transition: transform var(--dur-fast) var(--ease-snap),
+      box-shadow var(--dur-fast) var(--ease-snap);
   }
   input[type='range']::-webkit-slider-thumb:active {
-    transform: scale(1.12);
+    transform: scale(1.1);
     cursor: grabbing;
+    box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0.18), 0 6px 16px rgba(0, 0, 0, 0.6);
   }
   input[type='range']::-moz-range-thumb {
-    height: 16px;
-    width: 16px;
+    height: 18px;
+    width: 18px;
     border-radius: 999px;
     background: #eafff6;
-    border: 3px solid var(--accent-deep);
+    border: 2px solid var(--accent-deep);
     cursor: pointer;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  /* select: свой аккуратный вид */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.45)' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 26px !important;
   }
 }
 
+/* =========================== COMPONENTS =========================== */
+
 @layer components {
+  /* ---------- поверхности ---------- */
   .surface {
-    @apply rounded-2xl border border-white/[0.06] bg-ink-800/70 backdrop-blur-xl;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+    @apply relative rounded-2xl border;
+    border-color: var(--line);
+    background:
+      linear-gradient(168deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.008) 46%, transparent 100%),
+      var(--surface);
+    box-shadow: var(--e2);
   }
   .surface-2 {
-    @apply rounded-xl border border-white/[0.05] bg-ink-850/80;
+    @apply relative rounded-xl border;
+    border-color: var(--line);
+    background: var(--surface-2);
+    box-shadow: var(--e1);
+  }
+  .surface-glass {
+    @apply relative rounded-2xl border backdrop-blur-xl;
+    border-color: var(--line);
+    background: linear-gradient(
+      160deg,
+      rgba(30, 35, 50, 0.72) 0%,
+      rgba(14, 16, 24, 0.78) 100%
+    );
+    box-shadow: var(--e3);
+  }
+  .hairline {
+    border-top: 1px solid var(--line);
   }
   .card-hover {
     @apply transition-all duration-300;
+    transition-timing-function: var(--ease-premium);
   }
   .card-hover:hover {
-    @apply border-white/[0.12];
-    transform: translateY(-4px);
-    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.16), 0 26px 50px -30px rgba(0, 0, 0, 1),
-      0 0 70px -40px rgba(var(--accent-rgb), 0.7);
+    border-color: var(--line-strong);
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 1px rgba(var(--accent-rgb), 0.14),
+      0 28px 54px -32px rgba(0, 0, 0, 1),
+      0 0 80px -46px rgba(var(--accent-rgb), 0.8);
   }
+
+  /* ---------- кнопки ---------- */
   .btn {
-    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold;
+    letter-spacing: -0.005em;
+    transition:
+      transform var(--dur-fast) var(--ease-snap),
+      background-color var(--dur-base) var(--ease-snap),
+      border-color var(--dur-base) var(--ease-snap),
+      box-shadow var(--dur-base) var(--ease-snap),
+      filter var(--dur-base) var(--ease-snap);
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.995);
+    transform: translateY(1px) scale(0.988);
   }
   .btn-primary {
-    @apply btn text-[#04120c];
-    background: linear-gradient(180deg, #4ade9f 0%, var(--accent-strong) 55%, var(--accent-deep) 100%);
-    box-shadow: 0 10px 26px -12px rgba(var(--accent-rgb), 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    @apply btn text-[#03100b];
+    background: linear-gradient(180deg, var(--accent-soft) -20%, var(--accent-strong) 55%, var(--accent-deep) 130%);
+    box-shadow:
+      0 10px 26px -12px rgba(var(--accent-rgb), 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+    font-weight: 700;
   }
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.06);
-    box-shadow: 0 12px 32px -10px rgba(var(--accent-rgb), 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    filter: brightness(1.05) saturate(1.03);
+    box-shadow:
+      0 14px 34px -10px rgba(var(--accent-rgb), 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
   .btn-gold {
-    @apply btn text-[#1a1204];
-    background: linear-gradient(180deg, #fbe6a8 0%, #e5b44c 60%, #c69333 100%);
-    box-shadow: 0 10px 26px -12px rgba(229, 180, 76, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    @apply btn text-[#1d1404];
+    background: linear-gradient(180deg, #fbe9b8 0%, #eecb7a 55%, #bf9038 125%);
+    box-shadow:
+      0 10px 28px -12px rgba(var(--gold-rgb), 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    font-weight: 700;
+  }
+  .btn-gold:hover:not(:disabled) {
+    filter: brightness(1.04);
   }
   .btn-ghost {
-    @apply btn border border-white/[0.08] bg-white/[0.035] text-white/85 hover:border-white/20 hover:bg-white/[0.07] hover:text-white;
+    @apply btn text-white/85;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.032);
+    transition-property: transform, background-color, border-color, color, box-shadow;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.062);
+    color: #fff;
   }
   .btn-soft {
-    @apply btn bg-white/[0.06] text-white/80 hover:bg-white/[0.1] hover:text-white;
+    @apply btn text-white/80;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid transparent;
+  }
+  .btn-soft:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.095);
+    color: #fff;
   }
   .btn-danger {
     @apply btn text-white;
-    background: linear-gradient(180deg, #fb7185, #e11d48);
-    box-shadow: 0 10px 26px -12px rgba(244, 63, 94, 0.7);
+    background: linear-gradient(180deg, #fd8a99, #e23654);
+    box-shadow: 0 10px 26px -12px rgba(var(--ruby-rgb), 0.75);
   }
+  .btn-icon {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-lg border text-white/65;
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    transition:
+      background-color var(--dur-base) var(--ease-snap),
+      color var(--dur-base) var(--ease-snap),
+      border-color var(--dur-base) var(--ease-snap),
+      transform var(--dur-fast) var(--ease-snap);
+  }
+  .btn-icon:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border-color: var(--line-strong);
+  }
+  .btn-icon:active {
+    transform: scale(0.95);
+  }
+
+  /* ---------- поля ---------- */
   .input {
-    @apply w-full rounded-xl border border-white/[0.08] bg-black/30 px-3.5 py-2.5 text-sm text-white outline-none transition-all placeholder:text-white/25;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+    @apply w-full rounded-md px-3.5 text-sm text-white outline-none;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.32);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.38);
+    transition:
+      border-color var(--dur-base) var(--ease-snap),
+      box-shadow var(--dur-base) var(--ease-snap),
+      background-color var(--dur-base) var(--ease-snap);
+  }
+  .input::placeholder {
+    color: var(--text-faint);
   }
   .input:focus {
-    border-color: rgba(var(--accent-rgb), 0.6);
-    background-color: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(var(--accent-rgb), 0.12);
+    border-color: rgba(var(--accent-rgb), 0.55);
+    background-color: rgba(0, 0, 0, 0.42);
+    box-shadow:
+      inset 0 2px 8px rgba(0, 0, 0, 0.38),
+      0 0 0 3.5px rgba(var(--accent-rgb), 0.12);
   }
+  .field-shell {
+    @apply flex items-center gap-1 rounded-md px-1.5;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.3);
+    transition: border-color var(--dur-base) var(--ease-snap), box-shadow var(--dur-base) var(--ease-snap);
+  }
+  .field-shell:focus-within {
+    border-color: rgba(var(--accent-rgb), 0.55);
+    box-shadow: 0 0 0 3.5px rgba(var(--accent-rgb), 0.1);
+  }
+
+  /* ---------- чипы и метки ---------- */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-white/60;
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text-muted);
+  }
+  .chip-accent {
+    @apply chip;
+    border-color: rgba(var(--accent-rgb), 0.3);
+    background: rgba(var(--accent-rgb), 0.1);
+    color: var(--accent-soft);
   }
   .label {
-    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/35;
+    @apply mb-1.5 block text-[10.5px] font-bold uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-faint);
   }
   .stat-value {
     @apply font-display text-xl font-bold tracking-tight text-white;
     font-variant-numeric: tabular-nums;
   }
   .divider {
-    @apply h-px w-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent;
+    @apply h-px w-full;
+    background: linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--line-strong) 82%, transparent);
   }
   .balance-chip {
-    @apply flex items-center gap-2 rounded-xl border border-white/[0.08] bg-black/30 py-1.5 pl-2 pr-3 transition-colors;
+    @apply flex items-center gap-2 rounded-lg py-1 pl-1.5 pr-2;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.045);
+    transition: border-color var(--dur-base) var(--ease-snap), background-color var(--dur-base) var(--ease-snap);
   }
   .balance-chip:hover {
-    border-color: rgba(var(--accent-rgb), 0.4);
+    border-color: rgba(var(--accent-rgb), 0.32);
+    background: rgba(255, 255, 255, 0.065);
   }
   .accent-text {
     color: var(--accent);
@@ -223,19 +473,34 @@
     box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.9);
   }
   .glass-row {
-    @apply flex items-center justify-between gap-3 border-b border-white/[0.04] px-4 py-3 last:border-0 hover:bg-white/[0.02];
+    @apply flex items-center justify-between gap-3 px-4 py-3;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    transition: background-color var(--dur-fast) var(--ease-snap);
+  }
+  .glass-row:last-child {
+    border-bottom: 0;
+  }
+  .glass-row:hover {
+    background: rgba(255, 255, 255, 0.022);
   }
   .num {
     font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
   }
   .text-gradient-jade {
-    background: linear-gradient(120deg, #B9FFE3 0%, #00E58A 45%, #009D61 100%);
+    background: linear-gradient(118deg, #d9fff1 0%, var(--accent) 42%, var(--accent-deep) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-gradient-gold {
-    background: linear-gradient(120deg, #fff3c4 0%, #f2ce74 45%, #c69333 100%);
+    background: linear-gradient(118deg, #fff6d8 0%, #eecb7a 45%, #b98a32 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-gradient-silver {
+    background: linear-gradient(118deg, #ffffff 0%, #c9d2e3 50%, #7f8aa3 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -246,9 +511,43 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+
+  /* ---------- заголовок экрана ---------- */
+  .page-head {
+    @apply flex flex-wrap items-end justify-between gap-3;
+    padding-top: 4px;
+  }
+  .page-title {
+    @apply flex items-center gap-2 font-display text-[22px] font-extrabold tracking-tight text-white sm:text-[28px];
+  }
+  .page-sub {
+    @apply mt-1 text-[12px] text-white/40 sm:text-[13px];
+  }
+  .section-head {
+    @apply flex items-end justify-between gap-3;
+  }
+  .section-title {
+    @apply flex items-center gap-2 font-display text-[15px] font-extrabold tracking-tight text-white sm:text-[17px];
+  }
+  .section-link {
+    @apply flex shrink-0 items-center gap-1 rounded-sm px-1 py-1 text-[11.5px] font-semibold text-white/40 transition-colors hover:text-white;
+  }
+
+  /* ---------- skeleton ---------- */
+  .skeleton {
+    @apply relative overflow-hidden rounded-md;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0%,
+      rgba(255, 255, 255, 0.075) 50%,
+      rgba(255, 255, 255, 0.035) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
 }
 
-/* ---------- game-specific helpers ---------- */
+/* =========================== GAME HELPERS =========================== */
 
 .reel-blur {
   filter: blur(0.6px);
@@ -260,29 +559,33 @@
 
 .card-face {
   background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
-    linear-gradient(160deg, #fdfefe 0%, #dfe8e4 100%);
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(160deg, #feffff 0%, #e2e9ee 100%);
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
 }
 
 .card-back {
   background:
-    radial-gradient(90% 90% at 30% 20%, rgba(52, 211, 153, 0.35), transparent 60%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 6px, transparent 6px 12px),
-    linear-gradient(160deg, #14251f 0%, #0a1512 100%);
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    radial-gradient(90% 90% at 30% 20%, rgba(var(--accent-rgb), 0.32), transparent 62%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
+    linear-gradient(160deg, #18213a 0%, #0a0e18 100%);
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 .mines-tile {
-  background: linear-gradient(160deg, #1a2621 0%, #111a17 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 16px -12px #000;
+  background: linear-gradient(160deg, #1c2233 0%, #11151f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 16px -12px #000;
 }
 .mines-tile:hover:not(:disabled) {
   border-color: rgba(var(--accent-rgb), 0.5);
 }
 
 .keno-cell {
-  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-base) var(--ease-snap),
+    border-color var(--dur-base) var(--ease-snap),
+    color var(--dur-base) var(--ease-snap);
 }
 .keno-cell:hover:not(:disabled) {
   transform: translateY(-2px);
@@ -300,9 +603,9 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.18) 45%, transparent 70%);
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.16) 45%, transparent 70%);
   transform: translateX(-120%);
-  transition: transform 0.9s ease;
+  transition: transform 0.9s var(--ease-premium);
   pointer-events: none;
 }
 .shine:hover::after {
@@ -315,6 +618,25 @@
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.3);
 }
 
+/* игровая сцена: единая подложка для всех режимов */
+.game-stage {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(var(--accent-rgb), 0.07), transparent 62%),
+    linear-gradient(180deg, #0d1018 0%, #080a10 100%);
+}
+
+/* «световая кромка» сверху карточки */
+.edge-light::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  pointer-events: none;
+}
+
+/* =========================== MOTION =========================== */
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -322,6 +644,7 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -330,26 +653,8 @@
   transition-duration: 0.001ms !important;
 }
 
-/* ---------- мобильная оболочка: safe areas и нижняя навигация ---------- */
+/* =========================== MOBILE SHELL =========================== */
 
-:root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  /* высота нижней панели навигации без системной области */
-  --tabbar-h: 60px;
-  --tabbar-total: calc(var(--tabbar-h) + var(--safe-bottom));
-}
-
-@supports not (padding: env(safe-area-inset-bottom)) {
-  :root {
-    --safe-top: 0px;
-    --safe-bottom: 0px;
-  }
-}
-
-/* место под фиксированную панель, чтобы она не перекрывала контент */
 .pb-tabbar {
   padding-bottom: calc(var(--tabbar-total) + 16px);
 }
@@ -358,17 +663,30 @@
   padding-top: var(--safe-top);
 }
 
-/* панель: фон уходит под системную область, контент — нет */
-.tabbar {
+.pl-safe {
+  padding-left: var(--safe-left);
+}
+.pb-safe {
   padding-bottom: var(--safe-bottom);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+.pr-safe {
+  padding-right: var(--safe-right);
 }
 
-/* карточка нижней панели для «таблетки» */
+.tabbar {
+  padding-bottom: var(--safe-bottom);
+  background: linear-gradient(180deg, rgba(13, 16, 24, 0.86) 0%, rgba(8, 10, 15, 0.96) 100%);
+  backdrop-filter: saturate(170%) blur(22px);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 -14px 34px -22px rgba(0, 0, 0, 0.98);
+}
+
 .tab-pill {
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  transition:
+    background-color var(--dur-base) var(--ease-snap),
+    color var(--dur-base) var(--ease-snap),
+    transform var(--dur-fast) var(--ease-snap);
 }
 .tab-pill:active {
   transform: scale(0.94);
@@ -387,23 +705,6 @@
   }
   select {
     font-size: 15px !important;
-  }
-}
-
-/* карточки на мобильном: поверхность #191D1A, без тяжёлых теней */
-@media (max-width: 1023px) {
-  .surface {
-    background-color: var(--surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
-  }
-  .surface-2 {
-    background-color: var(--surface-2);
-  }
-  .card-hover:hover {
-    transform: none;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
   }
 }
 
@@ -428,16 +729,14 @@ button:disabled {
 
 /* ---------- мобильный слой: премиальность и тактильность ---------- */
 
-/* фон приложения: мягкие световые пятна фиксированного размера, без «шума» */
 .app-bg {
   background:
-    radial-gradient(120% 60% at 50% -10%, rgba(0, 229, 138, 0.1), transparent 60%),
-    radial-gradient(90% 50% at 100% 0%, rgba(167, 139, 250, 0.07), transparent 55%),
+    radial-gradient(120% 60% at 50% -10%, rgba(var(--accent-rgb), 0.09), transparent 60%),
+    radial-gradient(90% 50% at 100% 0%, rgba(var(--orchid-rgb), 0.07), transparent 55%),
     var(--bg);
 }
 
 @media (max-width: 1023px) {
-  /* нажатие: мгновенная отдача, без «залипания» */
   .tap,
   .btn,
   .tab-pill {
@@ -446,81 +745,71 @@ button:disabled {
   }
   .tap:active,
   .btn:active {
-    transform: scale(0.977);
-    filter: brightness(0.94);
+    transform: scale(0.972);
+    filter: brightness(0.95);
   }
   .tap:active {
     transition-duration: 60ms;
   }
 
-  /* премиальные поверхности: тонкая световая кромка сверху и мягкая тень */
   .surface,
+  .surface-2,
   .premium {
     border-color: rgba(255, 255, 255, 0.07);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-      0 10px 26px -18px rgba(0, 0, 0, 0.9);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.055),
+      0 10px 26px -20px rgba(0, 0, 0, 0.9);
+  }
+  .surface-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
   }
 
-  /* игровая сцена: чуть глубже фон, чтобы графика читалась как «экран» */
-  .game-stage {
-    background:
-      radial-gradient(90% 70% at 50% 0%, rgba(0, 229, 138, 0.07), transparent 62%),
-      #12160F;
-  }
-
-  /* нижняя панель: очень тонкая кромка и подсветка активного таба */
-  .tabbar {
-    border-top-color: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.95);
-  }
   .tabbar::before {
-    content: "";
+    content: '';
     position: absolute;
     inset: -1px 0 auto 0;
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(0, 229, 138, 0.28),
-      transparent
-    );
+    background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.3), transparent);
   }
 
-  /* основные кнопки: акцентный градиент + мягкое свечение, крупный текст */
   .btn-primary {
-    background-image: linear-gradient(180deg, #00e58a 0%, #00c97a 100%);
+    background-image: linear-gradient(180deg, var(--accent) 0%, var(--accent-strong) 100%);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-      0 8px 22px -12px rgba(0, 229, 138, 0.55);
-    letter-spacing: 0.01em;
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+      0 8px 22px -12px rgba(var(--accent-rgb), 0.6);
   }
   .btn-primary:active {
-    background-image: linear-gradient(180deg, #00d47f 0%, #00b56d 100%);
+    background-image: linear-gradient(180deg, var(--accent-strong) 0%, var(--accent-deep) 100%);
   }
 
-  /* заголовки экранов: чуть плотнее и с оптическим выравниванием */
   h1 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
 
-  /* длинные числа в панелях не должны ломать строку */
   .num {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
   }
 
-  /* прокручиваемые полосы фильтров: правильный «край» и отзывчивость */
   .scrollbar-none {
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
     overscroll-behavior-x: contain;
   }
 
-  /* модалки-листы: плавный подъём, без прыжка при открытии */
   .sheet {
-    animation: sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: sheet-in 0.26s var(--ease-premium);
+  }
+
+  /* на мобильном «карточки-выходы» не должны липнуть */
+  .card-hover:hover {
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.055),
+      0 10px 26px -20px rgba(0, 0, 0, 0.9);
   }
 }
 

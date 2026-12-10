@@ -129,7 +129,7 @@ export function AreaChart({
           strokeLinejoin="round"
         />
       </svg>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[11px] sm:text-[9px] text-white/25">
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[9.5px] text-white/30">
         <span className="num">{formatValue(max)}</span>
         <span className="num">{formatValue(min)}</span>
       </div>

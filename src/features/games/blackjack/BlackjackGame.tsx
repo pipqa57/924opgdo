@@ -442,7 +442,7 @@ export function BlackjackGame() {
                   <button
                     type="button"
                     onClick={hit}
-                    className="btn-primary py-3 text-[12.5px]"
+                    className="btn-primary tap py-3 text-[12.5px]"
                   >
                     Взять
                   </button>
@@ -457,7 +457,7 @@ export function BlackjackGame() {
                     type="button"
                     onClick={double}
                     disabled={player.length !== 2 || balance < stake}
-                    className="btn-ghost py-3 text-[12.5px]"
+                    className="btn-ghost tap py-3 text-[12.5px]"
                   >
                     Удвоить
                   </button>
@@ -510,7 +510,7 @@ export function BlackjackGame() {
         </>
       }
     >
-      <div className="relative min-h-[400px] px-1 py-2">
+      <div className="relative min-h-[340px] px-2.5 py-2.5 sm:min-h-[400px] sm:px-1">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full">
           <div className="absolute inset-x-4 top-3 h-[46%] rounded-[100px] border border-white/[0.05] bg-gradient-to-b from-jade-900/10 to-transparent" />
           <div className="mx-auto mt-2 h-5 w-5 rounded-full border border-gold-400/25" />

@@ -70,21 +70,23 @@ export function GamesPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 sm:mt-4">
+    <div className="mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5">
+      <div className="page-head mt-3 sm:mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-[21px] font-extrabold tracking-tight text-white sm:text-3xl">
-            <LayoutGrid size={20} className="text-accent sm:hidden" />
-            <LayoutGrid size={22} className="hidden text-accent sm:block" /> Каталог игр
+          <h1 className="page-title">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-accent/10 text-accent sm:h-9 sm:w-9">
+              <LayoutGrid size={18} />
+            </span>
+            Каталог игр
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-white/35 sm:mt-1 sm:text-[12.5px]">
+          <p className="page-sub">
             {GAMES.length} рабочих режимов · ничего не заблокировано
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-80">
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30"
           />
           <input
             type="search"
@@ -121,14 +123,14 @@ export function GamesPage() {
                 setOnlyFav(false);
               }}
               className={cn(
-                "tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] sm:py-1.5 sm:text-[12.5px]",
+                "tap flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-all active:scale-[0.98]",
                 category === c.key
-                  ? "border-accent/40 bg-accent/10 text-accent"
-                  : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:border-white/15 hover:text-white",
+                  ? "border-accent/40 bg-accent/[0.12] text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  : "border-white/[0.08] bg-white/[0.03] text-white/50 hover:border-white/[0.16] hover:text-white",
               )}
             >
               {CATEGORY_LABELS[c.key]}
-              <span className="num rounded bg-black/30 px-1 text-[10px] opacity-70">
+              <span className="num rounded-full bg-black/30 px-1.5 text-[10px] opacity-70">
                 {c.count}
               </span>
             </button>
@@ -140,21 +142,21 @@ export function GamesPage() {
             type="button"
             onClick={() => setOnlyFav((v) => !v)}
             className={cn(
-              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-all sm:h-auto sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-[12px]",
+              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-all sm:h-10 sm:flex-none sm:px-3",
               onlyFav
-                ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-400"
-                : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:text-white",
+                ? "border-ruby-400/40 bg-ruby-500/12 text-ruby-400"
+                : "border-white/[0.08] bg-white/[0.03] text-white/50 hover:text-white",
             )}
           >
             <Heart size={13} fill={onlyFav ? "currentColor" : "none"} />{" "}
             Избранное
           </button>
-          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 sm:h-auto sm:flex-none sm:px-2">
+          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 sm:h-10 sm:flex-none">
             <SlidersHorizontal size={13} className="shrink-0 text-white/25" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="w-full cursor-pointer bg-transparent py-1.5 text-[13px] font-semibold text-white/60 outline-none sm:w-auto sm:text-[12px]"
+              className="w-full cursor-pointer bg-transparent py-1.5 text-[12.5px] font-semibold text-white/60 outline-none sm:w-auto"
               aria-label="Сортировка"
             >
               <option className="bg-ink-800" value="popular">
@@ -175,7 +177,7 @@ export function GamesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] py-16 text-center">
+        <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.015] px-6 py-14 text-center">
           <LayoutGrid size={28} className="mb-3 text-white/15" />
           <p className="text-sm font-semibold text-white/60">
             Ничего не найдено
@@ -185,7 +187,7 @@ export function GamesPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((g) => (
             <GameCard key={g.id} game={g} />
           ))}

@@ -34,10 +34,13 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-3 pb-10 sm:px-5">
       <div className="mt-4">
-        <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          <SettingsIcon size={22} className="text-accent" /> Настройки
+        <h1 className="page-title">
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-accent/10 text-accent sm:h-9 sm:w-9">
+            <SettingsIcon size={18} />
+          </span>
+          Настройки
         </h1>
-        <p className="mt-1 text-[12.5px] text-white/35">
+        <p className="page-sub">
           Звук, тема, интерфейс и данные
         </p>
       </div>
@@ -45,7 +48,7 @@ export function SettingsPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {/* SOUND */}
         <section className="surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/85">
             <Volume2 size={15} className="text-accent" /> Звук
           </h2>
           <div className="space-y-4">
@@ -100,10 +103,10 @@ export function SettingsPage() {
                     type="button"
                     onClick={() => updateSettings({ volume: v })}
                     className={cn(
-                      "flex-1 rounded-lg border py-1 text-[10.5px] font-bold",
+                      "tap flex-1 rounded-md border py-2 text-[11px] font-bold transition-colors sm:py-1.5",
                       Math.abs(settings.volume - v) < 0.01
-                        ? "border-accent/45 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/40",
+                        ? "border-accent/45 bg-accent/[0.12] text-accent"
+                        : "border-white/[0.07] bg-white/[0.03] text-white/40 hover:text-white",
                     )}
                   >
                     {v === 0 ? "Выкл" : `${Math.round(v * 100)}%`}
@@ -118,7 +121,7 @@ export function SettingsPage() {
                 sfx.bigWin();
                 setTimeout(() => sfx.jackpot(), 420);
               }}
-              className="btn-ghost w-full py-2 text-[12px]"
+              className="btn-ghost tap w-full py-2.5 text-[12px]"
             >
               <Bell size={14} /> Проверить звук
             </button>
@@ -127,7 +130,7 @@ export function SettingsPage() {
 
         {/* THEME */}
         <section className="surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/85">
             <Palette size={15} className="text-orchid-300" /> Акцентная тема
           </h2>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -142,10 +145,10 @@ export function SettingsPage() {
                     sfx.click();
                   }}
                   className={cn(
-                    "group relative flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-all",
+                    "tap group relative flex min-h-[64px] flex-col items-center gap-1.5 rounded-lg border p-2.5 transition-all",
                     active
-                      ? "border-white/25 bg-white/[0.06]"
-                      : "border-white/[0.06] bg-white/[0.02] hover:border-white/15",
+                      ? "border-white/25 bg-white/[0.07] shadow-e1"
+                      : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.16]",
                   )}
                 >
                   <span
@@ -169,7 +172,7 @@ export function SettingsPage() {
               );
             })}
           </div>
-          <div className="mt-4 rounded-xl border border-white/[0.06] bg-black/25 p-3">
+          <div className="mt-4 rounded-lg border border-white/[0.06] bg-black/25 p-3">
             <p className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-white/30">
               Предпросмотр
             </p>
@@ -196,7 +199,7 @@ export function SettingsPage() {
 
         {/* INTERFACE */}
         <section className="surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/85">
             <Gamepad2 size={15} className="text-jade-300" /> Интерфейс
           </h2>
           <div className="space-y-4">
@@ -259,7 +262,7 @@ export function SettingsPage() {
 
         {/* INSTALL / PWA */}
         <section className="surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/85">
             <Sparkles size={15} className="text-accent" /> Приложение
           </h2>
           <div className="space-y-3">
@@ -273,7 +276,7 @@ export function SettingsPage() {
 
         {/* DATA */}
         <section className="surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/85">
             <AlertTriangle size={15} className="text-gold-400" /> Данные и
             прогресс
           </h2>

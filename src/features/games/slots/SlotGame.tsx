@@ -133,12 +133,12 @@ function SymbolFace({
         {symbol.glyph}
       </span>
       {symbol.kind === "wild" && (
-        <span className="absolute -right-0.5 -top-0.5 rounded bg-white/15 px-1 text-[7px] font-black uppercase tracking-wide text-white/80">
+        <span className="absolute -right-0.5 -top-0.5 rounded bg-white/15 px-1 text-[8.5px] font-black uppercase tracking-wide text-white/85">
           wild
         </span>
       )}
       {symbol.kind === "scatter" && (
-        <span className="absolute -right-0.5 -top-0.5 rounded bg-gold-400/90 px-1 text-[7px] font-black uppercase tracking-wide text-[#2a1e08]">
+        <span className="absolute -right-0.5 -top-0.5 rounded bg-gold-400/90 px-1 text-[8.5px] font-black uppercase tracking-wide text-[#2a1e08]">
           sc
         </span>
       )}
@@ -723,7 +723,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
             {config.lines.slice(0, 10).map((_, i) => (
               <span
                 key={i}
-                className="num grid h-4 w-4 place-items-center rounded text-[8px] font-bold"
+                className="num grid h-4 w-4 place-items-center rounded text-[9px] font-bold"
                 style={{
                   background: evaluation?.lineWins.some(
                     (w) => w.lineIndex === i,
