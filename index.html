@@ -29,15 +29,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      // PWA: service worker только в собранном приложении (не в dev-сервере),
-      // иначе кеш будет отдавать устаревшие модули после правок
-      var isDevServer = !!document.querySelector('script[src^="/@vite/client"]');
-      if ('serviceWorker' in navigator && location.protocol === 'https:' && !isDevServer) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register(new URL('sw.js', document.baseURI).pathname).catch(function () {})
-        })
-      }
-    </script>
   </body>
 </html>
