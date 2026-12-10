@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '@/App'
@@ -136,5 +136,24 @@ describe('игровые механики с мобильной панелью',
     )
     await user.click(await screen.findByRole('button', { name: /Начать|Играть|Старт/i }))
     expect(await screen.findByRole('button', { name: /Забрать/i })).toBeInTheDocument()
+  })
+})
+
+describe('нижняя навигация везде ведёт на свой экран', () => {
+  it.each([
+    ['Игры', /Каталог игр/],
+    ['История', /История игр/],
+    ['Профиль', /Профиль/],
+  ])('таб %s открывает нужный экран', async (label, title) => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+    const nav = await screen.findByRole('navigation', { name: /нижняя навигация/i })
+    await user.click(within(nav).getByRole('link', { name: new RegExp(label, 'i') }))
+    const found = await screen.findAllByText(title)
+    expect(found.length).toBeGreaterThan(0)
   })
 })

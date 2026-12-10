@@ -174,9 +174,10 @@ export function SettingsPage() {
               Предпросмотр
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <button className="btn-primary px-3 py-1.5 text-[11.5px]">
-                <Sparkles size={12} /> Кнопка
-              </button>
+              {/* это предпросмотр стиля, а не действие — поэтому не кнопка */}
+              <span className="btn-primary pointer-events-none select-none px-3 py-2 text-[12.5px]">
+                <Sparkles size={13} /> Пример кнопки
+              </span>
               <span
                 className="chip"
                 style={{

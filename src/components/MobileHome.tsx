@@ -21,7 +21,7 @@ import { useStore } from '@/store/store'
 import { cn, formatCoins, formatMultiplier, timeAgo } from '@/lib/format'
 import { DepositModal } from '@/features/wallet/DepositModal'
 import { sfx } from '@/lib/sound'
-import { levelFromXp } from '@/data/achievements'
+import { ACHIEVEMENTS, levelFromXp } from '@/data/achievements'
 
 /**
  * Мобильная главная (до 1024px).
@@ -40,6 +40,7 @@ export function MobileHome() {
   const canClaim = useStore((s) => s.canClaimDaily())
   const claimDaily = useStore((s) => s.claimDaily)
   const dailyReward = useStore((s) => s.dailyReward())
+  const achievements = useStore((s) => s.achievements)
 
   const [depositOpen, setDepositOpen] = useState(false)
 
@@ -257,7 +258,7 @@ export function MobileHome() {
         <div className="min-w-0 flex-1">
           <p className="text-[12.5px] font-bold text-white">Достижения</p>
           <p className="truncate text-[11px] text-white/35">
-            {Object.keys(useStore.getState().achievements).length} открыто · награды за прогресс
+            {Object.keys(achievements).length} из {ACHIEVEMENTS.length} · награды за прогресс
           </p>
         </div>
         <ChevronRight size={16} className="shrink-0 text-white/25" />
