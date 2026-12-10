@@ -9,3 +9,6 @@ coverage
 
 # готовые артефакты для деплоя
 *.zip
+
+# артефакты tsc -b
+*.tsbuildinfo
