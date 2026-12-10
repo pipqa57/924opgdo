@@ -266,7 +266,7 @@ export function BonusesPage() {
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-jade-500/12 text-jade-300">
                   <Coins size={18} />
                 </span>
-                <h3 className="mt-3 font-display text-[14px] font-bold text-white">
+                <h3 className="mt-3 font-display text-[13.5px] font-extrabold tracking-tight text-white">
                   Пополнение без лимита
                 </h3>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-white/40">
@@ -288,7 +288,7 @@ export function BonusesPage() {
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-gold-500/12 text-gold-300">
                   <Trophy size={18} />
                 </span>
-                <h3 className="mt-3 font-display text-[14px] font-bold text-white">
+                <h3 className="mt-3 font-display text-[13.5px] font-extrabold tracking-tight text-white">
                   Бонусы за достижения
                 </h3>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-white/40">
@@ -317,7 +317,7 @@ export function BonusesPage() {
         {/* RIGHT */}
         <div className="space-y-4">
           <section className="surface p-4">
-            <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+            <h2 className="mb-3 font-display text-[13.5px] font-extrabold tracking-tight text-white">
               Ваш профиль игрока
             </h2>
             <div className="space-y-2">

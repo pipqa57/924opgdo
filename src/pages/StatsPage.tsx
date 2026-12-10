@@ -208,7 +208,7 @@ export function StatsPage() {
           <section className="surface p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-[14px] font-bold text-white">
+                <h2 className="font-display text-[13px] font-extrabold tracking-tight text-white/90">
                   Кумулятивный баланс
                 </h2>
                 <p className="text-[11px] text-white/30">
@@ -251,7 +251,7 @@ export function StatsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-[13px] font-extrabold tracking-tight text-white/90">
                 Оборот и выплаты
               </h2>
               <BarChart
@@ -286,7 +286,7 @@ export function StatsPage() {
             </section>
 
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-[13px] font-extrabold tracking-tight text-white/90">
                 Активность по часам
               </h2>
               {bets.length === 0 ? (
@@ -429,7 +429,7 @@ export function StatsPage() {
 
         <div className="space-y-4">
           <section className="surface p-4">
-            <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+            <h2 className="mb-3 font-display text-[13px] font-extrabold tracking-tight text-white/90">
               Распределение игр
             </h2>
             {donut.length === 0 ? (
@@ -445,7 +445,7 @@ export function StatsPage() {
           </section>
 
           <section className="surface p-4">
-            <h2 className="mb-3 flex items-center gap-2 font-display text-[14px] font-bold text-white">
+            <h2 className="mb-3 flex items-center gap-2 font-display text-[13px] font-extrabold tracking-tight text-white/90">
               <Flame size={14} className="text-gold-400" /> Рекорды
             </h2>
             <div className="space-y-2">
