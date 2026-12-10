@@ -389,7 +389,7 @@ export function RocketGame() {
                 <button
                   type="button"
                   disabled
-                  className="btn-primary w-full py-3"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   Выигрыш забран
                 </button>
@@ -398,7 +398,7 @@ export function RocketGame() {
                   type="button"
                   onClick={launch}
                   disabled={stake > balance}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   <RocketIcon size={17} /> Запустить ракету
                 </button>
@@ -574,23 +574,23 @@ export function RocketGame() {
               <linearGradient id="rocket-area" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="0%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#34D399"}
+                  stopColor={phase === "crashed" ? "#F43F5E" : "#00E58A"}
                   stopOpacity="0.34"
                 />
                 <stop
                   offset="100%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#34D399"}
+                  stopColor={phase === "crashed" ? "#F43F5E" : "#00E58A"}
                   stopOpacity="0"
                 />
               </linearGradient>
               <linearGradient id="rocket-line" x1="0" y1="0" x2="1" y2="0">
                 <stop
                   offset="0%"
-                  stopColor={phase === "crashed" ? "#FB7185" : "#6EE7B7"}
+                  stopColor={phase === "crashed" ? "#FB7185" : "#7BF0C0"}
                 />
                 <stop
                   offset="100%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#10B981"}
+                  stopColor={phase === "crashed" ? "#F43F5E" : "#00C97A"}
                 />
               </linearGradient>
             </defs>
@@ -626,12 +626,12 @@ export function RocketGame() {
                   fill={
                     phase === "crashed"
                       ? "rgba(244,63,94,0.2)"
-                      : "rgba(52,211,153,0.2)"
+                      : "rgba(0,229,138,0.2)"
                   }
                 />
                 <circle
                   r="5"
-                  fill={phase === "crashed" ? "#F43F5E" : "#34D399"}
+                  fill={phase === "crashed" ? "#F43F5E" : "#00E58A"}
                 />
               </g>
             )}

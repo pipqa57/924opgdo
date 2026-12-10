@@ -129,10 +129,15 @@ export function Modal({
     };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
+    const prevPadding = document.body.style.paddingRight;
+    // компенсируем исчезающий скроллбар, чтобы страница не «дёргалась»
+    const sbw = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = "hidden";
+    if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      document.body.style.paddingRight = prevPadding;
     };
   }, [open, onClose]);
 
@@ -141,7 +146,7 @@ export function Modal({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-6">
+        <div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -158,11 +163,15 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cn(
-              "surface relative z-10 w-full overflow-hidden rounded-b-none sm:rounded-2xl",
+              "surface relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none sm:max-h-[88vh] sm:rounded-2xl",
               maxWidth,
             )}
+            style={{ paddingBottom: "var(--safe-bottom)" }}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4">
+            {/* ручка bottom-sheet на мобильном */}
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/15 sm:hidden" />
+
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-3 sm:px-5 sm:py-4">
               <div>
                 <h2 className="font-display text-lg font-bold tracking-tight text-white">
                   {title}
@@ -179,11 +188,11 @@ export function Modal({
                 <X size={16} />
               </IconButton>
             </div>
-            <div className="max-h-[62vh] overflow-y-auto overscroll-contain px-5 py-4 sm:max-h-[68vh]">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
               {children}
             </div>
             {footer && (
-              <div className="border-t border-white/[0.06] bg-black/20 px-5 py-4">
+              <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5 sm:py-4">
                 {footer}
               </div>
             )}
@@ -273,7 +282,7 @@ export function AmountInput({
           }}
           className="num w-full bg-transparent py-2.5 text-center text-[15px] font-bold text-white outline-none"
         />
-        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] uppercase tracking-wider text-white/25">
+        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
           {suffix}
         </span>
       </div>
@@ -448,7 +457,7 @@ export function CoinAmount({
   return (
     <span className={cn("num inline-flex items-center gap-1.5", className)}>
       {showIcon && (
-        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[9px] font-black text-[#2a1e08]">
+        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
           L
         </span>
       )}

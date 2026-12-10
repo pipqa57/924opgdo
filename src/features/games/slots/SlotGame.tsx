@@ -443,7 +443,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                     type="button"
                     onClick={runSpin}
                     disabled={spinning || stake > balance}
-                    className="btn-primary w-full py-3.5 text-[15px]"
+                    className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                   >
                     <RotateCw
                       size={17}
@@ -461,7 +461,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                       type="button"
                       onClick={() => startAuto(n)}
                       disabled={spinning && auto === 0}
-                      className="btn-soft py-1.5 text-[11px]"
+                      className="tap btn-soft py-2 text-[12px]"
                     >
                       Авто {n}
                     </button>

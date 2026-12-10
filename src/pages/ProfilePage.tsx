@@ -298,7 +298,7 @@ export function ProfilePage() {
                       <p className="num text-[12px] font-bold text-jade-300">
                         {formatCoins(won, { compact: true })}
                       </p>
-                      <p className="text-[9.5px] text-white/25">выиграно</p>
+                      <p className="text-[11px] sm:text-[9.5px] text-white/25">выиграно</p>
                     </div>
                     <ArrowUpRight size={13} className="text-white/15" />
                   </Link>
@@ -350,7 +350,7 @@ export function ProfilePage() {
                           {a.title}
                         </p>
                         <p
-                          className="truncate text-[9.5px]"
+                          className="truncate text-[11px] sm:text-[9.5px]"
                           style={{ color: tier.color }}
                         >
                           {tier.label}
@@ -400,7 +400,7 @@ export function ProfilePage() {
                       {a.detail}
                     </p>
                   )}
-                  <p className="mt-0.5 text-[9.5px] text-white/20">
+                  <p className="mt-0.5 text-[11px] sm:text-[9.5px] text-white/20">
                     {timeAgo(a.createdAt)}
                   </p>
                 </div>
@@ -440,6 +440,10 @@ export function ProfilePage() {
             <label className="label">Никнейм</label>
             <input
               className="input"
+              enterKeyHint="done"
+              autoComplete="off"
+              autoCapitalize="off"
+              aria-label="Никнейм"
               value={nickname}
               maxLength={20}
               onChange={(e) => setNickname(e.target.value)}

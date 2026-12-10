@@ -267,7 +267,7 @@ export function PlinkoGame() {
                   type="button"
                   onClick={play}
                   disabled={running || insufficient}
-                  className="btn-primary w-full py-3 text-[14px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   {running ? (
                     <>Шары в полёте…</>
@@ -389,7 +389,7 @@ export function PlinkoGame() {
         multipliers={multipliers}
         balls={balls}
         onLand={onLand}
-        accent="#34D399"
+        accent="#00E58A"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex gap-1.5">

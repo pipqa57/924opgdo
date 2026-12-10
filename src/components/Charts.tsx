@@ -129,11 +129,11 @@ export function AreaChart({
           strokeLinejoin="round"
         />
       </svg>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[9px] text-white/25">
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[11px] sm:text-[9px] text-white/25">
         <span className="num">{formatValue(max)}</span>
         <span className="num">{formatValue(min)}</span>
       </div>
-      <div className="mt-1 flex justify-between text-[9.5px] text-white/25">
+      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
         <span>{data[0]?.label}</span>
         {data.length > 2 && (
           <span>{data[Math.floor(data.length / 2)]?.label}</span>
@@ -183,14 +183,14 @@ export function BarChart({
                   style={{ height: `${Math.max(2, h)}%`, opacity: 0.85 }}
                 />
               </div>
-              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/10 bg-ink-900 px-1.5 py-0.5 text-[9.5px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/10 bg-ink-900 px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
                 {formatValue(d.value)}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[9.5px] text-white/25">
+      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
         <span>{data[0]?.label}</span>
         <span>{data[data.length - 1]?.label}</span>
       </div>
@@ -252,7 +252,7 @@ export function DonutChart({
             <p className="num font-display text-xl font-extrabold text-white">
               {centerValue ?? total}
             </p>
-            <p className="text-[9.5px] uppercase tracking-wider text-white/30">
+            <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
               {centerLabel ?? "всего"}
             </p>
           </div>

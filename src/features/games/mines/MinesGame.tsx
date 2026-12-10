@@ -218,7 +218,7 @@ export function MinesGame() {
                   type="button"
                   onClick={start}
                   disabled={stake > balance}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   {cashedOut !== null || exploded !== null ? (
                     <>
@@ -346,7 +346,7 @@ export function MinesGame() {
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-1.5 min-[400px]:gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-5 gap-1.5 min-[360px]:gap-2 sm:gap-2.5">
           {Array.from({ length: CELLS }).map((_, i) => {
             const isOpened = openedShown.includes(i);
             const isMine = mineMap.has(i) || mockMines.has(i);
@@ -392,7 +392,7 @@ export function MinesGame() {
                     >
                       <Gem
                         size={26}
-                        className="text-jade-300 drop-shadow-[0_0_10px_rgba(52,211,153,0.6)]"
+                        className="text-jade-300 drop-shadow-[0_0_10px_rgba(0,229,138,0.6)]"
                       />
                     </motion.span>
                   )}

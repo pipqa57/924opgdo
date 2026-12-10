@@ -170,7 +170,7 @@ export function WalletPage() {
               </div>
               <div className="mt-5 flex items-end justify-between">
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
                     Всего пополнено
                   </p>
                   <p className="num text-[12.5px] font-bold text-white/70">
@@ -178,7 +178,7 @@ export function WalletPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
                     Оборот
                   </p>
                   <p className="num text-[12.5px] font-bold text-white/70">
@@ -231,6 +231,11 @@ export function WalletPage() {
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/25"
               />
               <input
+                type="search"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                aria-label="Поиск по операциям"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск"
@@ -335,13 +340,13 @@ export function WalletPage() {
             step={1000}
             max={999_999_999_999}
           />
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 min-[380px]:grid-cols-4">
             {[0, 10000, 100000, 1000000].map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setTarget(v)}
-                className="btn-soft py-1.5 text-[11px]"
+                className="tap btn-soft py-2 text-[12px]"
               >
                 {v === 0 ? "Обнулить" : formatCoins(v, { compact: true })}
               </button>

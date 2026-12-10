@@ -130,7 +130,7 @@ export function SettingsPage() {
           <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
             <Palette size={15} className="text-orchid-300" /> Акцентная тема
           </h2>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {ACCENT_LIST.map((a) => {
               const active = settings.accent === a.key;
               return (

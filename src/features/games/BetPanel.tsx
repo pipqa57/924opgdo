@@ -41,11 +41,11 @@ export function BetPanel({
   const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)));
 
   return (
-    <div className="surface p-4">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="surface p-3 sm:p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <span className="label mb-0">{title}</span>
-        <span className="num text-[11px] font-semibold text-white/35">
-          Баланс: {formatCoins(balance)}
+        <span className="num truncate text-[11.5px] font-semibold text-white/40">
+          {formatCoins(balance)} L
         </span>
       </div>
       <AmountInput
@@ -55,10 +55,10 @@ export function BetPanel({
         step={game.minBet}
         suffix="монет"
       />
-      <div className="mt-2 grid grid-cols-4 gap-1.5">
+      <div className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-2" data-mobile-action>
         <button
           type="button"
-          className="btn-soft py-1.5 text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
           onClick={() => {
             onStake(clamp(stake / 2));
             sfx.click();
@@ -68,7 +68,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft py-1.5 text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
           onClick={() => {
             onStake(clamp(stake * 2));
             sfx.click();
@@ -78,7 +78,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft py-1.5 text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
           onClick={() => {
             onStake(min);
             sfx.click();
@@ -88,7 +88,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft py-1.5 text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
           onClick={() => {
             onStake(clamp(balance));
             sfx.click();
@@ -99,11 +99,11 @@ export function BetPanel({
       </div>
 
       {children && (
-        <div className="mt-3.5 space-y-3 border-t border-white/[0.05] pt-3.5">
+        <div className="mt-3 space-y-3 border-t border-white/[0.05] pt-3">
           {children}
         </div>
       )}
-      {footer && <div className="mt-3.5">{footer}</div>}
+      {footer && <div className="mt-3">{footer}</div>}
       {disabled && (
         <p className="mt-2 text-[11px] text-ruby-400/80">
           Недостаточно монет для этой ставки

@@ -13,6 +13,8 @@ import {
   Volume2,
   VolumeX,
   ShieldCheck,
+  MoreHorizontal,
+  Star,
 } from "lucide-react";
 import type { GameMeta } from "@/types";
 import { GameArt } from "@/components/GameArt";
@@ -45,6 +47,7 @@ export function GameShell({
   const [fullscreen, setFullscreen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const isFav = favorites.includes(game.id);
   const gameBets = bets.filter((b) => b.gameId === game.id).slice(0, 40);
@@ -85,31 +88,64 @@ export function GameShell({
         fullscreen && "overflow-auto bg-ink-950 p-3",
       )}
     >
-      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
+      {/* МОБИЛЬНЫЙ ТОП-БАР: назад, название, история, правила, ещё */}
+      <div className="mb-2 flex items-center gap-1.5 sm:mb-4">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="btn-soft h-9 w-9 px-0"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/70 active:bg-white/[0.08]"
           aria-label="Назад"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={18} />
         </button>
-        <nav
-          className="flex min-w-0 items-center gap-1.5 text-[12px] text-white/30"
-          aria-label="Хлебные крошки"
+
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-[15px] font-extrabold leading-tight text-white">
+            {game.nameRu}
+          </h1>
+          <p className="num truncate text-[10.5px] text-white/35">
+            RTP {game.rtp}% · {game.volatility} волатильность
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setHistoryOpen(true)}
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          aria-label="История раундов"
         >
-          <Link to="/" className="hover:text-white/70">
-            Главная
-          </Link>
-          <ChevronRight size={12} />
-          <Link to="/games" className="hover:text-white/70">
-            Игры
-          </Link>
+          <History size={17} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setInfoOpen(true)}
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          aria-label="Правила и выплаты"
+        >
+          <Info size={17} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          aria-label="Ещё"
+        >
+          <MoreHorizontal size={17} />
+        </button>
+      </div>
+
+      {/* ДЕСКТОПНЫЙ ТОП-БАР (без изменений) */}
+      <div className="mb-3 hidden flex-wrap items-center gap-2 sm:mb-4 lg:flex" aria-hidden="true">
+        <Link
+          to="/games"
+          className="flex min-w-0 items-center gap-1.5 text-[12px] text-white/30"
+          aria-label="К каталогу игр"
+        >
           <ChevronRight size={12} />
           <span className="truncate font-semibold text-white/70">
             {game.nameRu}
           </span>
-        </nav>
+        </Link>
 
         <div className="ml-auto flex items-center gap-1.5">
           <span className="chip hidden sm:inline-flex">
@@ -138,18 +174,12 @@ export function GameShell({
           </button>
           <button
             type="button"
-            onClick={() =>
-              updateSettings({ soundEnabled: !settings.soundEnabled })
-            }
+            onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
             className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white"
             aria-label="Звук"
             title="Звук"
           >
-            {settings.soundEnabled ? (
-              <Volume2 size={15} />
-            ) : (
-              <VolumeX size={15} />
-            )}
+            {settings.soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
           </button>
           <button
             type="button"
@@ -180,8 +210,8 @@ export function GameShell({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_352px] lg:gap-4">
-        <div className="space-y-3 sm:space-y-4">
+      <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,1fr)_352px] lg:gap-4">
+        <div className="order-1 lg:col-start-1 lg:row-start-1">
           <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/60">
             <div className="pointer-events-none absolute inset-0 opacity-[0.5]">
               <GameArt
@@ -192,9 +222,15 @@ export function GameShell({
               />
             </div>
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-950/10 to-ink-950/85" />
-            <div className="relative p-3 sm:p-5">{children}</div>
+            <div className="relative p-2 sm:p-5">
+              <div className="game-stage rounded-xl">{children}</div>
+            </div>
           </div>
 
+        </div>
+
+        {/* история раундов — после контролов на мобильном */}
+        <div className="order-3 space-y-3 lg:col-start-1 lg:row-start-2 lg:space-y-4">
           {history && (
             <div className="surface overflow-hidden">
               <div className="flex items-center justify-between border-b border-white/[0.05] px-4 py-2.5">
@@ -204,7 +240,7 @@ export function GameShell({
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(true)}
-                  className="text-[11px] font-semibold text-white/35 hover:text-white"
+                  className="tap -mr-1 rounded-lg px-2 py-2 text-[11.5px] font-semibold text-white/40 active:text-white"
                 >
                   Все раунды
                 </button>
@@ -213,7 +249,7 @@ export function GameShell({
             </div>
           )}
 
-          <div className="surface p-4">
+          <div className="surface hidden p-4 lg:block">
             <h3 className="mb-2 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/45">
               Об игре
             </h3>
@@ -243,7 +279,11 @@ export function GameShell({
           </div>
         </div>
 
-        <aside className="space-y-3 sm:space-y-4">{side}</aside>
+        {/* панель ставки: сразу под игрой на мобильном, справа на десктопе */}
+        <aside className="order-2 space-y-2.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4">
+          {side}
+        </aside>
+
       </div>
 
       <Modal
@@ -293,6 +333,100 @@ export function GameShell({
             ))}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title={game.nameRu}
+        subtitle="Настройки стола и информация"
+      >
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                updateSettings({ soundEnabled: !settings.soundEnabled });
+                sfx.click();
+              }}
+              className="tap flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+            >
+              <span className="flex items-center gap-2">
+                {settings.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                Звук
+              </span>
+              <span className={cn("text-[11px]", settings.soundEnabled ? "text-accent" : "text-white/35")}>
+                {settings.soundEnabled ? "Вкл" : "Выкл"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click();
+                toggleFavorite(game.id);
+              }}
+              className={cn(
+                "tap flex items-center justify-between rounded-xl border px-3 py-3 text-[13px] font-semibold",
+                isFav
+                  ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-300"
+                  : "border-white/[0.07] bg-white/[0.03] text-white/80",
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Heart size={16} fill={isFav ? "currentColor" : "none"} /> Избранное
+              </span>
+              <span className="text-[11px] text-white/35">{isFav ? "Есть" : "Нет"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleFs}
+              className="tap flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+            >
+              {fullscreen ? <Minimize2 size={16} /> : <Maximize size={16} />}
+              {fullscreen ? "Свернуть" : "Во весь экран"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                setInfoOpen(true);
+              }}
+              className="tap flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+            >
+              <Info size={16} /> Правила
+            </button>
+          </div>
+
+          <Link
+            to="/games"
+            className="tap flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/70"
+          >
+            <span className="flex items-center gap-2">
+              <Star size={16} className="text-accent" /> Другие игры
+            </span>
+            <ChevronRight size={16} />
+          </Link>
+
+          <div className="rounded-xl border border-white/[0.06] bg-black/25 p-3">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+              Об игре
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-white/55">{game.description}</p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {[
+                ["RTP", `${game.rtp}%`],
+                ["Мин. ставка", formatCoins(game.minBet)],
+                ["Макс. ставка", formatCoins(game.maxBet)],
+                ["Волатильность", game.volatility],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-lg bg-white/[0.03] px-2.5 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-white/30">{k}</p>
+                  <p className="num text-[12.5px] font-bold text-white/80">{v}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </Modal>
 
       <Modal

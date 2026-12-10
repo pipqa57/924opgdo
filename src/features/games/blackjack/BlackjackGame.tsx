@@ -433,7 +433,7 @@ export function BlackjackGame() {
                   type="button"
                   onClick={deal}
                   disabled={stake > balance}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   <Spade size={17} /> Раздать карты
                 </button>
@@ -470,7 +470,7 @@ export function BlackjackGame() {
                 <button
                   type="button"
                   onClick={nextRound}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   Новая раздача
                 </button>

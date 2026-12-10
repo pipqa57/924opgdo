@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Header } from "./components/Header";
+import { BottomNav } from "./components/BottomNav";
 import { Sidebar, MobileSidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
 import { HomePage } from "./pages/HomePage";
@@ -66,12 +67,12 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "never"}>
-      <div className="min-h-screen">
+      <div className="app-bg min-h-[100dvh]">
         <Sidebar />
         <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
         <div className="lg:pl-[248px]">
           <Header onMenu={() => setMobileOpen(true)} />
-          <main className="min-h-[calc(100vh-4rem)]">
+          <main className="min-h-[calc(100dvh-4rem)] pb-tabbar lg:pb-0">
             <AnimatePresence mode="wait">
               <Routes location={location} key={location.pathname}>
                 <Route
@@ -186,6 +187,7 @@ export default function App() {
             </div>
           </footer>
         </div>
+        <BottomNav />
         <Toasts />
       </div>
     </MotionConfig>

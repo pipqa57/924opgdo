@@ -50,14 +50,14 @@ export function GameCard({
             <div className="flex gap-1.5">
               {game.badge && (
                 <span
-                  className="rounded-md px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-[#04120c]"
+                  className="rounded-md px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-black uppercase tracking-wider text-[#04120c]"
                   style={{ background: accent.hex }}
                 >
                   {game.badge}
                 </span>
               )}
               {stats && stats.plays > 0 && (
-                <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[9.5px] font-bold text-white/70 backdrop-blur">
+                <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-bold text-white/70 backdrop-blur">
                   {stats.plays} игр
                 </span>
               )}
@@ -103,7 +103,7 @@ export function GameCard({
                   {game.tagline}
                 </p>
               </div>
-              <span className="num shrink-0 rounded-md border border-white/10 bg-black/50 px-1.5 py-0.5 text-[9.5px] font-bold text-jade-300">
+              <span className="num shrink-0 rounded-md border border-white/10 bg-black/50 px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-bold text-jade-300">
                 {game.rtp}%
               </span>
             </div>
@@ -118,6 +118,7 @@ export function GameRow({ game, rank }: { game: GameMeta; rank?: number }) {
   const accent = ACCENTS[game.accent];
   return (
     <Link
+      data-mobile-action
       to={`/game/${game.id}`}
       onClick={() => sfx.click()}
       className="group flex items-center gap-3 rounded-xl border border-transparent px-2 py-2 transition-all hover:border-white/[0.08] hover:bg-white/[0.03]"

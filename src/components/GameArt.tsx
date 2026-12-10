@@ -1,7 +1,7 @@
 import type { GameArtKind, AccentKey } from "@/types";
 
 const ACCENT_HEX: Record<AccentKey, string> = {
-  jade: "#34D399",
+  jade: "#00E58A",
   gold: "#F2CE74",
   orchid: "#A78BFA",
   ruby: "#FB7185",
@@ -286,7 +286,7 @@ function Body({
                   rx="9"
                   fill={
                     isGem
-                      ? "rgba(52,211,153,0.22)"
+                      ? "rgba(0,229,138,0.22)"
                       : isBomb
                         ? "rgba(244,63,94,0.2)"
                         : "rgba(255,255,255,0.05)"
@@ -612,7 +612,7 @@ function Body({
               height="96"
               rx="7"
               fill="none"
-              stroke="rgba(52,211,153,0.4)"
+              stroke="rgba(0,229,138,0.4)"
             />
             <text
               x="39"
@@ -620,7 +620,7 @@ function Body({
               textAnchor="middle"
               fontSize="24"
               fontWeight="800"
-              fill="#34D399"
+              fill="#00E58A"
               opacity="0.7"
             >
               L

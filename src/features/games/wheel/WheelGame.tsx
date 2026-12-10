@@ -34,7 +34,7 @@ export const SEGMENTS: Record<Risk, number[]> = {
 };
 
 const COLORS: Record<Risk, string[]> = {
-  low: ["#34D399", "#059669"],
+  low: ["#00E58A", "#009D61"],
   medium: ["#F2CE74", "#C69333"],
   high: ["#A78BFA", "#7C3AED"],
 };
@@ -226,7 +226,7 @@ export function WheelGame() {
                   type="button"
                   onClick={spin}
                   disabled={spinning}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   <RotateCw
                     size={17}
@@ -249,7 +249,7 @@ export function WheelGame() {
                       sfx.click();
                     }}
                     className={cn(
-                      "rounded-lg border py-1.5 text-[11.5px] font-semibold",
+                      "tap rounded-lg border py-2.5 text-[12px] font-semibold active:scale-[0.98]",
                       risk === k
                         ? "border-accent/45 bg-accent/12 text-accent"
                         : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
@@ -419,7 +419,7 @@ export function WheelGame() {
 
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <div className="mt-[120px] text-center">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/25">
+              <p className="text-[11px] sm:text-[9px] font-bold uppercase tracking-[0.2em] text-white/25">
                 LUMEN
               </p>
             </div>

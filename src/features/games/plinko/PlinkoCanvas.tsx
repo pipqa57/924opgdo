@@ -52,8 +52,9 @@ export function PlinkoCanvas({
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
-      const w = Math.max(280, rect.width);
-      const h = Math.max(300, rect.height);
+      // на узких экранах ширина может быть меньше 280 — не выходим за контейнер
+      const w = Math.max(240, Math.floor(rect.width));
+      const h = Math.max(240, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -101,7 +102,7 @@ export function PlinkoCanvas({
 
       // аура сверху
       const grad = ctx.createRadialGradient(centerX, 0, 0, centerX, 0, w * 0.6);
-      grad.addColorStop(0, "rgba(52,211,153,0.16)");
+      grad.addColorStop(0, "rgba(0,229,138,0.16)");
       grad.addColorStop(1, "rgba(6,9,8,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, pegAreaTop + 40);
@@ -115,7 +116,7 @@ export function PlinkoCanvas({
         ctx.fill();
         ctx.beginPath();
         ctx.arc(p.x, p.y, 5.2, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(52,211,153,0.06)";
+        ctx.fillStyle = "rgba(0,229,138,0.06)";
         ctx.fill();
       }
 
@@ -211,8 +212,8 @@ export function PlinkoCanvas({
           y - bounce,
           16,
         );
-        glow.addColorStop(0, "rgba(52,211,153,0.5)");
-        glow.addColorStop(1, "rgba(52,211,153,0)");
+        glow.addColorStop(0, "rgba(0,229,138,0.5)");
+        glow.addColorStop(1, "rgba(0,229,138,0)");
         ctx.fillStyle = glow;
         ctx.fill();
 
@@ -226,7 +227,7 @@ export function PlinkoCanvas({
         );
         ballGrad.addColorStop(0, "#EAFFF6");
         ballGrad.addColorStop(0.5, accent);
-        ballGrad.addColorStop(1, "#047857");
+        ballGrad.addColorStop(1, "#007A4B");
         ctx.fillStyle = ballGrad;
         ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.5)";
@@ -252,7 +253,7 @@ export function PlinkoCanvas({
   return (
     <div
       ref={wrapRef}
-      className="relative h-[420px] w-full sm:h-[500px] lg:h-[560px]"
+      className="relative h-[min(52vh,420px)] min-h-[280px] w-full sm:h-[500px] lg:h-[560px]"
     >
       <canvas
         ref={canvasRef}

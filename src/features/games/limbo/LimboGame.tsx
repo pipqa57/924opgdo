@@ -185,7 +185,7 @@ export function LimboGame() {
                   type="button"
                   onClick={play}
                   disabled={rolling || stake > balance}
-                  className="btn-primary w-full py-3"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   {rolling ? (
                     "Крутим…"
@@ -281,8 +281,8 @@ export function LimboGame() {
     >
       <div className="relative flex min-h-[380px] flex-col items-center justify-center px-4 py-6">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
-          <div className="absolute left-1/2 top-1/2 h-[280px] w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
+          <div className="absolute left-1/2 top-1/2 h-full max-h-[420px] w-full max-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
+          <div className="absolute left-1/2 top-1/2 h-full max-h-[280px] w-full max-w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
         </div>
 
         <p className="relative mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/30">
@@ -320,7 +320,7 @@ export function LimboGame() {
                   ? {
                       textShadow:
                         recentPayout && recentPayout > 0
-                          ? "0 0 40px rgba(52,211,153,0.4)"
+                          ? "0 0 40px rgba(0,229,138,0.4)"
                           : "0 0 40px rgba(244,63,94,0.35)",
                     }
                   : undefined

@@ -13,10 +13,10 @@ export const ACCENTS: Record<AccentKey, AccentTheme> = {
   jade: {
     key: "jade",
     name: "Изумруд",
-    hex: "#34D399",
-    deep: "#059669",
-    rgb: "52 211 153",
-    soft: "#6EE7B7",
+    hex: "#00E58A",
+    deep: "#009D61",
+    rgb: "0 229 138",
+    soft: "#7BF0C0",
   },
   gold: {
     key: "gold",

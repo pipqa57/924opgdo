@@ -93,31 +93,36 @@ export function HistoryPage() {
             {bets.length} сохранённых раундов · результаты не удаляются
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="relative">
+        <div className="flex w-full gap-2 sm:w-auto">
+          <div className="relative flex-1 sm:flex-none">
             <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/25"
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
             />
             <input
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Поиск по истории"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Поиск по игре"
-              className="input h-9 w-40 py-1 pl-8 text-[12px]"
+              className="input h-11 w-full pl-9 text-[14px] sm:h-9 sm:w-40 sm:pl-8 sm:text-[12px]"
             />
           </div>
           <button
             type="button"
             onClick={exportCsv}
             disabled={filtered.length === 0}
-            className="btn-ghost h-9 py-1 text-[12px]"
+            className="btn-ghost h-11 shrink-0 px-3 text-[13px] sm:h-9 sm:py-1 sm:text-[12px]"
           >
-            <Download size={14} /> CSV
+            <Download size={15} /> CSV
           </button>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 space-y-2">
         <Segmented
           options={[
             { value: "all", label: "Все" },
@@ -128,12 +133,12 @@ export function HistoryPage() {
           onChange={(v) => setResultFilter(v)}
           size="sm"
         />
-        <div className="scrollbar-none flex gap-1 overflow-x-auto">
+        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
           <button
             type="button"
             onClick={() => setGameFilter("all")}
             className={cn(
-              "shrink-0 rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold",
+              "tap shrink-0 rounded-lg border px-3 py-2 text-[12.5px] font-semibold",
               gameFilter === "all"
                 ? "border-white/20 bg-white/[0.08] text-white"
                 : "border-white/[0.06] text-white/40",
@@ -147,7 +152,7 @@ export function HistoryPage() {
               type="button"
               onClick={() => setGameFilter(g.id)}
               className={cn(
-                "shrink-0 rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                "tap shrink-0 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors",
                 gameFilter === g.id
                   ? "border-accent/40 bg-accent/10 text-accent"
                   : "border-white/[0.06] text-white/40 hover:text-white",
@@ -207,7 +212,53 @@ export function HistoryPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* мобильный список: карточки вместо горизонтальной таблицы */}
+            <ul className="divide-y divide-white/[0.04] md:hidden">
+              {filtered.slice(0, limit).map((b) => {
+                const game = GAMES_BY_ID[b.gameId];
+                const net = b.payout - b.stake;
+                return (
+                  <li key={b.id}>
+                    <Link
+                      to={`/game/${b.gameId}`}
+                      className="flex min-h-[64px] items-center gap-3 px-3 py-2.5 active:bg-white/[0.03]"
+                    >
+                      {game ? (
+                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/[0.08]">
+                          <GameArt
+                            kind={game.art}
+                            accent={game.accent}
+                            seed={b.gameId.length}
+                            className="h-full w-full"
+                          />
+                        </span>
+                      ) : (
+                        <span className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.05]" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-white/85">
+                          {b.gameName}
+                        </span>
+                        <span className="num block text-[11px] text-white/35">
+                          {formatCoins(b.stake)} · {formatMultiplier(b.multiplier)} ·{" "}
+                          {formatDate(b.createdAt, { time: true })}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "num shrink-0 text-right text-[13.5px] font-bold",
+                          net >= 0 ? "text-jade-300" : "text-white/45",
+                        )}
+                      >
+                        {net >= 0 ? `+${formatCoins(net)}` : `−${formatCoins(Math.abs(net))}`}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left text-[12px]">
                 <thead>
                   <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-wider text-white/30">
@@ -255,7 +306,7 @@ export function HistoryPage() {
                                 {b.gameName}
                               </span>
                               {b.meta && (
-                                <span className="block text-[9.5px] text-white/25">
+                                <span className="block text-[11px] sm:text-[9.5px] text-white/25">
                                   {Object.entries(b.meta)
                                     .slice(0, 3)
                                     .map(([k, v]) => `${k}: ${v}`)
@@ -309,7 +360,7 @@ export function HistoryPage() {
               <button
                 type="button"
                 onClick={() => setLimit((l) => l + 40)}
-                className="w-full border-t border-white/[0.05] py-3 text-[12px] font-semibold text-white/45 hover:bg-white/[0.03] hover:text-white"
+                className="tap w-full border-t border-white/[0.05] py-3.5 text-[13px] font-semibold text-white/50 active:bg-white/[0.04]"
               >
                 Показать ещё ({filtered.length - limit})
               </button>

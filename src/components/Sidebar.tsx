@@ -23,6 +23,9 @@ import { GameArt } from "./GameArt";
 import { useStore } from "@/store/store";
 import { sfx } from "@/lib/sound";
 
+// разделы, которые уже есть в нижней панели — в мобильном меню не дублируем
+const BOTTOM_TABS = ["/", "/games", "/history", "/profile"];
+
 const NAV = [
   { to: "/", label: "Главная", icon: Home, end: true },
   { to: "/games", label: "Игры", icon: LayoutGrid },
@@ -71,7 +74,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">
           Меню
         </p>
-        {NAV.map((item) => {
+        {(onNavigate ? NAV.filter((i) => !BOTTOM_TABS.includes(i.to)) : NAV).map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -238,7 +241,7 @@ export function MobileSidebar({
             animate={{ x: 0 }}
             exit={{ x: -280 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="absolute inset-y-0 left-0 w-[270px] border-r border-white/[0.08] bg-ink-900/95 backdrop-blur-2xl"
+            className="absolute inset-y-0 left-0 w-[min(280px,86vw)] border-r border-white/[0.08] bg-ink-900/95 pt-safe backdrop-blur-2xl"
           >
             <SidebarContent onNavigate={onClose} />
           </motion.div>

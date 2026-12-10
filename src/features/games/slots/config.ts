@@ -159,7 +159,7 @@ export const FRUIT: SlotConfig = {
       weight: 5,
       pays: [17.6, 88.6, 443],
       kind: "wild",
-      color: "#34D399",
+      color: "#00E58A",
     },
     {
       id: "straw",
@@ -476,7 +476,7 @@ export const LUCKY777: SlotConfig = {
       name: "Клевер",
       weight: 13,
       pays: [29.1, 93.1, 321],
-      color: "#34D399",
+      color: "#00E58A",
     },
     {
       id: "coin",
@@ -530,7 +530,7 @@ export const MEGASPIN: SlotConfig = {
   theme: {
     bg: "from-[#0b1c17] via-[#081410] to-[#040a08]",
     frame: "border-jade-400/30",
-    accent: "#34D399",
+    accent: "#00E58A",
     reelBg: "bg-[#071310]",
     cabinet: "bg-gradient-to-b from-[#10241e] to-[#06100d]",
   },
@@ -551,7 +551,7 @@ export const MEGASPIN: SlotConfig = {
       weight: 4,
       pays: [22.6, 113, 494],
       kind: "wild",
-      color: "#6EE7B7",
+      color: "#7BF0C0",
     },
     {
       id: "seven",

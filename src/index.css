@@ -4,10 +4,14 @@
 
 :root {
   color-scheme: dark;
-  --accent: #34d399;
-  --accent-strong: #10b981;
-  --accent-deep: #059669;
-  --accent-rgb: 52 211 153;
+  /* премиальная палитра: графит + изумруд */
+  --bg: #101210;
+  --surface: #191d1a;
+  --surface-2: #222722;
+  --accent: #00e58a;
+  --accent-strong: #00c97a;
+  --accent-deep: #009d61;
+  --accent-rgb: 0 229 138;
   --gold: #f2ce74;
   --gold-rgb: 242 206 116;
   --orchid: #a78bfa;
@@ -23,9 +27,17 @@
   #root {
     min-height: 100%;
   }
+  /* высота приложения без «прыжков» при появлении адресной строки на мобильном */
+  #root {
+    min-height: 100dvh;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     margin: 0;
-    background-color: #060908;
+    background-color: var(--bg);
     color: #e8efec;
     font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
@@ -41,8 +53,8 @@
     background:
       radial-gradient(1000px 620px at 12% -8%, rgba(var(--accent-rgb), 0.14), transparent 62%),
       radial-gradient(900px 600px at 96% 2%, rgba(167, 139, 250, 0.11), transparent 60%),
-      radial-gradient(1200px 800px at 50% 108%, rgba(242, 206, 116, 0.06), transparent 60%),
-      #060908;
+      radial-gradient(1200px 800px at 50% 108%, rgba(242, 206, 116, 0.05), transparent 60%),
+      var(--bg);
     pointer-events: none;
   }
   body::after {
@@ -72,9 +84,9 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #222f2a;
+    background: #2a332c;
     border-radius: 999px;
-    border: 2px solid #060908;
+    border: 2px solid var(--bg);
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #2e403a;
@@ -217,7 +229,7 @@
     font-variant-numeric: tabular-nums;
   }
   .text-gradient-jade {
-    background: linear-gradient(120deg, #b9ffe3 0%, #34d399 45%, #059669 100%);
+    background: linear-gradient(120deg, #B9FFE3 0%, #00E58A 45%, #009D61 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -316,4 +328,209 @@
 [data-motion='reduced'] * {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
+}
+
+/* ---------- мобильная оболочка: safe areas и нижняя навигация ---------- */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* высота нижней панели навигации без системной области */
+  --tabbar-h: 60px;
+  --tabbar-total: calc(var(--tabbar-h) + var(--safe-bottom));
+}
+
+@supports not (padding: env(safe-area-inset-bottom)) {
+  :root {
+    --safe-top: 0px;
+    --safe-bottom: 0px;
+  }
+}
+
+/* место под фиксированную панель, чтобы она не перекрывала контент */
+.pb-tabbar {
+  padding-bottom: calc(var(--tabbar-total) + 16px);
+}
+
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+
+/* панель: фон уходит под системную область, контент — нет */
+.tabbar {
+  padding-bottom: var(--safe-bottom);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+
+/* карточка нижней панели для «таблетки» */
+.tab-pill {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.tab-pill:active {
+  transform: scale(0.94);
+}
+
+/* все интерактивные элементы на мобильном — минимум 44px по высоте */
+@media (max-width: 1023px) {
+  .tap {
+    min-height: 44px;
+  }
+  /* iOS: поля не «зумят» при фокусе, если шрифт >= 16px */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  select {
+    font-size: 15px !important;
+  }
+}
+
+/* карточки на мобильном: поверхность #191D1A, без тяжёлых теней */
+@media (max-width: 1023px) {
+  .surface {
+    background-color: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
+  }
+  .surface-2 {
+    background-color: var(--surface-2);
+  }
+  .card-hover:hover {
+    transform: none;
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
+  }
+}
+
+/* горизонтальная прокрутка запрещена на уровне документа */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* отключённые кнопки не должны ловить нажатия (защита от двойного тапа) */
+button:disabled {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill,
+  .btn {
+    transition: none;
+  }
+}
+
+/* ---------- мобильный слой: премиальность и тактильность ---------- */
+
+/* фон приложения: мягкие световые пятна фиксированного размера, без «шума» */
+.app-bg {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(0, 229, 138, 0.1), transparent 60%),
+    radial-gradient(90% 50% at 100% 0%, rgba(167, 139, 250, 0.07), transparent 55%),
+    var(--bg);
+}
+
+@media (max-width: 1023px) {
+  /* нажатие: мгновенная отдача, без «залипания» */
+  .tap,
+  .btn,
+  .tab-pill {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .tap:active,
+  .btn:active {
+    transform: scale(0.977);
+    filter: brightness(0.94);
+  }
+  .tap:active {
+    transition-duration: 60ms;
+  }
+
+  /* премиальные поверхности: тонкая световая кромка сверху и мягкая тень */
+  .surface,
+  .premium {
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 10px 26px -18px rgba(0, 0, 0, 0.9);
+  }
+
+  /* игровая сцена: чуть глубже фон, чтобы графика читалась как «экран» */
+  .game-stage {
+    background:
+      radial-gradient(90% 70% at 50% 0%, rgba(0, 229, 138, 0.07), transparent 62%),
+      #12160F;
+  }
+
+  /* нижняя панель: очень тонкая кромка и подсветка активного таба */
+  .tabbar {
+    border-top-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.95);
+  }
+  .tabbar::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(0, 229, 138, 0.28),
+      transparent
+    );
+  }
+
+  /* основные кнопки: акцентный градиент + мягкое свечение, крупный текст */
+  .btn-primary {
+    background-image: linear-gradient(180deg, #00e58a 0%, #00c97a 100%);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      0 8px 22px -12px rgba(0, 229, 138, 0.55);
+    letter-spacing: 0.01em;
+  }
+  .btn-primary:active {
+    background-image: linear-gradient(180deg, #00d47f 0%, #00b56d 100%);
+  }
+
+  /* заголовки экранов: чуть плотнее и с оптическим выравниванием */
+  h1 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* длинные числа в панелях не должны ломать строку */
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* прокручиваемые полосы фильтров: правильный «край» и отзывчивость */
+  .scrollbar-none {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+
+  /* модалки-листы: плавный подъём, без прыжка при открытии */
+  .sheet {
+    animation: sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(14px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

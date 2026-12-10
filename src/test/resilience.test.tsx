@@ -91,9 +91,14 @@ describe("устойчивость незавершённых раундов", (
       </MemoryRouter>,
     );
 
-    await user.click(
-      await screen.findByRole("button", { name: /Запустить|Старт|Играть/i }),
-    );
+    // кнопка запуска могла быть в состоянии «Идёт полёт» с прошлого прогона
+    const startBtn = await screen.findByRole("button", { name: /Запустить|Старт|Играть/i });
+    if ((startBtn as HTMLButtonElement).disabled) {
+      await waitFor(() => expect((startBtn as HTMLButtonElement).disabled).toBe(false), {
+        timeout: 6000,
+      });
+    }
+    await user.click(startBtn);
     // раунд сохранён в localStorage
     await waitFor(
       () => expect(localStorage.getItem("lumen.rocket.round")).toBeTruthy(),

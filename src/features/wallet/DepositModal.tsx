@@ -127,7 +127,7 @@ export function DepositModal({
           <>
             <div>
               <label className="label">Быстрое пополнение</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
                 {QUICK.map((v) => (
                   <button
                     key={v}
@@ -136,8 +136,10 @@ export function DepositModal({
                       setAmount(v);
                       sfx.click();
                     }}
+                    aria-label={`Пополнить на ${formatCoins(v)}`}
+                    aria-pressed={amount === v}
                     className={cn(
-                      "num rounded-xl border py-2.5 text-[13px] font-bold transition-all",
+                      "num tap rounded-xl border py-3 text-[13.5px] font-bold transition-all active:scale-[0.98]",
                       amount === v
                         ? "border-accent/50 bg-accent/12 text-accent"
                         : "border-white/[0.07] bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white",

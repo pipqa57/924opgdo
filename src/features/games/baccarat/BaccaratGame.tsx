@@ -262,7 +262,7 @@ export function BaccaratGame() {
                   type="button"
                   onClick={deal}
                   disabled={stake > balance}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   Раздать · {formatCoins(stake)} на «
                   {PICK_INFO.find((p) => p.key === pick)?.label}»
@@ -279,7 +279,7 @@ export function BaccaratGame() {
                 <button
                   type="button"
                   onClick={reset}
-                  className="btn-primary w-full py-3.5 text-[15px]"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   Новая раздача
                 </button>

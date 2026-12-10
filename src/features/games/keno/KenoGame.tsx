@@ -237,7 +237,7 @@ export function KenoGame() {
                   type="button"
                   onClick={play}
                   disabled={revealing || picks.length === 0 || stake > balance}
-                  className="btn-primary w-full py-3"
+                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
                 >
                   {revealing ? (
                     "Розыгрыш…"
@@ -255,14 +255,14 @@ export function KenoGame() {
                 <button
                   type="button"
                   onClick={randomPicks}
-                  className="btn-soft py-2 text-[11.5px]"
+                  className="tap btn-soft py-2 text-[11.5px]"
                 >
                   <Wand2 size={13} /> Случайно
                 </button>
                 <button
                   type="button"
                   onClick={clear}
-                  className="btn-soft py-2 text-[11.5px]"
+                  className="tap btn-soft py-2 text-[11.5px]"
                 >
                   <Trash2 size={13} /> Очистить
                 </button>
@@ -370,7 +370,7 @@ export function KenoGame() {
                 className={cn(
                   "keno-cell num relative grid aspect-square place-items-center rounded-lg border text-[10.5px] font-bold min-[400px]:text-[12px] sm:text-[13.5px]",
                   isHit
-                    ? "border-jade-300/70 bg-jade-grad text-[#04120c] shadow-[0_0_18px_-4px_rgba(52,211,153,0.8)]"
+                    ? "border-jade-300/70 bg-jade-grad text-[#04120c] shadow-[0_0_18px_-4px_rgba(0,229,138,0.8)]"
                     : isDrawn
                       ? "border-orchid-400/50 bg-orchid-500/25 text-orchid-200"
                       : picked

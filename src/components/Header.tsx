@@ -57,23 +57,39 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/80 backdrop-blur-2xl">
-        <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
+      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/85 pt-safe backdrop-blur-2xl">
+        <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
           <button
             type="button"
-            aria-label="Открыть меню"
+            aria-label="Ещё разделы"
             onClick={() => {
               sfx.click();
               onMenu();
             }}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/60 transition-colors hover:text-white lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/60 transition-colors active:bg-white/[0.06] lg:hidden"
           >
-            <Menu size={18} />
+            <Menu size={20} />
           </button>
 
-          <Link to="/" className="lg:hidden" aria-label="LUMEN — на главную">
-            <Logo size={32} withText={false} />
+          <Link
+            to="/"
+            className="flex shrink-0 items-center gap-1.5 lg:hidden"
+            aria-label="LUMEN — на главную"
+          >
+            <Logo size={28} withText={false} />
+            <span className="font-display text-[14px] font-extrabold tracking-tight text-white">
+              LUMEN
+            </span>
           </Link>
+
+          <button
+            type="button"
+            aria-label="Поиск игр"
+            onClick={() => setSearchOpen(true)}
+            className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/55 active:bg-white/[0.06] lg:hidden"
+          >
+            <Search size={19} />
+          </button>
 
           <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
             <button
@@ -93,7 +109,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <Link
               to="/bonuses"
               className={cn(
-                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all sm:flex",
+                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all lg:flex",
                 canClaim()
                   ? "border-gold-400/40 bg-gold-400/10 text-gold-300 hover:bg-gold-400/15"
                   : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
@@ -103,7 +119,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               <Gift size={16} />
               <span className="hidden md:block">Бонус</span>
               {canClaim() && (
-                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-gold-400 text-[9px] font-black text-[#2a1e08]">
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-gold-400 text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
                   !
                 </span>
               )}
@@ -117,7 +133,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               onClick={() =>
                 updateSettings({ soundEnabled: !settings.soundEnabled })
               }
-              className="hidden h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/50 transition-colors hover:text-white sm:grid"
+              className="hidden h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/50 transition-colors hover:text-white lg:grid"
             >
               {settings.soundEnabled ? (
                 <Volume2 size={17} />
@@ -126,7 +142,11 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               )}
             </button>
 
-            <div className="balance-chip">
+            <Link
+              to="/wallet"
+              aria-label={`Баланс ${formatCoins(balance)} виртуальных монет`}
+              className="balance-chip max-w-[46vw] border-white/[0.08] bg-white/[0.05] py-1 pl-1.5 pr-2.5 sm:pl-2 sm:pr-3"
+            >
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold-grad text-[11px] font-black text-[#2a1e08]">
                 L
               </span>
@@ -134,7 +154,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 <div className="num max-w-[74px] truncate text-[13px] font-bold tracking-tight text-white sm:max-w-[130px] sm:text-[15px]">
                   {settings.hideBalance ? "••••••" : formatCoins(balance)}
                 </div>
-                <div className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-wider text-white/30 sm:block">
+                <div className="mt-0.5 hidden text-[11px] sm:text-[9px] font-semibold uppercase tracking-wider text-white/30 sm:block">
                   виртуальные монеты
                 </div>
               </div>
@@ -143,18 +163,20 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 aria-label={
                   settings.hideBalance ? "Показать баланс" : "Скрыть баланс"
                 }
-                onClick={() =>
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
                   updateSettings({ hideBalance: !settings.hideBalance })
-                }
-                className="ml-0.5 hidden rounded-md p-1 text-white/25 hover:text-white/60 sm:block"
+                }}
+                className="ml-0.5 grid h-9 w-8 shrink-0 place-items-center rounded-md text-white/35"
               >
                 {settings.hideBalance ? (
-                  <EyeOff size={13} />
+                  <EyeOff size={14} />
                 ) : (
-                  <Eye size={13} />
+                  <Eye size={14} />
                 )}
               </button>
-            </div>
+            </Link>
 
             <button
               type="button"
@@ -162,9 +184,10 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 sfx.chip();
                 setDepositOpen(true);
               }}
-              className="btn-primary h-10 px-3 text-[13px] sm:px-4"
+              className="btn-primary tap h-10 w-10 shrink-0 px-0 text-[13px] sm:w-auto sm:px-4"
+              aria-label="Пополнить виртуальный баланс"
             >
-              <Plus size={16} />
+              <Plus size={18} strokeWidth={2.6} />
               <span className="hidden sm:block">Пополнить</span>
             </button>
 
@@ -185,7 +208,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   <span className="block max-w-[90px] truncate text-[12.5px] font-bold text-white">
                     {profile.nickname}
                   </span>
-                  <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-wider text-accent">
+                  <span className="mt-1 block text-[11px] sm:text-[9.5px] font-semibold uppercase tracking-wider text-accent">
                     Уровень {level.level}
                   </span>
                 </span>
@@ -310,7 +333,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
       <AnimatePresence>
         {searchOpen && (
-          <div className="fixed inset-0 z-[130] flex items-start justify-center px-4 pt-20">
+          <div className="fixed inset-0 z-[130] flex items-start justify-center px-3 pt-safe sm:px-4 sm:pt-20">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -322,12 +345,16 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.98 }}
-              className="surface relative z-10 w-full max-w-xl overflow-hidden"
+              className="surface relative z-10 mt-2 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden sm:mt-0"
             >
-              <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
+              <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-4 py-3">
                 <Search size={17} className="text-white/35" />
                 <input
                   autoFocus
+                  type="search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Plinko, Rocket, слоты…"
@@ -349,7 +376,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   <X size={15} />
                 </button>
               </div>
-              <div className="max-h-[50vh] overflow-y-auto p-2">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
                 {results.length === 0 && (
                   <p className="px-3 py-8 text-center text-sm text-white/35">
                     <Sparkles size={18} className="mx-auto mb-2 opacity-40" />

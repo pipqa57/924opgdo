@@ -168,7 +168,7 @@ export function BonusesPage() {
                   >
                     <p
                       className={cn(
-                        "text-[9px] font-bold uppercase tracking-wider",
+                        "text-[11px] sm:text-[9px] font-bold uppercase tracking-wider",
                         claimed ? "text-gold-300" : "text-white/25",
                       )}
                     >
@@ -243,7 +243,7 @@ export function BonusesPage() {
                     <p className="num mt-0.5 text-[11px] text-gold-400/85">
                       +{formatCoins(r.reward, { compact: true })}
                     </p>
-                    <p className="mt-1 text-[9.5px] text-white/25">
+                    <p className="mt-1 text-[11px] sm:text-[9.5px] text-white/25">
                       {reached ? "получено" : "впереди"}
                     </p>
                   </div>

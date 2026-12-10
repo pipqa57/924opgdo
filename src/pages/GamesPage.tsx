@@ -71,13 +71,14 @@ export function GamesPage() {
 
   return (
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 sm:mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <LayoutGrid size={22} className="text-accent" /> Каталог игр
+          <h1 className="flex items-center gap-2 font-display text-[21px] font-extrabold tracking-tight text-white sm:text-3xl">
+            <LayoutGrid size={20} className="text-accent sm:hidden" />
+            <LayoutGrid size={22} className="hidden text-accent sm:block" /> Каталог игр
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
-            {GAMES.length} полностью рабочих режимов · от Plinko до блэкджека
+          <p className="mt-0.5 text-[11.5px] text-white/35 sm:mt-1 sm:text-[12.5px]">
+            {GAMES.length} рабочих режимов · ничего не заблокировано
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -86,6 +87,11 @@ export function GamesPage() {
             className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
           />
           <input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-label="Поиск игр"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск игр…"
@@ -104,8 +110,8 @@ export function GamesPage() {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1">
+      <div className="mt-3 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1">
           {categories.map((c) => (
             <button
               key={c.key}
@@ -115,7 +121,7 @@ export function GamesPage() {
                 setOnlyFav(false);
               }}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-all",
+                "tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] sm:py-1.5 sm:text-[12.5px]",
                 category === c.key
                   ? "border-accent/40 bg-accent/10 text-accent"
                   : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:border-white/15 hover:text-white",
@@ -129,12 +135,12 @@ export function GamesPage() {
           ))}
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:ml-auto">
           <button
             type="button"
             onClick={() => setOnlyFav((v) => !v)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition-all",
+              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-all sm:h-auto sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-[12px]",
               onlyFav
                 ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-400"
                 : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:text-white",
@@ -143,12 +149,12 @@ export function GamesPage() {
             <Heart size={13} fill={onlyFav ? "currentColor" : "none"} />{" "}
             Избранное
           </button>
-          <div className="relative flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2">
-            <SlidersHorizontal size={13} className="text-white/25" />
+          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 sm:h-auto sm:flex-none sm:px-2">
+            <SlidersHorizontal size={13} className="shrink-0 text-white/25" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="cursor-pointer bg-transparent py-1.5 text-[12px] font-semibold text-white/60 outline-none"
+              className="w-full cursor-pointer bg-transparent py-1.5 text-[13px] font-semibold text-white/60 outline-none sm:w-auto sm:text-[12px]"
               aria-label="Сортировка"
             >
               <option className="bg-ink-800" value="popular">
@@ -179,7 +185,7 @@ export function GamesPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 lg:gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((g) => (
             <GameCard key={g.id} game={g} />
           ))}

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { GameCard, GameRow } from "@/components/GameCard";
+import { MobileHome } from "@/components/MobileHome";
 import { GameArt } from "@/components/GameArt";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
@@ -144,19 +145,19 @@ export function HomePage() {
     (a) => !achievements[a.id],
   ).slice(0, 3);
 
-  return (
+  const desktop = (
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      {/* HERO */}
-      <section className="relative mt-3 overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/80 via-ink-900/70 to-ink-950">
+      {/* HERO — только планшет и десктоп: мобильная версия в MobileHome */}
+      <section className="relative mt-3 hidden overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/80 via-ink-900/70 to-ink-950 lg:block">
         <div className="pointer-events-none absolute inset-0">
           <div
-            className="absolute -left-24 -top-32 h-[420px] w-[420px] rounded-full opacity-40 blur-[100px]"
+            className="absolute -left-24 -top-32 h-[min(420px,100vw)] w-[min(420px,100vw)] rounded-full opacity-40 blur-[100px]"
             style={{
               background:
                 "radial-gradient(circle, rgba(var(--accent-rgb),0.5), transparent 70%)",
             }}
           />
-          <div className="absolute -right-20 top-0 h-[380px] w-[380px] rounded-full bg-orchid-500/20 opacity-50 blur-[110px]" />
+          <div className="absolute -right-20 top-0 h-[min(380px,100vw)] w-[min(380px,100vw)] rounded-full bg-orchid-500/20 opacity-50 blur-[110px]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,9,8,0.95)_0%,rgba(6,9,8,0.4)_55%,transparent_100%)]" />
         </div>
 
@@ -252,7 +253,7 @@ export function HomePage() {
                           </p>
                         </div>
                         <span
-                          className="num rounded-md px-1.5 py-0.5 text-[9.5px] font-black text-[#04120c]"
+                          className="num rounded-md px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-black text-[#04120c]"
                           style={{ background: ACCENTS[g.accent].hex }}
                         >
                           {g.badge ?? "PLAY"}
@@ -521,7 +522,7 @@ export function HomePage() {
                       <p className="num text-[11.5px] font-bold text-jade-300">
                         +{formatCoins(w.amount, { compact: true })}
                       </p>
-                      <p className="num text-[9.5px] text-white/25">
+                      <p className="num text-[11px] sm:text-[9.5px] text-white/25">
                         {formatMultiplier(w.multiplier)}
                       </p>
                     </div>
@@ -582,11 +583,11 @@ export function HomePage() {
                     <p className="truncate text-[11px] font-semibold text-white/65">
                       {a.title}
                     </p>
-                    <p className="truncate text-[9.5px] text-white/25">
+                    <p className="truncate text-[11px] sm:text-[9.5px] text-white/25">
                       {a.description}
                     </p>
                   </div>
-                  <span className="num shrink-0 text-[9.5px] font-bold text-gold-400/70">
+                  <span className="num shrink-0 text-[11px] sm:text-[9.5px] font-bold text-gold-400/70">
                     +{formatCoins(a.reward, { compact: true })}
                   </span>
                 </div>
@@ -647,6 +648,16 @@ export function HomePage() {
       </div>
     </div>
   );
+
+  // до 1024px — отдельная мобильная компоновка, десктоп не меняется
+  return (
+    <>
+      <div className="hidden lg:block">{desktop}</div>
+      <div className="lg:hidden">
+        <MobileHome />
+      </div>
+    </>
+  );
 }
 
 function SectionHeader({
@@ -677,4 +688,5 @@ function SectionHeader({
       </Link>
     </div>
   );
+
 }

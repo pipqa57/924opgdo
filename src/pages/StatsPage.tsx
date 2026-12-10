@@ -27,7 +27,7 @@ import { ACCENTS } from "@/lib/theme";
 import { Link } from "react-router-dom";
 
 const ACCENT_COLORS = [
-  "#34D399",
+  "#00E58A",
   "#F2CE74",
   "#A78BFA",
   "#FB7185",
@@ -257,7 +257,7 @@ export function StatsPage() {
               />
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-1.5">
-                  <p className="text-[9.5px] uppercase tracking-wider text-white/30">
+                  <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
                     Оборот за период
                   </p>
                   <p className="num text-[12.5px] font-bold text-white/80">
@@ -268,7 +268,7 @@ export function StatsPage() {
                   </p>
                 </div>
                 <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-1.5">
-                  <p className="text-[9.5px] uppercase tracking-wider text-white/30">
+                  <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
                     Выигрыш за период
                   </p>
                   <p className="num text-[12.5px] font-bold text-jade-300">
@@ -319,7 +319,7 @@ export function StatsPage() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-[12px]">
+                <table className="w-full min-w-[520px] text-left text-[12px]">
                   <thead>
                     <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-wider text-white/30">
                       <th className="px-4 py-2 font-semibold">Игра</th>
@@ -474,7 +474,7 @@ export function StatsPage() {
                       <p className="text-[11.5px] font-semibold text-white/70">
                         {b.gameName}
                       </p>
-                      <p className="text-[9.5px] text-white/25">
+                      <p className="text-[11px] sm:text-[9.5px] text-white/25">
                         {formatDate(b.createdAt, { time: true })}
                       </p>
                     </div>

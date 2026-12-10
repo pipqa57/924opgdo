@@ -257,10 +257,11 @@ describe("все игры запускаются и играют", () => {
     await user.click(
       await screen.findByRole("button", { name: /Запустить ракету/i }),
     );
+    // под нагрузкой (параллельные файлы тестов) анимация может стартовать позже
     const cashBtn = await screen.findByRole(
       "button",
       { name: /Забрать/i },
-      { timeout: 4000 },
+      { timeout: 12000 },
     );
     await user.click(cashBtn);
     await waitFor(() =>

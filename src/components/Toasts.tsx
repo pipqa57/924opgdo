@@ -24,7 +24,10 @@ export function Toasts() {
   const dismiss = useStore((s) => s.dismissToast);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[200] flex flex-col items-center gap-2 px-4 sm:bottom-auto sm:right-5 sm:top-20 sm:items-end sm:px-0">
+    <div
+      className="pointer-events-none fixed inset-x-0 z-[200] flex flex-col items-center gap-2 px-4 sm:bottom-auto sm:right-5 sm:top-20 sm:items-end sm:px-0"
+      style={{ bottom: "calc(var(--tabbar-total) + 12px)" }}
+    >
       <AnimatePresence initial={false}>
         {toasts.map((t) => {
           const variant = t.variant ?? "info";
