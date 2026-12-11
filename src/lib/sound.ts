@@ -186,4 +186,18 @@ export const sfx = {
   error: () =>
     tone({ freq: 200, to: 120, dur: 0.18, type: "square", gain: 0.08 }),
   whoosh: () => noise(0.3, 0.05, 0, 300),
+  /** Тик полёта ракеты: тон ползёт вверх вместе с множителем. */
+  tickPitch: (multiplier: number) => {
+    const safe = Number.isFinite(multiplier) ? Math.max(1, multiplier) : 1;
+    const freq = Math.min(2600, 420 * Math.pow(safe, 0.32));
+    tone({ freq, dur: 0.035, type: "square", gain: 0.022 });
+  },
+  /** Высокий «наградной» перезвон монет (длиннее обычного coin). */
+  coinShower: () => {
+    [880, 1174.66, 1567.98, 2093].forEach((f, i) =>
+      tone({ freq: f, dur: 0.16, type: "triangle", gain: 0.08, delay: i * 0.06 }),
+    );
+  },
+  /** Мягкий «вздох» при смене игры/экрана. */
+  swipe: () => noise(0.18, 0.035, 0, 500),
 };

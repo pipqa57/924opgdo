@@ -27,6 +27,8 @@ import { randomFloat, randomInt, pick } from "@/lib/rng";
 import { levelFromXp, ACHIEVEMENTS } from "@/data/achievements";
 import { ACCENTS } from "@/lib/theme";
 import { sfx } from "@/lib/sound";
+import { LiveBetsPanel } from "@/components/LiveBets";
+import { FaucetCard } from "@/features/wallet/FaucetCard";
 import { GameArt as GA } from "@/components/GameArt";
 
 const PLAYERS = [
@@ -45,60 +47,6 @@ const PLAYERS = [
 ];
 const AVATARS = ["🦊", "🐺", "🦁", "🐉", "🦉", "🐯", "🦅", "🐼", "🐸", "🦈"];
 
-interface LiveWin {
-  id: number;
-  player: string;
-  avatar: string;
-  gameId: string;
-  multiplier: number;
-  amount: number;
-  at: Date;
-}
-
-function useLiveWins(count = 8) {
-  const [wins, setWins] = useState<LiveWin[]>(() =>
-    Array.from({ length: count }).map((_, i) => {
-      const game = pick(GAMES);
-      const multiplier =
-        randomFloat() < 0.75 ? randomFloat() * 4 + 1 : randomFloat() * 60 + 4;
-      return {
-        id: i,
-        player: pick(PLAYERS),
-        avatar: pick(AVATARS),
-        gameId: game.id,
-        multiplier,
-        amount: Math.round(50 * multiplier * (0.5 + randomFloat() * 40)),
-        at: new Date(Date.now() - randomInt(600000)),
-      };
-    }),
-  );
-
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      const game = pick(GAMES);
-      const multiplier =
-        randomFloat() < 0.78 ? randomFloat() * 3.4 + 1 : randomFloat() * 80 + 4;
-      setWins((prev) =>
-        [
-          {
-            id: Date.now(),
-            player: pick(PLAYERS),
-            avatar: pick(AVATARS),
-            gameId: game.id,
-            multiplier,
-            amount: Math.round(50 * multiplier * (0.5 + randomFloat() * 40)),
-            at: new Date(),
-          },
-          ...prev,
-        ].slice(0, count),
-      );
-    }, 4200);
-    return () => window.clearInterval(t);
-  }, [count]);
-
-  return wins;
-}
-
 export function HomePage() {
   const balance = useStore((s) => s.balance);
   const xp = useStore((s) => s.xp);
@@ -110,7 +58,6 @@ export function HomePage() {
   const claimDaily = useStore((s) => s.claimDaily);
   const dailyReward = useStore((s) => s.dailyReward());
   const achievements = useStore((s) => s.achievements);
-  const liveWins = useLiveWins();
 
   const level = useMemo(() => levelFromXp(xp), [xp]);
   const favoriteGames = GAMES.filter((g) => favorites.includes(g.id)).slice(
@@ -486,51 +433,9 @@ export function HomePage() {
 
         {/* SIDEBAR RIGHT */}
         <div className="space-y-4">
-          {/* LIVE WINS */}
-          <section className="surface overflow-hidden">
-            <header className="flex items-center justify-between border-b border-white/[0.05] px-4 py-3">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade-400 opacity-75" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-jade-400" />
-                </span>
-                Последние выигрыши
-              </h3>
-              <span className="chip">live</span>
-            </header>
-            <div className="max-h-[380px] overflow-y-auto">
-              {liveWins.map((w) => {
-                const game = GAMES_BY_ID[w.gameId];
-                if (!game) return null;
-                return (
-                  <div
-                    key={w.id}
-                    className="flex items-center gap-2.5 border-b border-white/[0.03] px-3 py-2 last:border-0"
-                  >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink-700 text-[15px]">
-                      {w.avatar}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11.5px] font-semibold text-white/80">
-                        {w.player}
-                      </p>
-                      <p className="truncate text-[10px] text-white/30">
-                        {game.name}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="num text-[11.5px] font-bold text-jade-300">
-                        +{formatCoins(w.amount, { compact: true })}
-                      </p>
-                      <p className="num text-[11px] sm:text-[9.5px] text-white/25">
-                        {formatMultiplier(w.multiplier)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          {/* LIVE BETS — единый поток ставок, общий с тикером в шапке */}
+          <FaucetCard />
+          <LiveBetsPanel limit={14} />
 
           {/* LEVEL */}
           <section className="surface p-4">

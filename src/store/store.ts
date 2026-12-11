@@ -13,6 +13,7 @@ import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { randomHex, uid as rngUid } from "@/lib/rng";
 import { configureSound } from "@/lib/sound";
 import { applyAccent } from "@/lib/theme";
+import { liveFeed } from "@/lib/liveFeed";
 
 export const START_BALANCE = 10_000;
 const MAX_TX = 400;
@@ -90,6 +91,16 @@ interface State {
     streak?: number;
     nextIn?: number;
   };
+  /** Кран: спасение при нулевом балансе, раз в 3 минуты. */
+  lastFaucet: number;
+  faucet: () => {
+    ok: boolean;
+    amount?: number;
+    nextIn?: number;
+    error?: string;
+  };
+  canClaimFaucet: () => boolean;
+  faucetCooldownLeft: () => number;
   dailyReward: () => number;
   canClaimDaily: () => boolean;
   toggleFavorite: (gameId: string) => void;
@@ -204,6 +215,7 @@ export const useStore = create<State>()(
       xp: 0,
       achievements: {},
       daily: { lastClaim: null, streak: 0, claims: 0 },
+      lastFaucet: 0,
       activity: [
         {
           id: rngUid("act_"),
@@ -404,6 +416,16 @@ export const useStore = create<State>()(
           };
           const streak = won ? st.stats.currentStreak + 1 : 0;
 
+          const livePlayer = st.profile;
+          liveFeed.reportUserBet({
+            gameId: pending.gameId,
+            amount: pending.stake,
+            multiplier,
+            payout,
+            player: livePlayer?.nickname ?? "Вы",
+            avatar: livePlayer?.avatar ?? "🦊",
+          });
+
           const bet: BetRecord = {
             id: betId,
             gameId: pending.gameId,
@@ -506,6 +528,66 @@ export const useStore = create<State>()(
         });
       },
 
+      faucet: () => {
+        const FAUCET_AMOUNT = 500;
+        const FAUCET_COOLDOWN = 3 * 60 * 1000;
+        const state = get();
+        const left = Math.max(
+          0,
+          state.lastFaucet + FAUCET_COOLDOWN - Date.now(),
+        );
+        if (left > 0) {
+          return { ok: false, error: "Кран ещё остывает", nextIn: left };
+        }
+        // кран не даёт «печатать» деньги бесконечно: он для тех, кто на нуле
+        if (state.balance > 1000) {
+          return {
+            ok: false,
+            error: "Кран доступен при балансе до 1 000 монет",
+          };
+        }
+        const safeBalance = Number.isFinite(state.balance)
+          ? Math.max(0, state.balance)
+          : 0;
+        const balance = round2(safeBalance + FAUCET_AMOUNT);
+        get().pushToast({
+          title: `Кран: +${FAUCET_AMOUNT} монет`,
+          description: "Пополняйте сколько нужно — валюта виртуальная",
+          variant: "deposit",
+          amount: FAUCET_AMOUNT,
+        });
+        set((s) => ({
+          balance,
+          lastFaucet: Date.now(),
+          transactions: [
+            {
+              id: rngUid("tx_"),
+              type: "bonus" as const,
+              amount: FAUCET_AMOUNT,
+              balanceAfter: balance,
+              note: "Кран спасения",
+              createdAt: new Date().toISOString(),
+            },
+            ...s.transactions,
+          ].slice(0, MAX_TX),
+        }));
+        get().addActivity("deposit", "Кран спасения", `+${FAUCET_AMOUNT} монет`);
+        return { ok: true, amount: FAUCET_AMOUNT };
+      },
+
+      canClaimFaucet: () => {
+        const state = get();
+        return (
+          state.lastFaucet + 3 * 60 * 1000 <= Date.now() &&
+          state.balance <= 1000
+        );
+      },
+
+      faucetCooldownLeft: () => {
+        const state = get();
+        return Math.max(0, state.lastFaucet + 3 * 60 * 1000 - Date.now());
+      },
+
       dailyReward: () => {
         const { daily } = get();
         const nextStreak = Math.min(30, daily.streak + 1);
@@ -606,6 +688,7 @@ export const useStore = create<State>()(
           xp: 0,
           achievements: {},
           daily: { lastClaim: null, streak: 0, claims: 0 },
+      lastFaucet: 0,
           activity: [
             {
               id: rngUid("act_"),

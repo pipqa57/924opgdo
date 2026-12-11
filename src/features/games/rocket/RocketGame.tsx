@@ -3,16 +3,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
 import { BetPanel, Field, useStakeBounds } from "../BetPanel";
 import { GAMES_BY_ID } from "@/data/games";
+import { FaucetCard } from "@/features/wallet/FaucetCard";
 import { useStore } from "@/store/store";
 import { crashPoint, randomHex } from "@/lib/rng";
 import { cn, formatCoins, formatMultiplier } from "@/lib/format";
 import { sfx } from "@/lib/sound";
+import { ACCENTS } from "@/lib/theme";
+import { CrashEngine } from "./crashEngine";
 import {
-  Rocket as RocketIcon,
-  HandCoins,
-  Zap,
-  ShieldAlert,
-} from "lucide-react";
+  floorMultiplier,
+  potentialPayout,
+  surviveChance,
+  timeForMultiplier,
+} from "@/lib/crashMath";
+import { Rocket as RocketIcon, HandCoins, Zap, ShieldAlert, Timer } from "lucide-react";
 
 type Phase = "idle" | "flying" | "crashed" | "cashed";
 
@@ -25,6 +29,7 @@ interface RoundHistory {
 
 const HISTORY_KEY = "lumen.rocket.history";
 const ROUND_KEY = "lumen.rocket.round";
+const HISTORY_LIMIT = 40;
 
 /**
  * Активный раунд сохраняется вместе со временем старта и точкой краша.
@@ -39,285 +44,418 @@ interface SavedRound {
   target: number;
 }
 
+function readHistory(): RoundHistory[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (h): h is RoundHistory =>
+          !!h && typeof h.crash === "number" && Number.isFinite(h.crash),
+      )
+      .slice(0, HISTORY_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+function saveRound(round: SavedRound | null) {
+  try {
+    if (round) localStorage.setItem(ROUND_KEY, JSON.stringify(round));
+    else localStorage.removeItem(ROUND_KEY);
+  } catch {
+    /* приватный режим — играем без восстановления */
+  }
+}
+
 export function RocketGame() {
   const game = GAMES_BY_ID.rocket;
-  const { min, max } = useStakeBounds(game);
+  const { min } = useStakeBounds(game);
   const balance = useStore((s) => s.balance);
   const startBet = useStore((s) => s.startBet);
   const finishBet = useStore((s) => s.finishBet);
-  const refundBet = useStore((s) => s.refundBet);
   const pushToast = useStore((s) => s.pushToast);
   const autoCashoutSetting = useStore((s) => s.settings.autoCashoutRocket);
   const updateSettings = useStore((s) => s.updateSettings);
+  const accent = useStore((s) => s.settings.accent);
+  const reducedMotion = useStore((s) => s.settings.reducedMotion);
 
   const [stake, setStake] = useState(100);
   const [autoCashout, setAutoCashout] = useState<number>(
     autoCashoutSetting ?? 0,
   );
   const [phase, setPhase] = useState<Phase>("idle");
-  const mock =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("mock") === "1";
-  const [multiplier, setMultiplier] = useState(mock ? 4.28 : 1);
+  const [multiplier, setMultiplier] = useState(1);
   const [crashAt, setCrashAt] = useState<number | null>(null);
-  const [points, setPoints] = useState<number[]>(() =>
-    mock ? Array.from({ length: 40 }, (_, i) => Math.pow(1.006, i * 12)) : [1],
-  );
-  const [history, setHistory] = useState<RoundHistory[]>(() => {
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      return raw ? (JSON.parse(raw) as RoundHistory[]).slice(0, 30) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [history, setHistory] = useState<RoundHistory[]>(readHistory);
   const [lastWin, setLastWin] = useState<number | null>(null);
+  const [cashedValue, setCashedValue] = useState<number | null>(null);
 
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const engineRef = useRef<CrashEngine | null>(null);
   const betRef = useRef<{
     betId: string;
     stake: number;
     target: number;
-    startedAt: number;
     crash: number;
   } | null>(null);
-  const rafRef = useRef<number>(0);
-  const startRef = useRef(0);
-  const crashRef = useRef(1);
   const cashedRef = useRef(false);
+  const phaseRef = useRef<Phase>("idle");
+  const stakeRef = useRef(stake);
+  const historyRef = useRef(history);
+  const autoTargetRef = useRef(autoCashout);
 
-  const persistHistory = (entries: RoundHistory[]) => {
-    setHistory(entries);
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, 30)));
-    } catch {
-      /* noop */
-    }
-  };
+  stakeRef.current = stake;
+  historyRef.current = history;
+  phaseRef.current = phase;
+  autoTargetRef.current = autoCashout;
 
-  const saveRound = (round: SavedRound | null) => {
-    try {
-      if (round) localStorage.setItem(ROUND_KEY, JSON.stringify(round));
-      else localStorage.removeItem(ROUND_KEY);
-    } catch {
-      /* noop */
-    }
-  };
+  const accentHex = ACCENTS[accent]?.hex ?? ACCENTS.jade.hex;
 
-  const stopLoop = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = 0;
+  const persistHistory = useCallback((entry: RoundHistory) => {
+    setHistory((prev) => {
+      const next = [entry, ...prev.filter((h) => h.id !== entry.id)].slice(
+        0,
+        HISTORY_LIMIT,
+      );
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        /* noop */
+      }
+      return next;
+    });
   }, []);
 
-  const finalizeCrash = useCallback(() => {
-    const bet = betRef.current;
-    stopLoop();
-    setPhase("crashed");
-    setMultiplier(crashRef.current);
-    sfx.explosion();
-    if (bet && !cashedRef.current) {
-      finishBet(bet.betId, {
-        payout: 0,
-        multiplier: 0,
-        meta: { crash: crashRef.current },
+  /* ------------------------------------------------------------- расчёты */
+
+  const finalizeCrash = useCallback(
+    (crash: number) => {
+      setPhase("crashed");
+      setCrashAt(crash);
+      setMultiplier(floorMultiplier(crash));
+      setCashedValue(null);
+      sfx.explosion();
+      const bet = betRef.current;
+      if (bet && !cashedRef.current) {
+        finishBet(bet.betId, {
+          payout: 0,
+          multiplier: 0,
+          meta: { crash },
+        });
+        pushToast({
+          title: `Краш на ${formatMultiplier(crash)}`,
+          description: `Ставка ${formatCoins(bet.stake)} потеряна. Попробуйте ещё раз!`,
+          variant: "lose",
+        });
+      }
+      betRef.current = null;
+      saveRound(null);
+      persistHistory({
+        id: randomHex(6),
+        crash: floorMultiplier(crash),
+        hash: randomHex(16),
+        at: new Date().toISOString(),
       });
-      pushToast({
-        title: `Краш на ${formatMultiplier(crashRef.current)}`,
-        description: `Ставка ${formatCoins(bet.stake)} потеряна. В следующий раз повезёт!`,
-        variant: "lose",
-      });
-    }
-    betRef.current = null;
-    saveRound(null);
-    const entry: RoundHistory = {
-      id: randomHex(6),
-      crash: crashRef.current,
-      hash: randomHex(16),
-      at: new Date().toISOString(),
-    };
-    persistHistory([entry, ...history].slice(0, 30));
-    window.setTimeout(() => {
-      setPhase((p) => (p === "crashed" ? "idle" : p));
-      setMultiplier(1);
-      setPoints([1]);
-      setCrashAt(null);
-    }, 2200);
-  }, [finishBet, history, pushToast, stopLoop]);
+      window.setTimeout(() => {
+        if (phaseRef.current !== "crashed") return;
+        engineRef.current?.reset();
+        setPhase("idle");
+        setMultiplier(1);
+        setCrashAt(null);
+      }, 2400);
+    },
+    [finishBet, persistHistory, pushToast],
+  );
 
   const cashOut = useCallback(
-    (auto = false) => {
+    (auto = false, atValue?: number) => {
       const bet = betRef.current;
       if (!bet || cashedRef.current) return;
-      const m = Math.max(1.01, Math.floor(multiplier * 100) / 100);
+      const engine = engineRef.current;
+      const raw = atValue ?? engine?.currentMultiplier ?? 1;
+      const m = floorMultiplier(raw);
       cashedRef.current = true;
-      const payout = Math.round(bet.stake * m * 100) / 100;
+      const payout = potentialPayout(bet.stake, m);
       finishBet(bet.betId, {
         payout,
         multiplier: m,
-        meta: { crash: crashRef.current, auto: auto ? 1 : 0 },
+        meta: { crash: bet.crash, auto: auto ? 1 : 0 },
       });
+      betRef.current = null;
+      saveRound(null);
+      engine?.markCashed();
       setPhase("cashed");
+      setMultiplier(m);
+      setCashedValue(m);
       setLastWin(payout);
       sfx.cashout();
+      sfx.coin();
       if (m >= 5) sfx.jackpot();
       pushToast({
-        title: auto
-          ? `Авто-вывод на ${formatMultiplier(m)}`
-          : `Забрано на ${formatMultiplier(m)}`,
+        title: auto ? `Авто-вывод на ${formatMultiplier(m)}` : `Забрано на ${formatMultiplier(m)}`,
         description: `Выигрыш ${formatCoins(payout)}`,
         variant: "win",
         amount: payout,
       });
-      betRef.current = null;
-      saveRound(null);
-      stopLoop();
-      window.setTimeout(() => {
-        setPhase((p) => (p === "cashed" ? "idle" : p));
-        setMultiplier(1);
-        setPoints([1]);
-      }, 1600);
     },
-    [finishBet, multiplier, pushToast, stopLoop],
+    [finishBet, pushToast],
   );
 
-  /** Цикл полёта. totalMs — время с реального старта раунда (используется при восстановлении). */
-  const fly = useCallback(
-    (startedAt: number) => {
-      startRef.current = startedAt;
-      const tick = () => {
-        const elapsed = (performance.now() - startRef.current) / 1000;
-        // экспоненциальный рост с ускорением
-        const value = Math.pow(1.0006, elapsed * 1000) * (1 + elapsed * 0.06);
-        const m = Math.max(1, value);
-        const crash = crashRef.current;
-
-        if (m >= crash) {
-          setCrashAt(crash);
-          setPoints((p) => [...p, crash]);
-          finalizeCrash();
-          return;
-        }
-        setMultiplier(m);
-        setPoints((p) => {
-          const next = [...p, m];
-          return next.length > 260 ? next.slice(-260) : next;
-        });
-
-        // авто-вывод
-        const target = betRef.current?.target ?? 0;
-        if (target > 1 && m >= target && !cashedRef.current) {
-          cashOut(true);
-          return;
-        }
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      rafRef.current = requestAnimationFrame(tick);
-    },
-    [cashOut, finalizeCrash],
-  );
+  /* ------------------------------------------------------- жизненный цикл */
 
   const launch = () => {
-    if (phase === "flying") return;
-    if (stake > balance) {
+    if (phase === "crashed") return;
+    if (phase === "flying" || phase === "cashed") {
+      pushToast({
+        title: "Раунд уже идёт",
+        description: "Дождитесь завершения полёта",
+        variant: "info",
+      });
+      sfx.error();
+      return;
+    }
+    const safeStake = Math.round(Number(stake));
+    if (!Number.isFinite(safeStake) || safeStake <= 0) {
+      sfx.error();
+      pushToast({ title: "Некорректная ставка", variant: "lose" });
+      return;
+    }
+    if (safeStake > balance) {
       pushToast({
         title: "Недостаточно монет",
-        description: "Пополните баланс",
+        description: "Пополните баланс или заберите кран",
         variant: "lose",
       });
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
+    const res = startBet(game.id, safeStake);
     if (!res.ok || !res.betId) return;
+
     updateSettings({ autoCashoutRocket: autoCashout > 1 ? autoCashout : null });
-    const betId = res.betId;
     const crash = crashPoint(0.03);
-    const startedAt = performance.now();
-    betRef.current = { betId, stake, target: autoCashout, startedAt, crash };
-    saveRound({ betId, stake, crash, startedAt, target: autoCashout });
+    const target = autoCashout > 1 ? autoCashout : 0;
+    betRef.current = { betId: res.betId, stake: safeStake, target, crash };
     cashedRef.current = false;
-    crashRef.current = crash;
+    saveRound({
+      betId: res.betId,
+      stake: safeStake,
+      crash,
+      startedAt: Date.now(),
+      target,
+    });
+
     setCrashAt(null);
     setLastWin(null);
+    setCashedValue(null);
     setPhase("flying");
     setMultiplier(1);
-    setPoints([1]);
     sfx.bet();
     sfx.whoosh();
-    fly(startedAt);
+
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setAutoTarget(target);
+      engine.launch(crash);
+    }
   };
 
-  // восстановление раунда после перезагрузки: полёт продолжается с реальным временем
+  const submit = () => {
+    if (phase === "flying" && betRef.current) cashOut(false);
+    else launch();
+  };
+
+  /* движок: монтируем один раз, колбэки держим в ref, чтобы не пересоздавать */
+  const callbacksRef = useRef({
+    onTick: (m: number) => setMultiplier(m),
+    onAutoCashout: (m: number) => cashOut(true, m),
+    onCrash: (crash: number) => finalizeCrash(crash),
+  });
+  callbacksRef.current = {
+    onTick: (m: number) => setMultiplier(m),
+    onAutoCashout: (m: number) => cashOut(true, m),
+    onCrash: (crash: number) => finalizeCrash(crash),
+  };
+
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const engine = new CrashEngine({
+      onTick: (m) => callbacksRef.current.onTick(m),
+      onAutoCashout: (m) => callbacksRef.current.onAutoCashout(m),
+      onCrash: (crash) => callbacksRef.current.onCrash(crash),
+    });
+    engineRef.current = engine;
+    engine.attach(canvas, accentHex, reducedMotion);
+
+    // восстановление сохранённого раунда
     let raw: string | null = null;
     try {
       raw = localStorage.getItem(ROUND_KEY);
     } catch {
       raw = null;
     }
-    if (!raw) return;
-    let saved: SavedRound | null = null;
-    try {
-      saved = JSON.parse(raw) as SavedRound;
-    } catch {
-      saved = null;
+    if (raw) {
+      let saved: SavedRound | null = null;
+      try {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          typeof parsed.crash === "number" &&
+          typeof parsed.startedAt === "number" &&
+          typeof parsed.stake === "number" &&
+          typeof parsed.betId === "string"
+        ) {
+          saved = parsed as SavedRound;
+        }
+      } catch {
+        saved = null;
+      }
+      const pending = saved ? useStore.getState().pending[saved.betId] : undefined;
+      if (saved && pending && !pending.settled) {
+        betRef.current = {
+          betId: saved.betId,
+          stake: saved.stake,
+          target: saved.target,
+          crash: saved.crash,
+        };
+        cashedRef.current = false;
+        setAutoCashout(saved.target);
+        setPhase("flying");
+        engine.setAutoTarget(saved.target);
+        // performance.now() после перезагрузки начинается заново, поэтому
+        // переводим сохранённую метку в шкалу текущей страницы
+        const elapsed = Math.max(0, Date.now() - saved.startedAt);
+        engine.launch(saved.crash, performance.now() - elapsed);
+      } else {
+        saveRound(null);
+      }
     }
-    if (!saved) {
-      saveRound(null);
-      return;
-    }
-    const pending = useStore.getState().pending[saved.betId];
-    // ставка уже рассчитана (или возвращена) — восстановление не требуется
-    if (!pending || pending.settled) {
-      saveRound(null);
-      return;
-    }
-    betRef.current = saved;
-    crashRef.current = saved.crash;
-    cashedRef.current = false;
-    setAutoCashout(saved.target);
-    setPhase("flying");
-    fly(saved.startedAt);
+
+    return () => {
+      engine.detach();
+      engineRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    return () => {
-      stopLoop();
-      const bet = betRef.current;
-      // раунд уже сохранён в localStorage — при возврате на страницу полёт продолжится,
-      // а ставка не «потеряется» и не спишется дважды
-      betRef.current = bet;
-    };
+    engineRef.current?.setAccent(accentHex);
+  }, [accentHex]);
+
+  useEffect(() => {
+    engineRef.current?.setReducedMotion(reducedMotion);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    engineRef.current?.setAutoTarget(autoCashout);
+    updateSettings({ autoCashoutRocket: autoCashout > 1 ? autoCashout : null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoCashout]);
 
-  const chart = useMemo(() => {
-    const w = 600;
-    const h = 260;
-    const maxM = Math.max(2, ...points, crashAt ?? 1);
-    const step = w / Math.max(1, points.length - 1 || 1);
-    const path = points
-      .map((p, i) => {
-        const x = i * step;
-        const y = h - ((p - 1) / (maxM - 1)) * (h - 24) - 8;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${Math.min(h, Math.max(0, y)).toFixed(1)}`;
-      })
-      .join(" ");
-    const lastX = (points.length - 1) * step;
-    const lastY =
-      h - ((points[points.length - 1] - 1) / (maxM - 1)) * (h - 24) - 8;
-    return {
-      path,
-      w,
-      h,
-      maxM,
-      lastX,
-      lastY: Math.min(h, Math.max(0, lastY)),
-      area: `${path} L${lastX} ${h} L0 ${h} Z`,
+  // тик-звук: тон растёт вместе с множителем, но не чаще 5 раз в секунду
+  const lastTickSoundRef = useRef(0);
+  useEffect(() => {
+    if (phase !== "flying") return;
+    const now = performance.now();
+    if (now - lastTickSoundRef.current < 190) return;
+    lastTickSoundRef.current = now;
+    sfx.tickPitch(multiplier);
+  }, [multiplier, phase]);
+
+  // «горячие» клавиши: пробел — ставка/вывод, Esc — закрыть
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        submit();
+      }
     };
-  }, [points, crashAt]);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, stake, balance, autoCashout]);
 
-  const historyChips = history.slice(0, 18);
+  /* ---------------------------------------------------------------- UI */
+
+  const potential = useMemo(
+    () => (phase === "flying" ? potentialPayout(stake, multiplier) : 0),
+    [phase, stake, multiplier],
+  );
+
+  const cashoutTarget = autoCashout > 1 ? autoCashout : null;
+  const targetEta = cashoutTarget ? timeForMultiplier(cashoutTarget) : null;
+  const historyChips = history.slice(0, 22);
+
+  const mainButton = (() => {
+    if (phase === "flying" && betRef.current) {
+      return (
+        <button
+          type="button"
+          onClick={() => cashOut(false)}
+          aria-label="Забрать выигрыш"
+          className="btn-gold tap w-full py-3.5 text-[15px] tabular-nums active:scale-95"
+        >
+          <HandCoins size={18} /> Забрать {formatCoins(potential)}
+        </button>
+      );
+    }
+    if (phase === "flying") {
+      return (
+        <button
+          type="button"
+          disabled
+          className="btn-primary tap w-full py-3.5 text-[15px] opacity-60"
+        >
+          Ракета в полёте · смотрите
+        </button>
+      );
+    }
+    if (phase === "cashed") {
+      return (
+        <button
+          type="button"
+          disabled
+          className="btn-primary tap w-full py-3.5 text-[15px]"
+        >
+          Выигрыш забран
+        </button>
+      );
+    }
+    if (phase === "crashed") {
+      return (
+        <button
+          type="button"
+          disabled
+          className="btn-primary tap w-full py-3.5 text-[15px]"
+        >
+          Взрыв · новый раунд…
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={launch}
+        disabled={stake > balance || stake < min}
+        className="btn-primary tap w-full py-3.5 text-[15px] active:scale-95"
+      >
+        <RocketIcon size={18} /> Запустить ракету
+      </button>
+    );
+  })();
 
   return (
     <GameShell
@@ -330,34 +468,37 @@ export function RocketGame() {
             </span>
           )}
           {historyChips.map((h) => (
-            <span
+            <motion.span
               key={h.id}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
               title={`Хеш раунда: ${h.hash}`}
               className={cn(
                 "num rounded-md border px-2 py-1 text-[11px] font-bold",
                 h.crash >= 10
-                  ? "border-gold-400/35 bg-gold-400/12 text-gold-300"
+                  ? "border-gold-400/40 bg-gold-400/12 text-gold-300 shadow-[0_0_12px_-4px_rgba(242,206,116,0.6)]"
                   : h.crash >= 2
                     ? "border-jade-400/25 bg-jade-400/10 text-jade-300"
                     : "border-ruby-400/20 bg-ruby-500/[0.07] text-ruby-400/80",
               )}
             >
               {formatMultiplier(h.crash)}
-            </span>
+            </motion.span>
           ))}
         </div>
       }
       info={
         <>
           <p>
-            Множитель растёт со временем. Ракета взрывается в случайный момент,
-            который определяется до старта раунда по формуле
-            <span className="num"> P(crash ≥ x) = 0.97 / x </span>— house edge
-            3%, без скрытых подкруток.
+            Множитель растёт по экспоненте{" "}
+            <span className="num">M(t) = e^(0.06 · t^1.28)</span>: первые секунды
+            ракета набирает высоту неспешно, затем кривая уходит в стратосферу.
+            Точка взрыва определяется до старта по формуле{" "}
+            <span className="num">P(crash ≥ x) = 0.97 / x</span> — house edge 3%.
           </p>
           <p>
             Заберите выигрыш до взрыва. Автовывод сработает автоматически на
-            выбранном множителе.
+            выбранном множителе, а пробел запускает раунд и забирает выигрыш.
           </p>
           <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3 text-[11.5px] text-white/45">
             <p className="mb-1 font-bold uppercase tracking-wider text-white/35">
@@ -375,41 +516,13 @@ export function RocketGame() {
             stake={stake}
             onStake={setStake}
             disabled={stake > balance}
-            footer={
-              phase === "flying" ? (
-                <button
-                  type="button"
-                  onClick={() => cashOut(false)}
-                  className="btn-gold w-full py-3.5 text-[15px]"
-                >
-                  <HandCoins size={17} /> Забрать{" "}
-                  {formatCoins(stake * multiplier)}
-                </button>
-              ) : phase === "cashed" ? (
-                <button
-                  type="button"
-                  disabled
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
-                >
-                  Выигрыш забран
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={launch}
-                  disabled={stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
-                >
-                  <RocketIcon size={17} /> Запустить ракету
-                </button>
-              )
-            }
+            footer={mainButton}
           >
             <Field
               label="Автовывод"
               hint={
-                autoCashout > 1
-                  ? `Заберём автоматически на ${formatMultiplier(autoCashout)}`
+                autoCashout > 1 && targetEta !== null
+                  ? `Выведем на ${formatMultiplier(autoCashout)} · ≈${targetEta.toFixed(1)} с полёта`
                   : "0 — выводить вручную"
               }
               right={
@@ -428,12 +541,15 @@ export function RocketGame() {
                 <input
                   className="input num"
                   inputMode="decimal"
+                  aria-label="Множитель автовывода"
                   value={autoCashout === 0 ? "" : autoCashout}
                   placeholder="напр. 2.00"
                   onChange={(e) => {
                     const v = Number(e.target.value.replace(",", "."));
                     setAutoCashout(
-                      Number.isFinite(v) ? Math.min(1000, Math.max(0, v)) : 0,
+                      Number.isFinite(v)
+                        ? Math.min(1000, Math.max(0, Math.round(v * 100) / 100))
+                        : 0,
                     );
                   }}
                 />
@@ -443,7 +559,7 @@ export function RocketGame() {
                     type="button"
                     onClick={() => setAutoCashout(v)}
                     className={cn(
-                      "shrink-0 rounded-lg border px-2 text-[11px] font-bold",
+                      "shrink-0 rounded-lg border px-2 text-[11px] font-bold tabular-nums",
                       autoCashout === v
                         ? "border-accent/45 bg-accent/12 text-accent"
                         : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
@@ -456,21 +572,16 @@ export function RocketGame() {
             </Field>
           </BetPanel>
 
+          <FaucetCard />
+
           <div className="surface p-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
-                <Zap size={12} /> Шанс краша
+                <Zap size={12} /> Шанс дожить
               </span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
-              {[
-                [1.5, 64.7],
-                [2, 48.5],
-                [5, 19.4],
-                [10, 9.7],
-                [25, 3.9],
-                [100, 0.97],
-              ].map(([m, p]) => (
+              {[1.5, 2, 5, 10, 25, 100].map((m) => (
                 <div
                   key={m}
                   className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5"
@@ -478,7 +589,9 @@ export function RocketGame() {
                   <p className="num text-[11.5px] font-bold text-white/75">
                     {m}×
                   </p>
-                  <p className="num text-[10px] text-white/30">{p}%</p>
+                  <p className="num text-[10px] text-white/30">
+                    {(surviveChance(m) * 100).toFixed(1)}%
+                  </p>
                 </div>
               ))}
             </div>
@@ -493,7 +606,7 @@ export function RocketGame() {
                 className="surface border border-jade-400/25 p-4"
               >
                 <p className="text-[11px] font-bold uppercase tracking-wider text-jade-300">
-                  Забрано
+                  Забрано {cashedValue ? `на ${formatMultiplier(cashedValue)}` : ""}
                 </p>
                 <p className="num mt-1 font-display text-2xl font-extrabold text-jade-300">
                   +{formatCoins(lastWin)}
@@ -504,33 +617,39 @@ export function RocketGame() {
         </>
       }
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/[0.06] bg-black/35 p-2 sm:p-3">
-        <div className="pointer-events-none absolute inset-0 opacity-60">
-          {Array.from({ length: 26 }).map((_, i) => (
-            <span
-              key={i}
-              className="absolute rounded-full bg-white"
-              style={{
-                left: `${(i * 37) % 96}%`,
-                top: `${(i * 53) % 90}%`,
-                width: i % 5 === 0 ? 2 : 1,
-                height: i % 5 === 0 ? 2 : 1,
-                opacity: 0.2 + (i % 4) * 0.16,
-              }}
-            />
-          ))}
-        </div>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl border border-white/[0.06] bg-black/40 p-2 transition-shadow duration-300 sm:p-3",
+          phase === "flying" && "shadow-[0_0_50px_-18px_rgba(0,229,138,0.55)]",
+          phase === "crashed" && "shadow-[0_0_50px_-18px_rgba(244,63,94,0.65)]",
+        )}
+      >
+        <div
+          className="crash-aura"
+          data-crashed={phase === "crashed" ? "true" : "false"}
+          style={{
+            "--aura": String(
+              phase === "crashed"
+                ? 0.55
+                : phase === "idle"
+                  ? 0.12
+                  : Math.min(0.75, 0.16 + Math.log10(multiplier + 1) * 0.6),
+            ),
+          } as React.CSSProperties}
+        />
 
         <div className="relative flex items-start justify-between px-2 pt-1">
           <div>
             <div
               className={cn(
-                "num font-display text-[42px] font-extrabold leading-none tracking-tight sm:text-[56px]",
+                "num font-display text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[56px]",
                 phase === "crashed"
                   ? "text-ruby-400"
                   : phase === "cashed"
                     ? "text-jade-300"
-                    : "text-white",
+                    : phase === "flying"
+                      ? "multiplier-live text-white"
+                      : "text-white/80",
               )}
             >
               {formatMultiplier(
@@ -543,110 +662,51 @@ export function RocketGame() {
                 : phase === "crashed"
                   ? "Ракета взорвалась"
                   : phase === "cashed"
-                    ? "Выигрыш забран"
+                    ? "Выигрыш забран · полёт продолжается"
                     : "Готовы к запуску"}
             </p>
           </div>
-          <AnimatePresence>
-            {phase === "flying" && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-1.5 rounded-lg border border-jade-400/25 bg-jade-500/10 px-2.5 py-1.5"
-              >
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade-400" />
-                <span className="text-[10.5px] font-bold uppercase tracking-wider text-jade-300">
-                  Live
-                </span>
-              </motion.div>
+          <div className="flex flex-col items-end gap-1.5">
+            <AnimatePresence>
+              {phase === "flying" && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-1.5 rounded-lg border border-jade-400/25 bg-jade-500/10 px-2.5 py-1.5"
+                >
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade-400" />
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-jade-300">
+                    Live
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {targetEta !== null && phase === "idle" && (
+              <span className="chip num">
+                <Timer size={11} /> авто {formatMultiplier(autoCashout)}
+              </span>
             )}
-          </AnimatePresence>
+          </div>
         </div>
 
         <div className="relative mt-3 h-[240px] w-full sm:h-[300px]">
-          <svg
-            viewBox={`0 0 ${chart.w} ${chart.h}`}
-            className="h-full w-full"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="rocket-area" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#00E58A"}
-                  stopOpacity="0.34"
-                />
-                <stop
-                  offset="100%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#00E58A"}
-                  stopOpacity="0"
-                />
-              </linearGradient>
-              <linearGradient id="rocket-line" x1="0" y1="0" x2="1" y2="0">
-                <stop
-                  offset="0%"
-                  stopColor={phase === "crashed" ? "#FB7185" : "#7BF0C0"}
-                />
-                <stop
-                  offset="100%"
-                  stopColor={phase === "crashed" ? "#F43F5E" : "#00C97A"}
-                />
-              </linearGradient>
-            </defs>
-            {[0.25, 0.5, 0.75].map((f) => (
-              <line
-                key={f}
-                x1="0"
-                y1={chart.h * f}
-                x2={chart.w}
-                y2={chart.h * f}
-                stroke="rgba(255,255,255,0.05)"
-                strokeDasharray="4 6"
-              />
-            ))}
-            {points.length > 1 && (
-              <>
-                <path d={chart.area} fill="url(#rocket-area)" />
-                <path
-                  d={chart.path}
-                  fill="none"
-                  stroke="url(#rocket-line)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-              </>
-            )}
-            {phase !== "idle" && (
-              <g
-                transform={`translate(${Math.min(chart.w - 20, chart.lastX)} ${chart.lastY})`}
-              >
-                <circle
-                  r="12"
-                  fill={
-                    phase === "crashed"
-                      ? "rgba(244,63,94,0.2)"
-                      : "rgba(0,229,138,0.2)"
-                  }
-                />
-                <circle
-                  r="5"
-                  fill={phase === "crashed" ? "#F43F5E" : "#00E58A"}
-                />
-              </g>
-            )}
-          </svg>
+          <canvas
+            ref={canvasRef}
+            aria-label="График полёта ракеты"
+            className="h-full w-full touch-none select-none"
+          />
           <AnimatePresence>
             {phase === "idle" && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 grid place-items-center"
+                className="pointer-events-none absolute inset-0 grid place-items-center"
               >
                 <div className="text-center">
                   <motion.div
-                    animate={{ y: [0, -8, 0] }}
+                    animate={reducedMotion ? undefined : { y: [0, -8, 0] }}
                     transition={{ duration: 3, repeat: Infinity }}
                     className="mx-auto mb-3"
                   >
@@ -658,20 +718,21 @@ export function RocketGame() {
                   <p className="mt-1 text-xs text-white/30">
                     Сделайте ставку и запустите ракету
                   </p>
+                  <p className="mt-2 hidden text-[10px] uppercase tracking-[0.18em] text-white/20 sm:block">
+                    пробел — ставка и вывод
+                  </p>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        <div className="relative flex items-center justify-between px-2 pb-1 pt-2">
+        <div className="relative flex items-center justify-between gap-2 px-2 pb-1 pt-2">
           <div className="flex items-center gap-1.5">
             <span className="chip">
               <ShieldAlert size={11} /> Дом. преимущество 3%
             </span>
-            <span className="chip hidden sm:inline-flex">
-              Хеш каждого раунда
-            </span>
+            <span className="chip hidden sm:inline-flex">Хеш каждого раунда</span>
           </div>
           <div className="flex items-center gap-2">
             {[1.5, 2, 5, 10].map((q) => (
@@ -679,7 +740,12 @@ export function RocketGame() {
                 key={q}
                 type="button"
                 onClick={() => setAutoCashout(q)}
-                className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-1 text-[10.5px] font-bold text-white/45 transition-colors hover:text-white"
+                className={cn(
+                  "rounded-md border px-2 py-1 text-[10.5px] font-bold tabular-nums transition-colors",
+                  autoCashout === q
+                    ? "border-accent/45 bg-accent/12 text-accent"
+                    : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                )}
               >
                 Авто {q}×
               </button>
@@ -688,11 +754,28 @@ export function RocketGame() {
         </div>
 
         <AnimatePresence>
+          {phase === "idle" && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="pointer-events-none absolute inset-x-3 bottom-14 flex items-end justify-between gap-2 opacity-30"
+            >
+              <div className="flex flex-1 gap-1.5">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="skeleton h-6 flex-1" />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
           {phase === "crashed" && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.1 }}
+              exit={{ opacity: 0, scale: 1.12 }}
               className="pointer-events-none absolute inset-0 grid place-items-center"
             >
               <div className="rounded-2xl border border-ruby-400/40 bg-ruby-950/40 px-6 py-4 backdrop-blur-sm">
@@ -703,6 +786,21 @@ export function RocketGame() {
                   {formatMultiplier(crashAt ?? multiplier)}
                 </p>
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {phase === "cashed" && cashedValue !== null && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 rounded-xl border border-jade-400/40 bg-jade-500/15 px-4 py-2 backdrop-blur-sm"
+            >
+              <p className="num text-center font-display text-sm font-extrabold text-jade-200">
+                Вы забрали на {formatMultiplier(cashedValue)}
+              </p>
             </motion.div>
           )}
         </AnimatePresence>

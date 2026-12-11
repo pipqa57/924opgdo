@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Sparkles,
   X,
+  Droplets,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { useStore } from "@/store/store";
@@ -26,6 +27,8 @@ import { GAMES } from "@/data/games";
 import { GameArt } from "./GameArt";
 import { sfx } from "@/lib/sound";
 import { DepositModal } from "@/features/wallet/DepositModal";
+import { AnimatedBalance } from "./AnimatedNumber";
+import { LiveBetsTicker } from "./LiveBets";
 
 export function Header({ onMenu }: { onMenu: () => void }) {
   const balance = useStore((s) => s.balance);
@@ -39,6 +42,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
   const navigate = useNavigate();
   const level = useMemo(() => levelFromXp(xp), [xp]);
 
+  const faucet = useStore((s) => s.faucet);
+  const pushToast = useStore((s) => s.pushToast);
   const [depositOpen, setDepositOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -151,8 +156,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 L
               </span>
               <div className="min-w-0 leading-none">
-                <div className="num max-w-[74px] truncate text-[13px] font-bold tracking-tight text-white sm:max-w-[130px] sm:text-[15px]">
-                  {settings.hideBalance ? "••••••" : formatCoins(balance)}
+                <div className="max-w-[74px] truncate text-[13px] font-bold tracking-tight text-white sm:max-w-[130px] sm:text-[15px]">
+                  <AnimatedBalance value={balance} hidden={settings.hideBalance} />
                 </div>
                 <div className="mt-0.5 hidden text-[11px] sm:text-[9px] font-semibold uppercase tracking-wider text-white/30 sm:block">
                   виртуальные монеты
@@ -177,6 +182,37 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 )}
               </button>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                const res = faucet();
+                if (res.ok) {
+                  sfx.coinShower();
+                } else {
+                  sfx.error();
+                  if (res.error)
+                    pushToast({
+                      title: res.error,
+                      description:
+                        res.nextIn && res.nextIn > 0
+                          ? `Повторите через ${Math.ceil(res.nextIn / 1000)} с`
+                          : "Кран доступен при балансе до 1 000 монет",
+                      variant: "info",
+                    });
+                }
+              }}
+              className={cn(
+                "relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-colors lg:hidden",
+                balance <= 1000
+                  ? "border-accent/40 bg-accent/10 text-accent"
+                  : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+              )}
+              aria-label="Кран: получить 500 монет"
+              title="Кран: +500 монет при балансе до 1 000"
+            >
+              <Droplets size={17} />
+            </button>
 
             <button
               type="button"
@@ -328,6 +364,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           </div>
         </div>
       </header>
+      <LiveBetsTicker />
 
       <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />
 

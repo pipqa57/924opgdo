@@ -58,7 +58,7 @@ describe("страницы", () => {
     expect(screen.getAllByText(/10 000/).length).toBeGreaterThan(0);
     expect(screen.getByText("Популярные игры")).toBeInTheDocument();
     expect(screen.getByText("Каталог игровых режимов")).toBeInTheDocument();
-    expect(screen.getByText("Последние выигрыши")).toBeInTheDocument();
+    expect(screen.getByText(/Live ставки/i)).toBeInTheDocument();
   });
 
   it("каталог показывает все игры и фильтры работают", async () => {

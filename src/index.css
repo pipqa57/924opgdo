@@ -534,3 +534,71 @@ button:disabled {
     opacity: 1;
   }
 }
+
+/* ---------- crash / live feed polish ---------- */
+
+/* свечение поля ракетки, усиливающееся синхронно с множителем */
+.crash-aura {
+  position: absolute;
+  inset: -40% -10% auto;
+  height: 80%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 229, 138, 0.35), transparent 70%);
+  opacity: var(--aura, 0.15);
+  filter: blur(24px);
+  transition: opacity 0.25s linear;
+}
+
+.crash-aura[data-crashed='true'] {
+  background: radial-gradient(closest-side, rgba(244, 63, 94, 0.4), transparent 70%);
+}
+
+/* множитель: мягкое «дыхание» в полёте */
+.multiplier-live {
+  text-shadow: 0 0 24px rgba(0, 229, 138, 0.35), 0 0 4px rgba(255, 255, 255, 0.12);
+}
+
+/* скелетон: shimmer вместо пустых прямоугольников */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.09) 45%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  0% {
+    background-position: 160% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+/* «холодный» тикер не должен мигать чаще, чем обновляется лента */
+.live-row {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+  .crash-aura {
+    transition: none;
+  }
+}
