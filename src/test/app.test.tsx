@@ -222,18 +222,29 @@ describe("все игры запускаются и играют", () => {
       const btn = await screen.findByRole("button", { name: c.action });
       expect(btn).toBeEnabled();
       await user.click(btn);
-      // ставка списалась ровно один раз
+      // ставка списалась ровно один раз: проверяем транзакцию, а не баланс
+      // (мгновенный краш ракетки успевает завершить раунд и начислить
+      // достижение до проверки, баланс при этом может вырасти)
       await waitFor(() => {
-        const balance = useStore.getState().balance;
-        expect(balance).toBeLessThan(START_BALANCE);
+        const bets = useStore
+          .getState()
+          .transactions.filter((t) => t.type === "bet");
+        expect(bets.length).toBeGreaterThan(0);
       });
       const spent = useStore.getState().balance;
+      const betCount = useStore
+        .getState()
+        .transactions.filter((t) => t.type === "bet").length;
       // повторный клик по активной кнопке не должен списывать ещё раз
       const stillThere = screen.queryByRole("button", { name: c.action });
       if (stillThere && !c.allowsRetrigger) {
         await user.click(stillThere);
         await new Promise((r) => setTimeout(r, 80));
-        expect(useStore.getState().balance).toBe(spent);
+        expect(useStore.getState().balance).toBeGreaterThanOrEqual(spent - 0.01);
+        const after = useStore
+          .getState()
+          .transactions.filter((t) => t.type === "bet").length;
+        expect(after).toBe(betCount);
       }
     });
   }
@@ -257,13 +268,23 @@ describe("все игры запускаются и играют", () => {
     await user.click(
       await screen.findByRole("button", { name: /Запустить ракету/i }),
     );
-    // под нагрузкой (параллельные файлы тестов) анимация может стартовать позже
-    const cashBtn = await screen.findByRole(
+    // Кнопка «Забрать» активируется только когда множитель дошёл до 1.01×:
+    // мгновенный вывод на 1.00× больше невозможен по правилам.
+    const cashBtn = (await screen.findByRole(
       "button",
       { name: /Забрать/i },
       { timeout: 12000 },
+    )) as HTMLButtonElement;
+    // Ждём либо активации кнопки, либо краша (3% раундов взрываются сразу)
+    await waitFor(
+      () => {
+        const finished =
+          (useStore.getState().stats.perGame.rocket?.plays ?? 0) >= 1;
+        expect(finished || !cashBtn.disabled).toBe(true);
+      },
+      { timeout: 15000 },
     );
-    await user.click(cashBtn);
+    if (!cashBtn.disabled) await user.click(cashBtn);
     await waitFor(() =>
       expect(useStore.getState().stats.perGame.rocket?.plays).toBe(1),
     );
@@ -290,7 +311,7 @@ describe("все игры запускаются и играют", () => {
     expect(cells.length).toBe(25);
     // открываем клетки, пока не попадём на мину или не заберём
     for (const cell of cells) {
-      if (!useStore.getState().pending) break;
+      if (!Object.keys(useStore.getState().activeRounds).length) break;
       await user.click(cell);
       const cash = screen.queryByRole("button", { name: /Забрать/i });
       if (cash) {

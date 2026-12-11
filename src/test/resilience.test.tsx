@@ -80,7 +80,13 @@ describe("устойчивость незавершённых раундов", (
 
     expect(useStore.getState().balance).toBe(start);
     expect(useStore.getState().pending).toEqual({});
-    expect(useStore.getState().transactions[0].note).toMatch(/незавершённых/i);
+    expect(useStore.getState().activeRounds).toEqual({});
+    // каждая ставка возвращается отдельной транзакцией с причиной
+    const refunds = useStore
+      .getState()
+      .transactions.filter((t) => t.type === "refund");
+    expect(refunds).toHaveLength(2);
+    expect(refunds[0].note).toMatch(/незавершённ/i);
   });
 
   it("rocket: перезагрузка посреди полёта не даёт отменить краш", async () => {
@@ -128,8 +134,9 @@ describe("устойчивость незавершённых раундов", (
       { timeout: 15000 },
     );
     // ставка закрыта ровно один раз: выплата не больше максимально возможной
-    const settled = useStore.getState().pending[saved.betId];
-    expect(settled?.settled).toBe(true);
+    // ставка закрыта: активного раунда больше нет ни в одном реестре
+    expect(useStore.getState().activeRounds[saved.betId]).toBeUndefined();
+    expect(useStore.getState().pending[saved.betId]).toBeUndefined();
     const tx = useStore
       .getState()
       .transactions.find((t) => t.gameId === "rocket" && t.type === "win");

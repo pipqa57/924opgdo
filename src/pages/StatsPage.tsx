@@ -10,6 +10,7 @@ import {
   Flame,
   Coins,
   Calendar,
+  ArrowLeftRight,
 } from "lucide-react";
 import { useStore } from "@/store/store";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
@@ -188,7 +189,14 @@ export function StatsPage() {
           value={`${winRate.toFixed(1)}%`}
           tone="orchid"
           icon={<Percent size={14} />}
-          hint={`${stats.wins}W / ${stats.losses}L`}
+          hint={`${stats.wins}W / ${stats.pushes}Н / ${stats.losses}L`}
+        />
+        <StatTile
+          label="Ничьи"
+          value={formatCoins(stats.pushes ?? 0)}
+          tone="gold"
+          icon={<ArrowLeftRight size={14} />}
+          hint="возврат ставки"
         />
         <StatTile
           label="Факт. возврат"

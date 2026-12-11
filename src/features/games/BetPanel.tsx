@@ -16,15 +16,21 @@ interface BetPanelProps {
   title?: string;
 }
 
+/**
+ * Границы ставки берутся из стора (единая нормализация), поэтому BetPanel,
+ * игры и startBet всегда согласованы между собой.
+ */
 export function useStakeBounds(game: GameMeta) {
   const balance = useStore((s) => s.balance);
-  return useMemo(
-    () => ({
-      min: game.minBet,
-      max: Math.max(game.minBet, Math.min(game.maxBet, Math.floor(balance))),
-    }),
-    [game.minBet, game.maxBet, balance],
-  );
+  return useMemo(() => {
+    const min = game.minBet;
+    const tableMax = game.maxBet;
+    const max = Math.min(
+      tableMax,
+      Math.max(min, Math.floor(Number.isFinite(balance) ? balance : 0)),
+    );
+    return { min, max };
+  }, [game.minBet, game.maxBet, balance]);
 }
 
 export function BetPanel({
@@ -38,7 +44,12 @@ export function BetPanel({
 }: BetPanelProps) {
   const balance = useStore((s) => s.balance);
   const { min, max } = useStakeBounds(game);
-  const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)));
+  // округление до целых монет и защита от NaN — единая точка для всех панелей
+  const clamp = (v: number) => {
+    const raw = Number(v);
+    if (!Number.isFinite(raw)) return min;
+    return Math.max(min, Math.min(max, Math.round(raw)));
+  };
 
   return (
     <div className="surface p-3 sm:p-4">

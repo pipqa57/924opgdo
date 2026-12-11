@@ -13,6 +13,7 @@ import { CrashEngine } from "./crashEngine";
 import {
   floorMultiplier,
   potentialPayout,
+  resolveCashout,
   surviveChance,
   timeForMultiplier,
 } from "@/lib/crashMath";
@@ -102,6 +103,8 @@ export function RocketGame() {
     crash: number;
   } | null>(null);
   const cashedRef = useRef(false);
+  /** performance.now() момента старта текущего раунда — единые часы. */
+  const betStartPerfRef = useRef(0);
   const phaseRef = useRef<Phase>("idle");
   const stakeRef = useRef(stake);
   const historyRef = useRef(history);
@@ -170,38 +173,96 @@ export function RocketGame() {
     [finishBet, persistHistory, pushToast],
   );
 
-  const cashOut = useCallback(
-    (auto = false, atValue?: number) => {
+  /**
+   * Единственная точка расчёта ставки. Время берётся из события ввода
+   * (или из часов раунда), выплата считается аналитически по `resolveCashout`.
+   * Повторные вызовы идемпотентны — второй не начислит деньги.
+   */
+  const settleRound = useCallback(
+    (
+      opts: { auto?: boolean; eventTime?: number; autoTarget?: number } = {},
+    ) => {
       const bet = betRef.current;
       if (!bet || cashedRef.current) return;
-      const engine = engineRef.current;
-      const raw = atValue ?? engine?.currentMultiplier ?? 1;
-      const m = floorMultiplier(raw);
+      const startedAt = betRef.current ? betStartPerfRef.current : 0;
+      const elapsedAtClick =
+        typeof opts.eventTime === "number"
+          ? Math.max(0, (opts.eventTime - startedAt) / 1000)
+          : Math.max(0, (performance.now() - startedAt) / 1000);
+
+      if (opts.auto) {
+        const autoTarget = opts.autoTarget ?? bet.target;
+        const auto = resolveCashout({
+          stake: bet.stake,
+          crash: bet.crash,
+          elapsedAtClick,
+          autoTarget,
+        });
+        if (!auto.won) return; // автовывод не сработал — раунд ещё живой
+        cashedRef.current = true;
+        finishBet(bet.betId, {
+          payout: auto.payout,
+          multiplier: auto.multiplier,
+          meta: { crash: bet.crash, auto: 1 },
+        });
+        betRef.current = null;
+        saveRound(null);
+        engineRef.current?.markCashed();
+        setPhase("cashed");
+        setMultiplier(auto.multiplier);
+        setCashedValue(auto.multiplier);
+        setLastWin(auto.payout);
+        sfx.cashout();
+        sfx.coin();
+        if (auto.multiplier >= 5) sfx.jackpot();
+        pushToast({
+          title: `Авто-вывод на ${formatMultiplier(auto.multiplier)}`,
+          description: `Выигрыш ${formatCoins(auto.payout)}`,
+          variant: "win",
+          amount: auto.payout,
+        });
+        return;
+      }
+
+      const manual = resolveCashout({
+        stake: bet.stake,
+        crash: bet.crash,
+        elapsedAtClick,
+      });
+      if (!manual.won) {
+        // Множитель ещё меньше 1.01× или раунд уже кончился — вывода нет
+        if (elapsedAtClick < timeForMultiplier(bet.crash)) sfx.error();
+        return;
+      }
       cashedRef.current = true;
-      const payout = potentialPayout(bet.stake, m);
       finishBet(bet.betId, {
-        payout,
-        multiplier: m,
-        meta: { crash: bet.crash, auto: auto ? 1 : 0 },
+        payout: manual.payout,
+        multiplier: manual.multiplier,
+        meta: { crash: bet.crash, auto: 0 },
       });
       betRef.current = null;
       saveRound(null);
-      engine?.markCashed();
+      engineRef.current?.markCashed();
       setPhase("cashed");
-      setMultiplier(m);
-      setCashedValue(m);
-      setLastWin(payout);
+      setMultiplier(manual.multiplier);
+      setCashedValue(manual.multiplier);
+      setLastWin(manual.payout);
       sfx.cashout();
       sfx.coin();
-      if (m >= 5) sfx.jackpot();
+      if (manual.multiplier >= 5) sfx.jackpot();
       pushToast({
-        title: auto ? `Авто-вывод на ${formatMultiplier(m)}` : `Забрано на ${formatMultiplier(m)}`,
-        description: `Выигрыш ${formatCoins(payout)}`,
+        title: `Забрано на ${formatMultiplier(manual.multiplier)}`,
+        description: `Выигрыш ${formatCoins(manual.payout)}`,
         variant: "win",
-        amount: payout,
+        amount: manual.payout,
       });
     },
     [finishBet, pushToast],
+  );
+
+  const cashOut = useCallback(
+    (auto = false) => settleRound({ auto }),
+    [settleRound],
   );
 
   /* ------------------------------------------------------- жизненный цикл */
@@ -239,6 +300,7 @@ export function RocketGame() {
     const crash = crashPoint(0.03);
     const target = autoCashout > 1 ? autoCashout : 0;
     betRef.current = { betId: res.betId, stake: safeStake, target, crash };
+    betStartPerfRef.current = performance.now();
     cashedRef.current = false;
     saveRound({
       betId: res.betId,
@@ -271,12 +333,12 @@ export function RocketGame() {
   /* движок: монтируем один раз, колбэки держим в ref, чтобы не пересоздавать */
   const callbacksRef = useRef({
     onTick: (m: number) => setMultiplier(m),
-    onAutoCashout: (m: number) => cashOut(true, m),
+    onAutoCashout: () => settleRound({ auto: true }),
     onCrash: (crash: number) => finalizeCrash(crash),
   });
   callbacksRef.current = {
     onTick: (m: number) => setMultiplier(m),
-    onAutoCashout: (m: number) => cashOut(true, m),
+    onAutoCashout: () => settleRound({ auto: true }),
     onCrash: (crash: number) => finalizeCrash(crash),
   };
 
@@ -285,7 +347,7 @@ export function RocketGame() {
     if (!canvas) return;
     const engine = new CrashEngine({
       onTick: (m) => callbacksRef.current.onTick(m),
-      onAutoCashout: (m) => callbacksRef.current.onAutoCashout(m),
+      onAutoCashout: () => callbacksRef.current.onAutoCashout(),
       onCrash: (crash) => callbacksRef.current.onCrash(crash),
     });
     engineRef.current = engine;
@@ -314,8 +376,10 @@ export function RocketGame() {
       } catch {
         saved = null;
       }
-      const pending = saved ? useStore.getState().pending[saved.betId] : undefined;
-      if (saved && pending && !pending.settled) {
+      // раунд «живой», если он всё ещё в activeRounds (после перезагрузки
+      // стор восстанавливает их и сам сверяет завершённые)
+      const pending = saved ? useStore.getState().activeRounds[saved.betId] : undefined;
+      if (saved && pending) {
         betRef.current = {
           betId: saved.betId,
           stake: saved.stake,
@@ -329,7 +393,9 @@ export function RocketGame() {
         // performance.now() после перезагрузки начинается заново, поэтому
         // переводим сохранённую метку в шкалу текущей страницы
         const elapsed = Math.max(0, Date.now() - saved.startedAt);
-        engine.launch(saved.crash, performance.now() - elapsed);
+        betStartPerfRef.current = performance.now() - elapsed * 1000;
+        engine.setAutoTarget(saved.target);
+        engine.launch(saved.crash, performance.now() - elapsed * 1000);
       } else {
         saveRound(null);
       }
@@ -401,10 +467,12 @@ export function RocketGame() {
 
   const mainButton = (() => {
     if (phase === "flying" && betRef.current) {
+      const canCash = potential > 0;
       return (
         <button
           type="button"
-          onClick={() => cashOut(false)}
+          disabled={!canCash}
+          onClick={() => settleRound()}
           aria-label="Забрать выигрыш"
           className="btn-gold tap w-full py-3.5 text-[15px] tabular-nums active:scale-95"
         >

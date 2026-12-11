@@ -37,10 +37,12 @@ export function timeForMultiplier(multiplier: number): number {
 
 /**
  * Время полёта для конкретной точки краша.
- * Нижняя граница 0.24 с — раунд не должен «схлопываться» мгновенно на 1.00×.
+ * Мгновенный взрыв (1.00×) закрывает раунд сразу — нулевая длительность
+ * важна: иначе у игрока оставалось 0.24 с на «вывод» с выплатой больше ставки.
  */
 export function flightDuration(crash: number): number {
-  return Math.max(0.24, timeForMultiplier(Math.max(1, crash)));
+  if (!Number.isFinite(crash) || crash <= 1.01) return 0;
+  return timeForMultiplier(crash);
 }
 
 /** Вероятность того, что раунд доживёт до множителя m. */
@@ -54,26 +56,89 @@ export function fairMultiplier(multiplier: number): number {
   return (1 - HOUSE_EDGE) / Math.max(1, multiplier);
 }
 
-/** Округление вниз до копеек — игрок никогда не получает больше, чем видел. */
+/**
+ * Округление множителя вниз до сотых для отображения и истории.
+ * Минимум — 1.00×: мгновенный взрыв должен выглядеть честно.
+ */
 export function floorMultiplier(value: number): number {
-  if (!Number.isFinite(value)) return 1;
-  return Math.max(1.01, Math.floor(value * 100) / 100);
+  if (!Number.isFinite(value) || value <= 1) return 1;
+  return Math.floor(value * 100) / 100;
+}
+
+/** Минимальный множитель, на котором вообще разрешён вывод. */
+export const MIN_CASHOUT_MULTIPLIER = 1.01;
+
+/**
+ * Множитель для расчёта выплаты — БЕЗ подарка в 1.01×.
+ * Реальный множитель усекается вниз до сотых; если он меньше 1.01,
+ * возвращается 0 и вызывающий код обязан отказать в выводе.
+ */
+export function payoutMultiplier(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  const floored = Math.floor(value * 100) / 100;
+  return floored >= MIN_CASHOUT_MULTIPLIER ? floored : 0;
 }
 
 /**
- * Множитель для расчёта выплаты. Отличается от floorMultiplier только
- * защитным значением по умолчанию: для «мусорного» входа это 1.01×,
- * а не 1.00× — выигрыш не может быть меньше минимального шага.
+ * Ожидаемая выплата по текущей ставке.
+ * 0 означает «вывод сейчас невозможен» — так нельзя обыграть дом
+ * двойным кликом на первых миллисекундах полёта.
  */
-export function payoutMultiplier(value: number): number {
-  if (!Number.isFinite(value)) return 1.01;
-  return Math.max(1.01, Math.floor(value * 100) / 100);
-}
-
-/** Ожидаемая выплата по текущей ставке. Никогда не NaN и не отрицательная. */
 export function potentialPayout(stake: number, multiplier: number): number {
   const safeStake = Number.isFinite(stake) ? Math.max(0, stake) : 0;
-  return Math.round(safeStake * payoutMultiplier(multiplier) * 100) / 100;
+  const m = payoutMultiplier(multiplier);
+  if (m <= 0) return 0;
+  return Math.floor(safeStake * m * 100) / 100;
+}
+
+/**
+ * Аналитический расчёт ставки по часам — устраняет зависимость от кадров.
+ *
+ * • клик: вывод возможен только пока `elapsedAtClick < crashTime` и
+ *   реальный множитель не меньше 1.01;
+ * • автовывод: платит РОВНО target и только если раунд до него дожил;
+ * • фоновая вкладка: `elapsed` может быть 60 с, но выплата не превысит target.
+ */
+export function resolveCashout(input: {
+  stake: number;
+  crash: number;
+  elapsedAtClick: number;
+  autoTarget?: number;
+}): { payout: number; multiplier: number; won: boolean } {
+  const stake = Number.isFinite(input.stake) ? Math.max(0, input.stake) : 0;
+  const crash = Number.isFinite(input.crash) ? Math.max(1, input.crash) : 1;
+  const crashTime = flightDuration(crash);
+  const elapsed = Number.isFinite(input.elapsedAtClick)
+    ? Math.max(0, input.elapsedAtClick)
+    : 0;
+  const target =
+    typeof input.autoTarget === "number" && Number.isFinite(input.autoTarget)
+      ? Math.max(0, input.autoTarget)
+      : 0;
+
+  // Автовывод: цель достигнута и раунд до неё дожил
+  if (target > 1 && target <= crash + 1e-9) {
+    const multiplier = payoutMultiplier(target);
+    if (multiplier > 0) {
+      return {
+        payout: Math.floor(stake * multiplier * 100) / 100,
+        multiplier,
+        won: true,
+      };
+    }
+  }
+
+  // Раунд уже взорвался к моменту клика
+  if (elapsed >= crashTime) {
+    return { payout: 0, multiplier: 0, won: false };
+  }
+
+  const multiplier = payoutMultiplier(multiplierAt(elapsed));
+  if (multiplier <= 0) {
+    return { payout: 0, multiplier: 0, won: false };
+  }
+  const payout = Math.floor(stake * multiplier * 100) / 100;
+  return { payout, multiplier, won: payout > stake };
 }
 
 /** Цвет множителя для «плашек» истории и таблиц. */

@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type {
+  ActiveRound,
   ActivityItem,
+  BetOutcome,
   BetRecord,
   Profile,
   Settings,
@@ -14,19 +16,27 @@ import { randomHex, uid as rngUid } from "@/lib/rng";
 import { configureSound } from "@/lib/sound";
 import { applyAccent } from "@/lib/theme";
 import { liveFeed } from "@/lib/liveFeed";
+import {
+  addMoney,
+  clampMoney,
+  compareMoney,
+  mulMoney,
+  round2,
+  subMoney,
+} from "@/lib/money";
+import {
+  classifyOutcome,
+  decideRound,
+  isInteractiveGame,
+} from "@/lib/roundPolicy";
+import type { SettlementDecision } from "@/types";
 
 export const START_BALANCE = 10_000;
 const MAX_TX = 400;
 const MAX_BETS = 600;
 const MAX_ACTIVITY = 150;
-
-export interface PendingBet {
-  id: string;
-  gameId: string;
-  stake: number;
-  createdAt: string;
-  settled: boolean;
-}
+/** Версия схемы persist: v2 добавила activeRounds, pushes, clientSeed, nonce. */
+export const STORE_VERSION = 2;
 
 export interface ToastPayload {
   title: string;
@@ -47,10 +57,27 @@ export interface DailyState {
   claims: number;
 }
 
-interface StartBetResult {
+export interface StartBetOptions {
+  /** instant — исход известен до анимации; interactive — раунд ведёт игрок. */
+  kind?: "instant" | "interactive";
+  /** Исход, известный заранее (для instant-игр). */
+  outcome?: {
+    payout: number;
+    multiplier: number;
+    meta?: Record<string, string | number>;
+  };
+  /** Данные для возобновления интерактивного раунда. */
+  resume?: ActiveRound["resume"];
+  /** Показывать тост при отказе (по умолчанию — да). */
+  silent?: boolean;
+}
+
+export interface StartBetResult {
   ok: boolean;
   betId?: string;
   error?: string;
+  /** Нормализованная ставка, которая реально списана. */
+  stake?: number;
 }
 
 interface State {
@@ -66,14 +93,23 @@ interface State {
   daily: DailyState;
   activity: ActivityItem[];
   settings: Settings;
-  pending: Record<string, PendingBet>;
+  /** Открытые раунды: переживают перезагрузку и сверяются при старте. */
+  activeRounds: Record<string, ActiveRound>;
+  /** Устаревшее зеркало для обратной совместимости кода игр. */
+  pending: Record<string, ActiveRound>;
   toasts: Toast[];
   hydrated: boolean;
+  lastFaucet: number;
 
   // wallet
   deposit: (amount: number, note?: string) => void;
   setBalance: (amount: number) => void;
-  startBet: (gameId: string, stake: number) => StartBetResult;
+  normalizeStake: (gameId: string, stake: number, balance?: number) => number;
+  startBet: (
+    gameId: string,
+    stake: number,
+    options?: StartBetOptions,
+  ) => StartBetResult;
   finishBet: (
     betId: string,
     result: {
@@ -82,7 +118,14 @@ interface State {
       meta?: Record<string, string | number>;
     },
   ) => void;
-  refundBet: (betId: string) => void;
+  refundBet: (betId: string, note?: string) => void;
+  updateRound: (betId: string, patch: Partial<ActiveRound>) => void;
+  reconcileOpenRounds: () => {
+    settled: number;
+    refunded: number;
+    resumed: SettlementDecision[];
+  };
+  getActiveRound: (gameId: string) => ActiveRound | undefined;
 
   // meta
   claimDaily: () => {
@@ -91,8 +134,6 @@ interface State {
     streak?: number;
     nextIn?: number;
   };
-  /** Кран: спасение при нулевом балансе, раз в 3 минуты. */
-  lastFaucet: number;
   faucet: () => {
     ok: boolean;
     amount?: number;
@@ -132,6 +173,7 @@ const emptyStats = (): Stats => ({
   gamesPlayed: 0,
   wins: 0,
   losses: 0,
+  pushes: 0,
   totalWagered: 0,
   totalWon: 0,
   biggestWin: 0,
@@ -159,41 +201,87 @@ const defaultSettings = (): Settings => ({
   compact: false,
   hideBalance: false,
   autoCashoutRocket: null,
+  clientSeed: randomHex(8),
+  nonce: 0,
 });
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 /**
- * Возврат всех незавершённых ставок на баланс (вызывается после перезагрузки
- * страницы). Функция изолирована, чтобы её можно было проверить в тестах.
+ * Кран: сумма растёт с уровнем, кулдаун сокращается, если игрок на мели.
+ * Награда считается от уровня, а не константой, чтобы возврат в игру был
+ * осмысленным и после долгой сессии.
  */
-export function refundOpenPending(api: {
-  getState: () => State;
-  setState: (partial: Partial<State>) => void;
-}): number {
-  const open = Object.values(api.getState().pending).filter((p) => !p.settled);
-  if (!open.length) return 0;
-  const refund = Math.round(open.reduce((a, p) => a + p.stake, 0) * 100) / 100;
-  const balance = Math.round((api.getState().balance + refund) * 100) / 100;
-  api.setState({
-    balance,
-    pending: {},
-    transactions: [
-      {
-        id: rngUid("tx_"),
-        type: "refund" as const,
-        amount: refund,
-        balanceAfter: balance,
-        note: `Возврат незавершённых ставок (${open.length})`,
-        createdAt: new Date().toISOString(),
-      },
-      ...api.getState().transactions,
-    ].slice(0, MAX_TX),
-  });
-  return refund;
+export const FAUCET_BASE = 500;
+export const FAUCET_MAX = 2500;
+export const FAUCET_COOLDOWN = 3 * 60 * 1000;
+export const FAUCET_FAST_COOLDOWN = 30 * 1000;
+export const FAUCET_FAST_THRESHOLD = 10;
+
+function faucetCooldownFor(balance: number): number {
+  return balance < FAUCET_FAST_THRESHOLD ? FAUCET_FAST_COOLDOWN : FAUCET_COOLDOWN;
 }
 
-export const useStore = create<State>()(
+function faucetAmountFor(level: number): number {
+  return Math.min(FAUCET_MAX, FAUCET_BASE + 50 * Math.max(0, level - 1));
+}
+
+/** Минимальная ставка платформы — используется как запасное значение. */
+export const ABSOLUTE_MIN_STAKE = 10;
+/** Максимальная ставка, если игра не задаёт свою. */
+export const ABSOLUTE_MAX_STAKE = 1_000_000;
+
+/**
+ * Базовый id игры: «blackjack:double» → «blackjack».
+ * Служебные суффиксы нужны играм с отдельной активной ставкой (удвоение).
+ */
+export function baseGameId(gameId: string): string {
+  const index = gameId.indexOf(":");
+  return index === -1 ? gameId : gameId.slice(0, index);
+}
+
+/**
+ * Нормализация ставки: целые монеты в пределах [minBet, maxBet] и баланса.
+ * Баланс не ограничивает снизу — иначе при балансе меньше минимума ставка
+ * превращалась бы в 0 и игрок не получал понятной ошибки.
+ */
+export function normalizeStakeValue(
+  gameId: string,
+  stake: number,
+  balance: number,
+): number {
+  const game = GAMES_BY_ID[baseGameId(gameId)];
+  const min = game?.minBet ?? ABSOLUTE_MIN_STAKE;
+  const tableMax = game?.maxBet ?? ABSOLUTE_MAX_STAKE;
+  void balance;
+  const raw = Number(stake);
+  const safe = Number.isFinite(raw) ? Math.round(raw) : min;
+  const cents = Math.min(Math.round(tableMax * 100), Math.max(Math.round(min * 100), Math.round(safe * 100)));
+  return cents / 100;
+}
+
+/**
+ * Ставка, которую реально можно списать при текущем балансе.
+ * Отличается от нормализации тем, что учитывает баланс — нужна панели ставок,
+ * чтобы кнопки MAX/½ не предлагали сумму больше баланса.
+ */
+export function affordableStake(
+  gameId: string,
+  stake: number,
+  balance: number,
+): number {
+  const normalized = normalizeStakeValue(gameId, stake, balance);
+  const game = GAMES_BY_ID[baseGameId(gameId)];
+  const min = game?.minBet ?? ABSOLUTE_MIN_STAKE;
+  const available = Math.floor(Math.max(0, Number.isFinite(balance) ? balance : 0));
+  if (available < min) return 0;
+  return Math.min(normalized, available);
+}
+
+/** Единая классификация: совместимый адаптер вокруг classifyOutcome. */
+function outcomeOf(stake: number, payout: number): BetOutcome {
+  return classifyOutcome(stake, payout);
+}
+
+const useStoreBase = create<State>()(
   persist(
     (set, get) => ({
       profile: defaultProfile(),
@@ -226,6 +314,7 @@ export const useStore = create<State>()(
         },
       ],
       settings: defaultSettings(),
+      activeRounds: {},
       pending: {},
       toasts: [],
       hydrated: false,
@@ -262,7 +351,7 @@ export const useStore = create<State>()(
         const value = Math.floor(Number(amount));
         if (!Number.isFinite(value) || value <= 0) return;
         set((s) => {
-          const balance = round2(s.balance + value);
+          const balance = addMoney(s.balance, value);
           const tx: Transaction = {
             id: rngUid("tx_"),
             type: "deposit",
@@ -331,80 +420,135 @@ export const useStore = create<State>()(
         });
       },
 
-      startBet: (gameId, stake) => {
+      normalizeStake: (gameId, stake, balance) =>
+        affordableStake(
+          gameId,
+          stake,
+          Number.isFinite(balance) ? (balance as number) : get().balance,
+        ),
+
+      getActiveRound: (gameId) =>
+        Object.values(get().activeRounds).find((r) => r.gameId === gameId),
+
+      startBet: (gameId, stake, options) => {
         const s = get();
-        const amount = round2(stake);
-        if (!Number.isFinite(amount) || amount <= 0)
-          return { ok: false, error: "Некорректная ставка" };
-        // защита от двойного списания: не более одного активного раунда на игру
-        const active = Object.values(s.pending).filter((p) => !p.settled);
-        if (active.some((p) => p.gameId === gameId))
+        const game = GAMES_BY_ID[gameId];
+        const kind: "instant" | "interactive" =
+          options?.kind ?? (isInteractiveGame(gameId) ? "interactive" : "instant");
+        const silent = options?.silent ?? false;
+
+        // Игры с суффиксом («blackjack:double») — это та же игра, но со своей
+        // активной ставкой; сравниваем по точному ключу gameId.
+        if (Object.values(s.activeRounds).some((r) => r.gameId === gameId)) {
+          if (!silent)
+            get().pushToast({
+              title: "Раунд уже идёт",
+              description: "Завершите текущий раунд, чтобы поставить снова",
+              variant: "info",
+            });
           return { ok: false, error: "Раунд уже идёт" };
-        if (s.balance < amount) {
-          get().pushToast({
-            title: "Недостаточно монет",
-            description: "Пополните виртуальный баланс, чтобы продолжить",
-            variant: "lose",
-          });
+        }
+
+        const amount = normalizeStakeValue(gameId, stake, s.balance);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          if (!silent)
+            get().pushToast({
+              title: "Некорректная ставка",
+              description: "Введите сумму больше нуля",
+              variant: "lose",
+            });
+          return { ok: false, error: "Некорректная ставка" };
+        }
+        if (game && amount < game.minBet) {
+          if (!silent)
+            get().pushToast({
+              title: "Слишком маленькая ставка",
+              description: `Минимум для «${game.nameRu}» — ${game.minBet.toLocaleString("ru-RU")} монет`,
+              variant: "info",
+            });
+          return { ok: false, error: "Ставка ниже минимума" };
+        }
+        if (compareMoney(s.balance, amount) < 0) {
+          if (!silent)
+            get().pushToast({
+              title: "Недостаточно монет",
+              description: "Пополните баланс или заберите кран спасения",
+              variant: "lose",
+            });
           return { ok: false, error: "Недостаточно монет" };
         }
+
         const betId = rngUid("bet_");
-        const balance = round2(s.balance - amount);
+        const createdAt = new Date().toISOString();
+        const balance = subMoney(s.balance, amount);
         const tx: Transaction = {
           id: rngUid("tx_"),
           type: "bet",
           amount: -amount,
           balanceAfter: balance,
-          note: `Ставка · ${GAMES_BY_ID[gameId]?.name ?? gameId}`,
+          note: `Ставка · ${game?.name ?? gameId}`,
           gameId,
-          createdAt: new Date().toISOString(),
+          createdAt,
+        };
+        const round: ActiveRound = {
+          betId,
+          gameId,
+          stake: amount,
+          createdAt,
+          kind,
+          ...(options?.outcome ? { outcome: options.outcome } : {}),
+          ...(options?.resume ? { resume: options.resume } : {}),
         };
         set({
           balance,
           transactions: [tx, ...s.transactions].slice(0, MAX_TX),
-          pending: {
-            ...s.pending,
-            [betId]: {
-              id: betId,
-              gameId,
-              stake: amount,
-              createdAt: new Date().toISOString(),
-              settled: false,
-            },
-          },
+          activeRounds: { ...s.activeRounds, [betId]: round },
+          pending: { ...s.activeRounds, [betId]: round },
         });
-        return { ok: true, betId };
+        return { ok: true, betId, stake: amount };
       },
 
       finishBet: (betId, result) => {
         const s = get();
-        const pending = s.pending[betId];
-        if (!pending || pending.settled) return; // идемпотентность: один расчёт на ставку
-        const payout = round2(Math.max(0, result.payout));
-        const multiplier = result.multiplier;
-        const won = payout > pending.stake;
-        const game = GAMES_BY_ID[pending.gameId];
-        const winAmount = payout;
+        const round = s.activeRounds[betId] ?? s.pending[betId];
+        if (!round) return;
+        // Идемпотентность: закрытая ставка не рассчитывается повторно
+        if (!s.activeRounds[betId]) return;
 
+        const payout = round2(Math.max(0, Number.isFinite(result.payout) ? result.payout : 0));
+        const multiplier = Number.isFinite(result.multiplier)
+          ? Math.max(0, result.multiplier)
+          : 0;
+        const outcome = outcomeOf(round.stake, payout);
+        const won = outcome === "win";
+        const game = GAMES_BY_ID[round.gameId];
+        const winAmount = payout;
+        const restRounds = { ...s.activeRounds };
+        delete restRounds[betId];
+        const restPending = { ...s.pending };
+        delete restPending[betId];
+
+        let balanceAfter = s.balance;
         set((st) => {
-          const balance = round2(st.balance + payout);
+          balanceAfter = addMoney(st.balance, payout);
           const transactions = [...st.transactions];
           if (payout > 0) {
             const winTx: Transaction = {
               id: rngUid("tx_"),
               type: "win",
               amount: payout,
-              balanceAfter: balance,
-              note: `Выигрыш · ${game?.name ?? pending.gameId} (${multiplier.toFixed(2)}×)`,
-              gameId: pending.gameId,
+              balanceAfter,
+              note: `Выигрыш · ${game?.name ?? round.gameId} (${multiplier.toFixed(2)}×)`,
+              gameId: round.gameId,
               createdAt: new Date().toISOString(),
             };
             transactions.unshift(winTx);
           }
 
-          const perGameEntry = st.stats.perGame[pending.gameId] ?? {
+          const perGameEntry = st.stats.perGame[round.gameId] ?? {
             plays: 0,
             wins: 0,
+            pushes: 0,
             wagered: 0,
             won: 0,
           };
@@ -414,12 +558,18 @@ export const useStore = create<State>()(
             won: 0,
             plays: 0,
           };
-          const streak = won ? st.stats.currentStreak + 1 : 0;
+          // Ничья не рвёт серию и не считается поражением
+          const streak =
+            outcome === "win"
+              ? st.stats.currentStreak + 1
+              : outcome === "push"
+                ? st.stats.currentStreak
+                : 0;
 
           const livePlayer = st.profile;
           liveFeed.reportUserBet({
-            gameId: pending.gameId,
-            amount: pending.stake,
+            gameId: round.gameId,
+            amount: round.stake,
             multiplier,
             payout,
             player: livePlayer?.nickname ?? "Вы",
@@ -428,56 +578,56 @@ export const useStore = create<State>()(
 
           const bet: BetRecord = {
             id: betId,
-            gameId: pending.gameId,
-            gameName: game?.nameRu ?? pending.gameId,
-            stake: pending.stake,
+            gameId: round.gameId,
+            gameName: game?.nameRu ?? round.gameId,
+            stake: round.stake,
             payout,
             multiplier,
             won,
+            outcome,
             createdAt: new Date().toISOString(),
             meta: result.meta,
           };
 
           const xpGain =
-            Math.max(3, Math.round(pending.stake / 40)) +
+            Math.max(3, Math.round(round.stake / 40)) +
             (won ? Math.max(5, Math.round(winAmount / 120)) : 0);
-          const xp = st.xp + xpGain;
 
           return {
-            balance,
-            xp,
+            balance: balanceAfter,
+            xp: st.xp + xpGain,
             transactions: transactions.slice(0, MAX_TX),
             bets: [bet, ...st.bets].slice(0, MAX_BETS),
-            pending: { ...st.pending, [betId]: { ...pending, settled: true } },
+            activeRounds: restRounds,
+            pending: restPending,
             stats: {
               ...st.stats,
               gamesPlayed: st.stats.gamesPlayed + 1,
-              wins: st.stats.wins + (won ? 1 : 0),
-              losses: st.stats.losses + (won ? 0 : 1),
-              totalWagered: round2(st.stats.totalWagered + pending.stake),
-              totalWon: round2(st.stats.totalWon + payout),
+              wins: st.stats.wins + (outcome === "win" ? 1 : 0),
+              losses: st.stats.losses + (outcome === "loss" ? 1 : 0),
+              pushes: st.stats.pushes + (outcome === "push" ? 1 : 0),
+              totalWagered: addMoney(st.stats.totalWagered, round.stake),
+              totalWon: addMoney(st.stats.totalWon, payout),
               biggestWin: Math.max(st.stats.biggestWin, payout),
-              biggestMultiplier: Math.max(
-                st.stats.biggestMultiplier,
-                multiplier,
-              ),
-              netProfit: round2(st.stats.netProfit + payout - pending.stake),
+              biggestMultiplier: Math.max(st.stats.biggestMultiplier, multiplier),
+              netProfit: round2(st.stats.netProfit + payout - round.stake),
               currentStreak: streak,
               longestStreak: Math.max(st.stats.longestStreak, streak),
               perGame: {
                 ...st.stats.perGame,
-                [pending.gameId]: {
+                [round.gameId]: {
                   plays: perGameEntry.plays + 1,
-                  wins: perGameEntry.wins + (won ? 1 : 0),
-                  wagered: round2(perGameEntry.wagered + pending.stake),
-                  won: round2(perGameEntry.won + payout),
+                  wins: perGameEntry.wins + (outcome === "win" ? 1 : 0),
+                  pushes: (perGameEntry.pushes ?? 0) + (outcome === "push" ? 1 : 0),
+                  wagered: addMoney(perGameEntry.wagered, round.stake),
+                  won: addMoney(perGameEntry.won, payout),
                 },
               },
               daily: {
                 ...st.stats.daily,
                 [dayKey]: {
-                  wagered: round2(dayEntry.wagered + pending.stake),
-                  won: round2(dayEntry.won + payout),
+                  wagered: addMoney(dayEntry.wagered, round.stake),
+                  won: addMoney(dayEntry.won, payout),
                   plays: dayEntry.plays + 1,
                 },
               },
@@ -485,19 +635,26 @@ export const useStore = create<State>()(
           };
         });
 
+        // Награды за ВСЕ пройденные уровни, а не только за последний
         const beforeLevel = levelFromXp(s.xp).level;
         const afterLevel = levelFromXp(get().xp).level;
         if (afterLevel > beforeLevel) {
-          const reward = afterLevel * 750;
-          get().deposit(reward, `Награда за ${afterLevel} уровень`);
-          get().addActivity(
-            "level",
-            `Новый уровень: ${afterLevel}`,
-            `Награда ${reward.toLocaleString("ru-RU")} монет`,
-          );
+          let totalReward = 0;
+          for (let lvl = beforeLevel + 1; lvl <= afterLevel; lvl++) {
+            totalReward += lvl * 750;
+            get().addActivity(
+              "level",
+              `Новый уровень: ${lvl}`,
+              `Награда ${(lvl * 750).toLocaleString("ru-RU")} монет`,
+            );
+          }
+          get().deposit(totalReward, `Награда за уровни ${beforeLevel + 1}–${afterLevel}`);
           get().pushToast({
-            title: `Уровень ${afterLevel}!`,
-            description: `Награда: ${reward.toLocaleString("ru-RU")} монет`,
+            title:
+              afterLevel - beforeLevel > 1
+                ? `Уровни ${beforeLevel + 1}–${afterLevel}!`
+                : `Уровень ${afterLevel}!`,
+            description: `Награда: ${totalReward.toLocaleString("ru-RU")} монет`,
             variant: "level",
             icon: "TrendingUp",
           });
@@ -506,21 +663,38 @@ export const useStore = create<State>()(
         get().evaluateAchievements();
       },
 
-      refundBet: (betId) => {
+      updateRound: (betId, patch) => {
         const s = get();
-        const pending = s.pending[betId];
-        if (!pending || pending.settled) return;
+        const round = s.activeRounds[betId];
+        if (!round) return;
+        const updated: ActiveRound = { ...round, ...patch, betId: round.betId };
         set({
-          balance: round2(s.balance + pending.stake),
-          pending: { ...s.pending, [betId]: { ...pending, settled: true } },
+          activeRounds: { ...s.activeRounds, [betId]: updated },
+          pending: { ...s.activeRounds, [betId]: updated },
+        });
+      },
+
+      refundBet: (betId, note = "Возврат ставки") => {
+        const s = get();
+        const round = s.activeRounds[betId] ?? s.pending[betId];
+        if (!round) return;
+        const restRounds = { ...s.activeRounds };
+        delete restRounds[betId];
+        const restPending = { ...s.pending };
+        delete restPending[betId];
+        const balance = addMoney(s.balance, round.stake);
+        set({
+          balance,
+          activeRounds: restRounds,
+          pending: restPending,
           transactions: [
             {
               id: rngUid("tx_"),
               type: "refund" as const,
-              amount: pending.stake,
-              balanceAfter: round2(s.balance + pending.stake),
-              note: "Возврат ставки",
-              gameId: pending.gameId,
+              amount: round.stake,
+              balanceAfter: balance,
+              note,
+              gameId: round.gameId,
               createdAt: new Date().toISOString(),
             },
             ...s.transactions,
@@ -528,33 +702,59 @@ export const useStore = create<State>()(
         });
       },
 
+      reconcileOpenRounds: () => {
+        const s = get();
+        const rounds = Object.values(s.activeRounds);
+        if (!rounds.length) return { settled: 0, refunded: 0, resumed: [] };
+        let settled = 0;
+        let refunded = 0;
+        const resumed: SettlementDecision[] = [];
+        rounds.forEach((round) => {
+          const decision = decideRound(round);
+          if (decision.kind === "settle") {
+            get().finishBet(decision.betId, {
+              payout: decision.payout,
+              multiplier: decision.multiplier,
+              meta: { ...(decision.meta ?? {}), recovered: 1 },
+            });
+            settled += 1;
+          } else if (decision.kind === "refund") {
+            get().refundBet(
+              decision.betId,
+              `Возврат незавершённой ставки · ${GAMES_BY_ID[decision.gameId]?.name ?? decision.gameId}`,
+            );
+            refunded += 1;
+          } else {
+            resumed.push(decision);
+          }
+        });
+        return { settled, refunded, resumed };
+      },
+
       faucet: () => {
-        const FAUCET_AMOUNT = 500;
-        const FAUCET_COOLDOWN = 3 * 60 * 1000;
         const state = get();
-        const left = Math.max(
-          0,
-          state.lastFaucet + FAUCET_COOLDOWN - Date.now(),
-        );
+        const level = levelFromXp(state.xp).level;
+        const amount = faucetAmountFor(level);
+        const cooldown = faucetCooldownFor(state.balance);
+        const left = Math.max(0, state.lastFaucet + cooldown - Date.now());
         if (left > 0) {
           return { ok: false, error: "Кран ещё остывает", nextIn: left };
         }
-        // кран не даёт «печатать» деньги бесконечно: он для тех, кто на нуле
         if (state.balance > 1000) {
           return {
             ok: false,
             error: "Кран доступен при балансе до 1 000 монет",
           };
         }
-        const safeBalance = Number.isFinite(state.balance)
-          ? Math.max(0, state.balance)
-          : 0;
-        const balance = round2(safeBalance + FAUCET_AMOUNT);
+        const balance = addMoney(
+          Number.isFinite(state.balance) ? Math.max(0, state.balance) : 0,
+          amount,
+        );
         get().pushToast({
-          title: `Кран: +${FAUCET_AMOUNT} монет`,
+          title: `Кран: +${amount} монет`,
           description: "Пополняйте сколько нужно — валюта виртуальная",
           variant: "deposit",
-          amount: FAUCET_AMOUNT,
+          amount,
         });
         set((s) => ({
           balance,
@@ -563,7 +763,7 @@ export const useStore = create<State>()(
             {
               id: rngUid("tx_"),
               type: "bonus" as const,
-              amount: FAUCET_AMOUNT,
+              amount,
               balanceAfter: balance,
               note: "Кран спасения",
               createdAt: new Date().toISOString(),
@@ -571,21 +771,22 @@ export const useStore = create<State>()(
             ...s.transactions,
           ].slice(0, MAX_TX),
         }));
-        get().addActivity("deposit", "Кран спасения", `+${FAUCET_AMOUNT} монет`);
-        return { ok: true, amount: FAUCET_AMOUNT };
+        get().addActivity("deposit", "Кран спасения", `+${amount} монет`);
+        return { ok: true, amount };
       },
 
       canClaimFaucet: () => {
         const state = get();
-        return (
-          state.lastFaucet + 3 * 60 * 1000 <= Date.now() &&
-          state.balance <= 1000
-        );
+        const cooldown = faucetCooldownFor(state.balance);
+        return state.lastFaucet + cooldown <= Date.now() && state.balance <= 1000;
       },
 
       faucetCooldownLeft: () => {
         const state = get();
-        return Math.max(0, state.lastFaucet + 3 * 60 * 1000 - Date.now());
+        return Math.max(
+          0,
+          state.lastFaucet + faucetCooldownFor(state.balance) - Date.now(),
+        );
       },
 
       dailyReward: () => {
@@ -605,8 +806,9 @@ export const useStore = create<State>()(
           : 999;
         const streak = sameDay === 1 ? s.daily.streak + 1 : 1;
         const amount = Math.min(5000, 500 + (streak - 1) * 180);
+        const balance = addMoney(s.balance, amount);
         set({
-          balance: round2(s.balance + amount),
+          balance,
           daily: { lastClaim: today, streak, claims: s.daily.claims + 1 },
           xp: s.xp + 50,
           transactions: [
@@ -614,7 +816,7 @@ export const useStore = create<State>()(
               id: rngUid("tx_"),
               type: "bonus" as const,
               amount,
-              balanceAfter: round2(s.balance + amount),
+              balanceAfter: balance,
               note: `Ежедневный бонус · день ${streak}`,
               createdAt: new Date().toISOString(),
             },
@@ -688,7 +890,7 @@ export const useStore = create<State>()(
           xp: 0,
           achievements: {},
           daily: { lastClaim: null, streak: 0, claims: 0 },
-      lastFaucet: 0,
+          lastFaucet: 0,
           activity: [
             {
               id: rngUid("act_"),
@@ -698,7 +900,9 @@ export const useStore = create<State>()(
               createdAt: new Date().toISOString(),
             },
           ],
+          activeRounds: {},
           pending: {},
+          settings: { ...get().settings, nonce: 0 },
         });
         get().pushToast({
           title: "Прогресс сброшен",
@@ -735,7 +939,8 @@ export const useStore = create<State>()(
         const unlocked = { ...s.achievements };
         const activity = [...s.activity];
         newly.forEach((id) => {
-          const a = ACHIEVEMENTS.find((x) => x.id === id)!;
+          const a = ACHIEVEMENTS.find((x) => x.id === id);
+          if (!a) return;
           unlocked[id] = new Date().toISOString();
           xpGain += a.xp;
           reward += a.reward;
@@ -747,7 +952,7 @@ export const useStore = create<State>()(
             createdAt: new Date().toISOString(),
           });
         });
-        const balance = round2(s.balance + reward);
+        const balance = addMoney(s.balance, reward);
         set({
           achievements: unlocked,
           xp: s.xp + xpGain,
@@ -759,14 +964,18 @@ export const useStore = create<State>()(
               type: "achievement" as const,
               amount: reward,
               balanceAfter: balance,
-              note: `Достижения: ${newly.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!.title).join(", ")}`,
+              note: `Достижения: ${newly
+                .map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.title)
+                .filter(Boolean)
+                .join(", ")}`,
               createdAt: new Date().toISOString(),
             },
             ...s.transactions,
           ].slice(0, MAX_TX),
         });
         newly.forEach((id) => {
-          const a = ACHIEVEMENTS.find((x) => x.id === id)!;
+          const a = ACHIEVEMENTS.find((x) => x.id === id);
+          if (!a) return;
           get().pushToast({
             title: `Достижение: ${a.title}`,
             description: `+${a.reward.toLocaleString("ru-RU")} монет`,
@@ -778,16 +987,73 @@ export const useStore = create<State>()(
     }),
     {
       name: "lumen.casino.v1",
+      version: STORE_VERSION,
       storage: createJSONStorage(() => localStorage),
+      /**
+       * activeRounds СОХРАНЯЮТСЯ: именно из них после перезагрузки
+       * восстанавливаются раунды и выплачиваются известные исходы.
+       */
       partialize: (s) => {
         const { toasts, hydrated, pending, ...rest } = s;
         return rest;
       },
+      migrate: (persisted, version) => {
+        const state = (persisted ?? {}) as Partial<State> & {
+          pending?: Record<string, ActiveRound>;
+          stats?: Partial<Stats>;
+        };
+        if (version < 2) {
+          const stats = state.stats;
+          if (stats) {
+            stats.pushes = stats.pushes ?? 0;
+            Object.keys(stats.perGame ?? {}).forEach((id) => {
+              const entry = stats.perGame![id];
+              if (entry && typeof entry.pushes !== "number") entry.pushes = 0;
+            });
+          }
+          // Открытые ставки старой схемы переносим в activeRounds
+          const legacy = state.pending ?? {};
+          const migrated: Record<string, ActiveRound> = {};
+          Object.values(legacy).forEach((round) => {
+            if (!round) return;
+            migrated[round.betId] = {
+              betId: round.betId,
+              gameId: round.gameId,
+              stake: round.stake,
+              createdAt: round.createdAt,
+              kind: isInteractiveGame(round.gameId as string)
+                ? "interactive"
+                : "instant",
+            };
+          });
+          state.activeRounds = migrated;
+          state.settings = {
+            ...defaultSettings(),
+            ...(state.settings ?? {}),
+          };
+          delete state.pending;
+        }
+        state.settings = {
+          ...defaultSettings(),
+          ...(state.settings ?? {}),
+        };
+        if (!state.settings.clientSeed) {
+          state.settings.clientSeed = randomHex(8);
+        }
+        state.settings.nonce = state.settings.nonce ?? 0;
+        state.stats = { ...emptyStats(), ...(state.stats ?? {}) };
+        return state as State;
+      },
       onRehydrateStorage: () => (state) => {
         useStore.setState({ hydrated: true });
-        // Незавершённые ставки (перезагрузка/закрытие вкладки во время раунда)
-        // возвращаются на баланс, чтобы монеты не «зависали».
-        refundOpenPending(useStore);
+        // Сверка открытых раундов: выплата известных исходов, возврат только
+        // для раундов, где игрок не видел ни одного результата.
+        try {
+          useStore.getState().reconcileOpenRounds();
+        } catch {
+          // повреждённые данные не должны блокировать запуск приложения
+          useStore.setState({ activeRounds: {}, pending: {} });
+        }
         if (state) {
           configureSound({
             enabled: state.settings.soundEnabled,
@@ -803,6 +1069,22 @@ export const useStore = create<State>()(
   ),
 );
 
+export const useStore = useStoreBase;
+
+/**
+ * Совместимый алиас старого API: сверка открытых раундов.
+ * Возвращает сумму реально возвращённых денег (как раньше refundOpenPending).
+ */
+export function refundOpenPending(api: {
+  getState: () => State;
+  setState: (partial: Partial<State>) => void;
+}): number {
+  const before = api.getState().balance;
+  api.getState().reconcileOpenRounds();
+  const after = api.getState().balance;
+  return round2(after - before);
+}
+
 export type StoreState = State;
 
 /* ---------- селекторы ---------- */
@@ -810,3 +1092,5 @@ export const useBalance = () => useStore((s) => s.balance);
 export const useLevel = () => useStore((s) => levelFromXp(s.xp));
 export const useFavorites = () => useStore((s) => s.favorites);
 export const useSettings = () => useStore((s) => s.settings);
+export const useActiveRounds = () => useStore((s) => s.activeRounds);
+export { mulMoney, round2 };

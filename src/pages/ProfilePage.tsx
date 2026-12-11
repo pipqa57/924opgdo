@@ -16,6 +16,7 @@ import {
   Crown,
   ArrowUpRight,
   Sparkles,
+  ArrowLeftRight,
 } from "lucide-react";
 import { useStore } from "@/store/store";
 import {
@@ -212,7 +213,7 @@ export function ProfilePage() {
       </motion.div>
 
       {/* STATS */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
         <StatTile
           label="Игр сыграно"
           value={formatCoins(stats.gamesPlayed, { compact: true })}
@@ -223,6 +224,12 @@ export function ProfilePage() {
           value={formatCoins(stats.wins)}
           tone="jade"
           icon={<TrendingUp size={14} />}
+        />
+        <StatTile
+          label="Ничьих"
+          value={formatCoins(stats.pushes ?? 0)}
+          tone="gold"
+          icon={<ArrowLeftRight size={14} />}
         />
         <StatTile
           label="Поражений"

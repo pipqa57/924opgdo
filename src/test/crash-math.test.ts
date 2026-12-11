@@ -3,6 +3,7 @@ import {
   CRASH_EXPONENT,
   CRASH_GROWTH,
   flightDuration,
+  resolveCashout,
   floorMultiplier,
   multiplierAt,
   potentialPayout,
@@ -46,9 +47,19 @@ describe("физика ракетки", () => {
     }
   });
 
-  it("момент краша 1.00× не «схлопывает» раунд в ноль секунд", () => {
-    expect(flightDuration(1)).toBeGreaterThan(0);
-    expect(flightDuration(1)).toBeLessThanOrEqual(0.25);
+  it("мгновенный взрыв на 1.00× закрывает раунд сразу (0 секунд)", () => {
+    expect(flightDuration(1)).toBe(0);
+    expect(flightDuration(1.01)).toBe(0);
+    expect(flightDuration(1.02)).toBeGreaterThan(0);
+  });
+
+  it("таблица роста из спецификации: 2× ≈ 6.76 с, 5× ≈ 13.06 с, 100× ≈ 29.7 с", () => {
+    expect(timeForMultiplier(2)).toBeCloseTo(6.76, 1);
+    expect(timeForMultiplier(5)).toBeCloseTo(13.06, 1);
+    expect(timeForMultiplier(100)).toBeCloseTo(29.7, 1);
+    expect(timeForMultiplier(1000)).toBeCloseTo(40.77, 1);
+    // Текст «100× на 23-й секунде» был ложью: там всего 27.7×
+    expect(multiplierAt(23)).toBeCloseTo(27.7, 0);
   });
 
   it("шанс дожить считается по 0.97 / x и не превышает 100%", () => {
@@ -59,12 +70,44 @@ describe("физика ракетки", () => {
 
   it("выплата округляется вниз и защищена от NaN/отрицательных значений", () => {
     expect(potentialPayout(100, 3.456)).toBe(345);
-    expect(potentialPayout(100, 1)).toBe(101);
+    // на множителе 1.00× вывод запрещён: иначе это гарантированный +1%
+    expect(potentialPayout(100, 1)).toBe(0);
+    expect(potentialPayout(100, 1.005)).toBe(0);
+    expect(potentialPayout(100, 1.01)).toBe(101);
     expect(potentialPayout(-50, 2)).toBe(0);
     expect(potentialPayout(Number.NaN, 2)).toBe(0);
     expect(floorMultiplier(Number.NaN)).toBe(1);
-    expect(floorMultiplier(0.2)).toBe(1.01);
-    expect(potentialPayout(100, Number.NaN)).toBe(101);
+    expect(floorMultiplier(0.2)).toBe(1);
+    expect(potentialPayout(100, Number.NaN)).toBe(0);
+  });
+
+  it("resolveCashout: клик на 1.00× не даёт прибыли", () => {
+    const res = resolveCashout({ stake: 100, crash: 40, elapsedAtClick: 0.02 });
+    expect(res.payout).toBe(0);
+    expect(res.won).toBe(false);
+  });
+
+  it("resolveCashout: автовывод платит ровно target даже через 60 с простоя", () => {
+    const res = resolveCashout({
+      stake: 100,
+      crash: 40,
+      elapsedAtClick: 60,
+      autoTarget: 1.5,
+    });
+    expect(res.multiplier).toBeCloseTo(1.5, 6);
+    expect(res.payout).toBe(150);
+    expect(res.won).toBe(true);
+  });
+
+  it("resolveCashout: если краш 1.2× ниже цели 1.5× — проигрыш", () => {
+    const res = resolveCashout({
+      stake: 100,
+      crash: 1.2,
+      elapsedAtClick: 60,
+      autoTarget: 1.5,
+    });
+    expect(res.payout).toBe(0);
+    expect(res.won).toBe(false);
   });
 
   it("заявленный RTP: выплата на честном множителе близка к ставке", () => {

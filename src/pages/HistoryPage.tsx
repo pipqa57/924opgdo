@@ -4,6 +4,7 @@ import {
   Search,
   TrendingUp,
   TrendingDown,
+  ArrowLeftRight,
   Download,
   Info,
 } from "lucide-react";
@@ -20,13 +21,20 @@ import { GameArt } from "@/components/GameArt";
 import { EmptyState, Segmented } from "@/components/ui";
 import { Link } from "react-router-dom";
 
+/** Три исхода: старые записи без поля outcome считаем по выплате и ставке. */
+function outcomeOf(bet: { outcome?: "win" | "push" | "loss"; won: boolean; stake: number; payout: number }) {
+  if (bet.outcome) return bet.outcome;
+  if (Math.abs(bet.payout - bet.stake) < 0.005) return "push" as const;
+  return bet.payout > bet.stake ? ("win" as const) : ("loss" as const);
+}
+
 export function HistoryPage() {
   const bets = useStore((s) => s.bets);
   const [query, setQuery] = useState("");
   const [gameFilter, setGameFilter] = useState<string>("all");
-  const [resultFilter, setResultFilter] = useState<"all" | "win" | "lose">(
-    "all",
-  );
+  const [resultFilter, setResultFilter] = useState<
+    "all" | "win" | "push" | "lose"
+  >("all");
   const [limit, setLimit] = useState(40);
 
   const playedGames = useMemo(() => {
@@ -38,8 +46,9 @@ export function HistoryPage() {
     let list = bets;
     if (gameFilter !== "all")
       list = list.filter((b) => b.gameId === gameFilter);
-    if (resultFilter === "win") list = list.filter((b) => b.won);
-    if (resultFilter === "lose") list = list.filter((b) => !b.won);
+    if (resultFilter === "win") list = list.filter((b) => outcomeOf(b) === "win");
+    if (resultFilter === "push") list = list.filter((b) => outcomeOf(b) === "push");
+    if (resultFilter === "lose") list = list.filter((b) => outcomeOf(b) === "loss");
     if (query.trim()) {
       const q = query.toLowerCase();
       list = list.filter(
@@ -58,7 +67,11 @@ export function HistoryPage() {
         b.stake,
         b.payout,
         b.multiplier,
-        b.won ? "Победа" : "Поражение",
+        outcomeOf(b) === "win"
+          ? "Победа"
+          : outcomeOf(b) === "push"
+            ? "Ничья"
+            : "Поражение",
       ]),
     ];
     const csv = rows.map((r) => r.join(";")).join("\n");
@@ -78,7 +91,8 @@ export function HistoryPage() {
       wagered,
       won,
       net: won - wagered,
-      wins: filtered.filter((b) => b.won).length,
+      wins: filtered.filter((b) => outcomeOf(b) === "win").length,
+      pushes: filtered.filter((b) => outcomeOf(b) === "push").length,
     };
   }, [filtered]);
 
@@ -127,6 +141,7 @@ export function HistoryPage() {
           options={[
             { value: "all", label: "Все" },
             { value: "win", label: "Победы" },
+            { value: "push", label: "Ничьи" },
             { value: "lose", label: "Поражения" },
           ]}
           value={resultFilter}
@@ -164,7 +179,7 @@ export function HistoryPage() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
         {[
           {
             label: "Раундов",
@@ -175,6 +190,11 @@ export function HistoryPage() {
             label: "Побед",
             value: formatCoins(totals.wins),
             tone: "text-jade-300",
+          },
+          {
+            label: "Ничьи",
+            value: formatCoins(totals.pushes),
+            tone: "text-gold-300",
           },
           {
             label: "Оборот",
@@ -247,10 +267,18 @@ export function HistoryPage() {
                       <span
                         className={cn(
                           "num shrink-0 text-right text-[13.5px] font-bold",
-                          net >= 0 ? "text-jade-300" : "text-white/45",
+                          net > 0
+                            ? "text-jade-300"
+                            : net === 0
+                              ? "text-gold-300"
+                              : "text-white/45",
                         )}
                       >
-                        {net >= 0 ? `+${formatCoins(net)}` : `−${formatCoins(Math.abs(net))}`}
+                        {net > 0
+                          ? `+${formatCoins(net)}`
+                          : net === 0
+                            ? "ничья"
+                            : `−${formatCoins(Math.abs(net))}`}
                       </span>
                     </Link>
                   </li>
@@ -333,14 +361,18 @@ export function HistoryPage() {
                         <td
                           className={cn(
                             "num px-3 py-2.5 text-right font-bold",
-                            b.payout >= b.stake
+                            outcomeOf(b) === "win"
                               ? "text-jade-300"
-                              : "text-ruby-400",
+                              : outcomeOf(b) === "push"
+                                ? "text-gold-300"
+                                : "text-ruby-400",
                           )}
                         >
                           <span className="inline-flex items-center gap-1">
-                            {b.payout >= b.stake ? (
+                            {outcomeOf(b) === "win" ? (
                               <TrendingUp size={11} />
+                            ) : outcomeOf(b) === "push" ? (
+                              <ArrowLeftRight size={11} />
                             ) : (
                               <TrendingDown size={11} />
                             )}
@@ -373,6 +405,8 @@ export function HistoryPage() {
         <Info size={14} className="mt-0.5 shrink-0 text-white/25" />
         <p className="text-[11px] leading-relaxed text-white/35">
           Хранится до 600 последних раундов в локальном хранилище браузера.
+          Ничья (возврат ставки в Blackjack/Baccarat, 1.00× в Plinko) не
+          считается поражением и не сбрасывает серию побед.
           Результаты завершённых раундов фиксируются и не пересчитываются.
         </p>
       </div>

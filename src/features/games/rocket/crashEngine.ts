@@ -15,7 +15,8 @@ export interface EngineCallbacks {
   /** Множитель изменился (вызывается не чаще 15 раз в секунду). */
   onTick: (multiplier: number) => void;
   /** Достигнут автовывод — компонент обязан немедленно рассчитать выплату. */
-  onAutoCashout: (multiplier: number) => void;
+  /** Автовывод сработал: выплата считается по autoTarget, не по кадру. */
+  onAutoCashout: () => void;
   /** Раунд завершился крашем. */
   onCrash: (crash: number) => void;
 }
@@ -82,6 +83,14 @@ export class CrashEngine {
   private flashUntil = 0;
   private reducedMotion = false;
   private accent = PALETTE.jade;
+
+  /* динамическая камера: зависит только от времени и множителя, не от краша */
+  private camT = 6;
+  private camLnM = Math.log(2);
+  private rocketAngle = -Math.PI / 9;
+  /** Накопители спавна — отвязывают густоту частиц от FPS. */
+  private emitAcc = 0;
+  private starAcc = 0;
 
   constructor(private cb: EngineCallbacks) {}
 
@@ -185,13 +194,18 @@ export class CrashEngine {
    */
   launch(crash: number, startedAt = performance.now()) {
     this.phase = "flying";
-    this.crashValue = Math.max(1.01, crash);
+    // Честная точка краша: 1.00× при мгновенном взрыве, без «минимальных 1.01»
+    this.crashValue = Number.isFinite(crash) ? Math.max(1, crash) : 1;
     this.startTime = startedAt;
     this.endTime = 0;
     this.multiplier = 1;
     this.trail = [{ x: 0, y: this.height, m: 1, t: 0 }];
     this.particles = [];
     this.flashUntil = 0;
+    this.camT = 6;
+    this.camLnM = Math.log(2);
+    this.rocketAngle = -Math.PI / 9;
+    this.emitAcc = 0;
     this.cb.onTick(1);
   }
 
@@ -206,7 +220,7 @@ export class CrashEngine {
       this.multiplier >= this.autoTarget
     ) {
       this.autoFired = true;
-      this.cb.onAutoCashout(this.multiplier);
+      this.cb.onAutoCashout();
     }
   }
 
@@ -286,7 +300,7 @@ export class CrashEngine {
     this.flashUntil = performance.now() + 220;
   }
 
-  private emitExhaust(dt: number) {
+  private emitExhaust() {
     if (this.reducedMotion) return;
     const { x, y } = this.headPosition();
     const count = this.multiplier > 6 ? 3 : 2;
@@ -303,7 +317,6 @@ export class CrashEngine {
         kind: "spark",
       });
     }
-    void dt;
   }
 
   private stepParticles(dt: number) {
@@ -352,29 +365,40 @@ export class CrashEngine {
   /* ----------------------------------------------------------------- loop */
 
   /**
-   * Координата ракеты: по вертикали — логарифм множителя относительно точки
-   * взрыва (кривая ускоряется ровно так, как растёт M(t)), по горизонтали —
-   * реальное время полёта. Так график остаётся читаемым и на 1.2×, и на 500×.
+   * Камера графика. Не зависит от crashValue: по X — время полёта,
+   * по Y — логарифм множителя. Поэтому положение ракеты не выдаёт краш,
+   * а ощущение скорости одинаково для 1.2× и 100×.
    */
-  private headFor(value: number, elapsed: number, duration: number) {
+  private updateCamera(elapsed: number, value: number, dt: number) {
+    const targetT = Math.max(6, elapsed / 0.82);
+    const targetM = Math.max(2, value * 1.22);
+    const k = 1 - Math.exp(-dt / 0.18);
+    if (targetT > this.camT) this.camT += (targetT - this.camT) * k;
+    const targetLn = Math.log(targetM);
+    if (targetLn > this.camLnM) this.camLnM += (targetLn - this.camLnM) * k;
+  }
+
+  /** Проекция (время, множитель) → экран. */
+  private project(t: number, m: number): { x: number; y: number } {
     const plot = this.plot();
-    const logSpan = Math.log(Math.max(1.08, this.crashValue));
-    const frac = Math.max(
-      0,
-      Math.min(1, Math.log(Math.max(1, value)) / logSpan),
-    );
-    const timeFrac = Math.min(1, elapsed / Math.max(0.24, duration));
-    return {
-      x: plot.x + timeFrac * plot.w * 0.94,
-      y: plot.y + plot.h - (0.04 + frac * 0.9) * plot.h,
-    };
+    const x = plot.x + (t / this.camT) * plot.w;
+    const frac = Math.log(Math.max(1, m)) / this.camLnM;
+    const y = plot.y + plot.h - Math.min(1.05, frac) * plot.h;
+    return { x, y };
   }
 
   private advance(now: number) {
     if (this.phase !== "flying" && this.phase !== "cashed") return;
+    const dt = Math.min(0.05, Math.max(0, (now - (this.lastFrameAt || now)) / 1000));
     const elapsed = Math.max(0, (now - this.startTime) / 1000);
     const duration = this.flightDurationOf(this.crashValue);
     this.endTime = duration;
+
+    // раунд начался и завершился между кадрами: мгновенный взрыв на 1.00×
+    if (duration <= 0) {
+      this.crash(now);
+      return;
+    }
 
     // раунд уже истёк, пока страница была закрыта или перезагружена:
     // краш фиксируется сразу, без шанса «успеть» вывести на огромном множителе
@@ -383,31 +407,51 @@ export class CrashEngine {
       return;
     }
 
-    const value = multiplierAt(elapsed);
+    // Множитель ограничен точкой краша: в фоновой вкладке rAF остановлен,
+    // и первый кадр дал бы 83 000× на 60 секундах простоя.
+    const value = Math.min(multiplierAt(elapsed), this.crashValue);
     this.multiplier = value;
-    const head = this.headFor(value, elapsed, duration);
+    this.lastElapsed = elapsed;
+
+    this.updateCamera(elapsed, value, dt);
+
+    const head = this.project(elapsed, value);
     this.trail.push({ x: head.x, y: head.y, m: value, t: elapsed });
     if (this.trail.length > 420) this.trail.splice(0, this.trail.length - 420);
 
-    this.emitExhaust(0.016);
+    // выхлоп по аккумулятору: одинаково на 60 и 144 Гц
+    this.emitAcc += (this.multiplier > 6 ? 90 : 60) * dt;
+    while (this.emitAcc >= 1) {
+      this.emitExhaust();
+      this.emitAcc -= 1;
+    }
 
     if (now - this.lastTickAt > 62) {
       this.lastTickAt = now;
       this.cb.onTick(floorMultiplier(value));
     }
 
+    // Автовывод: платит ровно target и только если раунд до него дожил
     if (
       this.autoTarget &&
       !this.autoFired &&
       this.phase === "flying" &&
-      value >= this.autoTarget
+      value >= this.autoTarget - 1e-9 &&
+      this.autoTarget <= this.crashValue
     ) {
       this.autoFired = true;
-      this.cb.onAutoCashout(floorMultiplier(Math.max(value, this.autoTarget)));
+      this.cb.onAutoCashout();
     }
 
     if (elapsed >= duration) this.crash(now);
   }
+
+  /** Текущее время полёта (для внешних таймеров и «двигателя»). */
+  get elapsedSeconds() {
+    return this.lastElapsed;
+  }
+
+  private lastElapsed = 0;
 
   private flightDurationOf(crash: number) {
     return flightDuration(crash);
@@ -466,12 +510,10 @@ export class CrashEngine {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
 
-    if (this.trail.length > 1) this.drawTrail(flying);
+    if (this.trail.length > 1) this.drawTrail();
     if (flying || crashed) this.drawRocket(flying);
     this.drawParticles();
     ctx.restore();
-
-    this.drawAxisLabels();
 
     if (now < this.flashUntil) {
       const left = (this.flashUntil - now) / 220;
@@ -484,20 +526,22 @@ export class CrashEngine {
 
   private drawStars(now: number, flying: boolean) {
     const ctx = this.ctx!;
-    const speed = flying && !this.reducedMotion ? 26 : 4;
+    // Скорость звёзд задаётся в px/с и умножается на dt — на 144 Гц поток
+    // выглядит так же, как на 60 Гц.
+    const dt = Math.min(0.05, Math.max(0, (now - (this.lastFrameAt || now)) / 1000));
+    const speed = (flying && !this.reducedMotion ? 190 : 24) * dt;
     for (const s of this.stars) {
-      s.x -= speed * s.depth * 0.016;
+      s.x -= speed * s.depth;
       if (s.x < -2) {
         s.x = this.width + 2;
         s.y = Math.random() * this.height;
       }
-      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now / 900 * s.twinkle + s.phase));
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin((now / 900) * s.twinkle + s.phase));
       ctx.globalAlpha = Math.min(0.85, twinkle * (0.35 + s.depth * 0.45));
       ctx.fillStyle = s.depth > 0.85 ? "#cfe9ff" : "#ffffff";
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
-      // «звёздные линии» на скорости
       if (flying && !this.reducedMotion && s.depth > 0.7) {
         ctx.globalAlpha *= 0.35;
         ctx.strokeStyle = "#9be7c6";
@@ -511,49 +555,79 @@ export class CrashEngine {
     ctx.globalAlpha = 1;
   }
 
+  /** Сетка и подписи осей из «человеческого» набора значений, не зависят от краша. */
   private drawGrid() {
     const ctx = this.ctx!;
     const plot = this.plot();
+    const maxM = Math.exp(this.camLnM);
+    const ticks = [1, 1.5, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 5000]
+      .filter((m) => m <= maxM * 1.001)
+      .slice(-6);
+
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,0.055)";
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 7]);
-    for (let i = 1; i <= 4; i++) {
-      const y = plot.y + (plot.h / 4) * i;
+    ctx.font = "600 11px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.textAlign = "left";
+    ticks.forEach((m) => {
+      const y = plot.y + plot.h - (Math.log(m) / this.camLnM) * plot.h;
+      if (y < plot.y - 2 || y > plot.y + plot.h + 2) return;
       ctx.beginPath();
       ctx.moveTo(plot.x, y);
       ctx.lineTo(plot.x + plot.w, y);
       ctx.stroke();
-      const x = plot.x + (plot.w / 4) * i;
+      ctx.setLineDash([]);
+      ctx.fillText(m >= 1000 ? `${m / 1000}k×` : `${m}×`, 6, y + 4);
+      ctx.setLineDash([3, 7]);
+    });
+
+    // вертикальная шкала времени: шаг 2/5/10 секунд
+    const step = this.camT <= 12 ? 2 : this.camT <= 30 ? 5 : 10;
+    ctx.textAlign = "center";
+    for (let t = step; t < this.camT; t += step) {
+      const x = plot.x + (t / this.camT) * plot.w;
       ctx.beginPath();
       ctx.moveTo(x, plot.y);
       ctx.lineTo(x, plot.y + plot.h);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText(`${t}с`, x, plot.y + plot.h + 20);
+      ctx.setLineDash([3, 7]);
     }
     ctx.restore();
   }
 
-  private drawTrail(flying: boolean) {
+  private drawTrail() {
     const ctx = this.ctx!;
-    const points = this.trail;
     const crashed = this.phase === "crashed";
+    const plot = this.plot();
+
+    /* Кривая рисуется АНАЛИТИЧЕСКИ каждый кадр: N точек по формуле M(t).
+       Массив this.trail больше не обрезается и не теряет начало графика. */
+    const elapsed = Math.max(0.001, this.lastElapsed);
+    const N = 200;
+    const points: { x: number; y: number }[] = [];
+    for (let i = 0; i <= N; i++) {
+      const t = (elapsed * i) / N;
+      points.push(this.project(t, Math.min(multiplierAt(t), this.crashValue)));
+    }
 
     ctx.save();
-    // заливка под кривой
-    const area = ctx.createLinearGradient(0, this.plot().y, 0, this.height);
-    area.addColorStop(0, crashed ? "rgba(244,63,94,0.30)" : "rgba(0,229,138,0.28)");
+    const area = ctx.createLinearGradient(0, plot.y, 0, plot.y + plot.h);
+    area.addColorStop(0, crashed ? "rgba(244,63,94,0.30)" : "rgba(0,229,138,0.26)");
     area.addColorStop(1, "rgba(0,229,138,0)");
     ctx.beginPath();
-    const base = this.plot().y + this.plot().h;
+    const base = plot.y + plot.h;
     ctx.moveTo(points[0].x, base);
-    for (const p of points) ctx.lineTo(p.x, p.y);
+    points.forEach((p) => ctx.lineTo(p.x, p.y));
     ctx.lineTo(points[points.length - 1].x, base);
     ctx.closePath();
     ctx.fillStyle = area;
     ctx.fill();
 
-    // светящаяся линия в два прохода
-    const stroke = ctx.createLinearGradient(0, 0, this.width, 0);
+    const stroke = ctx.createLinearGradient(plot.x, 0, plot.x + plot.w, 0);
     stroke.addColorStop(0, crashed ? PALETTE.rubySoft : PALETTE.jadeSoft);
     stroke.addColorStop(1, crashed ? PALETTE.ruby : this.accent);
 
@@ -567,13 +641,14 @@ export class CrashEngine {
     ctx.moveTo(points[0].x, points[0].y);
     for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
     ctx.stroke();
-
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = crashed ? "rgba(255,221,228,0.9)" : "rgba(220,255,241,0.92)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+
+    // угол ракеты — по касательной к последнему отрезку кривой
+    const a = points[points.length - 2] ?? points[0];
+    const b = points[points.length - 1];
+    const angle = Math.atan2(b.y - a.y, Math.max(0.5, b.x - a.x));
+    this.rocketAngle += (angle - this.rocketAngle) * 0.15;
     ctx.restore();
-    void flying;
   }
 
   private drawRocket(flying: boolean) {
@@ -594,8 +669,9 @@ export class CrashEngine {
       ctx.arc(0, 0, 46, 0, Math.PI * 2);
       ctx.fill();
 
-      // пламя
-      const flame = 16 + Math.sin(performance.now() / 42) * 5;
+      // длина пламени зависит от логарифма множителя, а не от случайности
+      const heat = Math.min(1, Math.log(this.multiplier) / 3);
+      const flame = 12 + 26 * heat + Math.sin(performance.now() / 42) * 3;
       const grad = ctx.createLinearGradient(-8, 0, -8 - flame, 0);
       grad.addColorStop(0, "rgba(255,255,255,0.95)");
       grad.addColorStop(0.4, "rgba(123,240,192,0.9)");
@@ -608,8 +684,7 @@ export class CrashEngine {
       ctx.fill();
     }
 
-    // корпус ракеты (вектор, без картинок)
-    ctx.rotate(-Math.PI / 9);
+    ctx.rotate(this.rocketAngle);
     ctx.fillStyle = crashed ? "rgba(92,24,38,0.95)" : "#eaf7f2";
     ctx.beginPath();
     ctx.moveTo(14, 0);
@@ -637,11 +712,9 @@ export class CrashEngine {
     ctx.beginPath();
     ctx.arc(4, 0, 2.6, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.restore();
 
     if (flying && !crashed) {
-      // пунктир «горизонт» до конца поля
       ctx.save();
       ctx.strokeStyle = "rgba(123,240,192,0.18)";
       ctx.setLineDash([2, 6]);
@@ -685,39 +758,7 @@ export class CrashEngine {
     ctx.restore();
   }
 
-  private drawAxisLabels() {
-    const ctx = this.ctx!;
-    const plot = this.plot();
-    const crashed = this.phase === "crashed";
-    ctx.save();
-    ctx.font = "600 10px Inter, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.26)";
 
-    const lifeSpan = Math.max(1, this.endTime || this.flightDurationOf(this.crashValue));
-    let top = 10;
-    if (this.phase === "idle") top = 2;
-    else top = Math.max(1.5, this.multiplier * 1.08);
-
-    for (let i = 0; i <= 4; i++) {
-      const value = 1 + ((top - 1) / 4) * (4 - i);
-      const y = plot.y + (plot.h / 4) * i + 3;
-      ctx.fillText(
-        `${value < 0.01 ? "1.00" : value.toFixed(value < 10 ? 2 : 0)}×`,
-        i === 0 ? 8 : plot.x + 8,
-        y,
-      );
-    }
-
-    // подпись оси времени
-    const seconds = this.phase === "idle" ? lifeSpan : Math.max(1, this.endTime);
-    ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillText(
-      crashed ? "взрыв" : `t · ${Math.round(seconds)} с`,
-      plot.x + plot.w - 52,
-      plot.y + plot.h + 22,
-    );
-    ctx.restore();
-  }
 }
 
 /** Безопасное время полёта без импорта (для проекции до старта). */
