@@ -12,6 +12,7 @@ import {
   Calendar,
   ArrowLeftRight,
 } from "lucide-react";
+import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import {
@@ -138,16 +139,12 @@ export function StatsPage() {
   const distinctGames = Object.keys(stats.perGame).length;
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
-            <BarChart3 size={22} className="text-brand" /> Статистика
-          </h1>
-          <p className="mt-1 text-body-sm text-text-3">
-            Аналитика ваших виртуальных сессий
-          </p>
-        </div>
+    <AccountLayout
+      title="Статистика"
+      subtitle="Аналитика ваших виртуальных сессий"
+      tabs={ACCOUNT_TABS}
+      active="Статистика"
+      actions={
         <Segmented
           options={[
             { value: "7", label: "7 дней" },
@@ -157,8 +154,8 @@ export function StatsPage() {
           value={range}
           onChange={(v) => setRange(v)}
         />
-      </div>
-
+      }
+    >
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile
           label="Всего игр"
@@ -505,6 +502,6 @@ export function StatsPage() {
           )}
         </div>
       </div>
-    </div>
+    </AccountLayout>
   );
 }

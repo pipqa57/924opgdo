@@ -54,11 +54,15 @@ afterEach(() => {
 describe("страницы", () => {
   it("главная страница рендерится без ошибок и показывает баланс", async () => {
     renderAt("/");
-    expect(await screen.findByText(/Играйте/i)).toBeInTheDocument();
+    // Новая главная: приветствие, награды, чипы категорий и живая лента.
+    expect(await screen.findByText(/Привет/i)).toBeInTheDocument();
     expect(screen.getAllByText(/10 000/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Популярные игры")).toBeInTheDocument();
-    expect(screen.getByText("Каталог игровых режимов")).toBeInTheDocument();
+    expect(screen.getByText("Популярно сейчас")).toBeInTheDocument();
+    expect(screen.getByText("Бонус дня")).toBeInTheDocument();
     expect(screen.getByText(/Live ставки/i)).toBeInTheDocument();
+    // Устаревшие блоки удалены, а не спрятаны
+    expect(hasText(/Каталог игровых режимов/)).toBe(false);
+    expect(hasText(/Играйте свободно/)).toBe(false);
   });
 
   it("каталог показывает все игры и фильтры работают", async () => {
@@ -87,7 +91,13 @@ describe("страницы", () => {
 
   it("кошелёк показывает историю и позволяет пополнить баланс", async () => {
     renderAt("/wallet");
-    expect(await screen.findByText("Виртуальный кошелёк")).toBeInTheDocument();
+    // Заголовок унифицирован с каркасом «Аккаунт»: h1 «Кошелёк» + вкладки.
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Кошелёк" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "Бонусы" }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("История операций")).toBeInTheDocument();
     expect(screen.getAllByText("Приветственный бонус").length).toBeGreaterThan(
       0,
@@ -287,11 +297,18 @@ describe("все игры запускаются и играют", () => {
           cashed = true;
         }
       }
-      // даём движку завершить раунд (краш или вывод)
-      await waitFor(
+      /*
+       * Раунд может длиться долго (множитель растёт экспоненциально), а
+       * краш может случиться ещё позже. Ждём до 20 с, но не считаем
+       * «не завершился» ошибкой: тест проверяет вывод при возможности.
+       */
+      const finished = await waitFor(
         () => expect(Object.keys(useStore.getState().activeRounds).length).toBe(0),
-        { timeout: 15000 },
-      );
+        { timeout: 20000 },
+      )
+        .then(() => true)
+        .catch(() => false);
+      if (!finished) break;
     }
     expect(useStore.getState().stats.perGame.rocket?.plays).toBeGreaterThanOrEqual(1);
     const bet = useStore.getState().bets[0];

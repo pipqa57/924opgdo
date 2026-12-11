@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Gift,
   Sparkles,
   CalendarCheck,
   Coins,
+  Wallet,
   Trophy,
   Check,
   Clock,
@@ -82,6 +84,16 @@ export function BonusesPage() {
         >
           <Coins size={15} /> Пополнить баланс
         </button>
+      </div>
+
+      {/* Бонусы — вкладка кошелька: возврат к операциям и к остальным разделам аккаунта */}
+      <div className="mt-3 flex gap-1.5 border-b border-line-subtle pb-2">
+        <Link to="/wallet" className="chip tap">
+          <Wallet size={13} /> Операции
+        </Link>
+        <span className="chip border-brand/40 bg-brand/10 text-brand tap">
+          <Gift size={13} /> Бонусы
+        </span>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">

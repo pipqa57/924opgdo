@@ -60,7 +60,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('мобильная навигация', () => {
-  it('нижняя панель всегда в DOM и содержит 4 главных раздела', async () => {
+  it('нижняя панель всегда в DOM и содержит 4 главных раздела: Главная, Игры, Кошелёк, Профиль', async () => {
     renderAt('/')
     const nav = await screen.findByRole('navigation', { name: /нижняя навигация/i })
     expect(nav).toHaveClass('tabbar')
@@ -69,19 +69,23 @@ describe('мобильная навигация', () => {
     expect(links.map((l) => l.textContent?.trim())).toEqual([
       'Главная',
       'Игры',
-      'История',
+      'Кошелёк',
       'Профиль',
     ])
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/games', '/history', '/profile'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/games', '/wallet', '/profile'])
   })
 
   it('активный раздел помечается aria-current на всех маршрутах', async () => {
     for (const [path, expected] of [
       ['/', '/'],
       ['/games', '/games'],
-      ['/history', '/history'],
+      ['/wallet', '/wallet'],
       ['/profile', '/profile'],
       ['/game/mines', '/games'],
+      // история и статистика больше не вкладки нижней панели, но ведут в аккаунт
+      ['/history', '/wallet'],
+      ['/stats', '/profile'],
+      ['/achievements', '/profile'],
     ] as const) {
       const view = renderAt(path)
       const nav = await screen.findByRole('navigation', { name: /нижняя навигация/i })
@@ -127,11 +131,13 @@ describe('мобильная главная', () => {
     expect(useStore.getState().balance).toBeGreaterThan(before)
   })
 
-  it('«Популярно сейчас» идёт перед остальными блоками', async () => {
+  it('«Популярно сейчас» идёт перед рядами игр', async () => {
     renderAt('/')
     const popular = await screen.findByText('Популярно сейчас')
-    const all = screen.getByText('Все режимы')
-    expect(popular.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const originals = screen.getByRole('heading', { name: /Originals/ })
+    expect(
+      popular.compareDocumentPosition(originals) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('в мобильной главной нет плотных сеток из 3-4 карточек в ряд', async () => {

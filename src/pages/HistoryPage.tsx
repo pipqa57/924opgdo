@@ -8,6 +8,7 @@ import {
   Download,
   Info,
 } from "lucide-react";
+import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import {
@@ -97,16 +98,12 @@ export function HistoryPage() {
   }, [filtered]);
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
-            <ScrollText size={22} className="text-brand" /> История игр
-          </h1>
-          <p className="mt-1 text-body-sm text-text-3">
-            {bets.length} сохранённых раундов · результаты не удаляются
-          </p>
-        </div>
+    <AccountLayout
+      title="История игр"
+      subtitle={`${bets.length} сохранённых раундов · результаты не удаляются`}
+      tabs={ACCOUNT_TABS}
+      active="История игр"
+      actions={
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="relative flex-1 sm:flex-none">
             <Search
@@ -134,8 +131,8 @@ export function HistoryPage() {
             <Download size={15} /> CSV
           </button>
         </div>
-      </div>
-
+      }
+    >
       <div className="mt-3 space-y-2">
         <Segmented
           options={[
@@ -410,6 +407,6 @@ export function HistoryPage() {
           Результаты завершённых раундов фиксируются и не пересчитываются.
         </p>
       </div>
-    </div>
+    </AccountLayout>
   );
 }

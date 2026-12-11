@@ -22,17 +22,18 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/achievements', /Достижения/],
   ['/bonuses', /Бонус/],
   ['/settings', /Настройки/],
-  ['/game/plinko', /Plinko/],
-  ['/game/rocket', /Rocket|Ракета/i],
-  ['/game/dice', /Dice|Кости/i],
-  ['/game/mines', /Mines|Сапёр/i],
-  ['/game/limbo', /Limbo/i],
-  ['/game/keno', /Keno|Кено/i],
-  ['/game/wheel', /Wheel|Колесо/i],
-  ['/game/blackjack', /Blackjack|Блэкджек/i],
-  ['/game/baccarat', /Baccarat|Баккара/i],
-  ['/game/slots-classic', /Slot|Слот/i],
-  ['/game/slots-neon', /Neon|Неон/i],
+  // Заголовок игрового экрана на мобильном — русское название и RTP.
+  ['/game/plinko', /Плинко/],
+  ['/game/rocket', /Ракета/],
+  ['/game/dice', /Кости/],
+  ['/game/mines', /Мин/],
+  ['/game/limbo', /Лимбо/],
+  ['/game/keno', /Кено/],
+  ['/game/wheel', /Колесо/i],
+  ['/game/blackjack', /Блэкджек/],
+  ['/game/baccarat', /Баккара/],
+  ['/game/slots-classic', /Слот|Fruit|Фрукт/i],
+  ['/game/slots-neon', /Неон/i],
 ]
 
 beforeEach(() => {
@@ -62,6 +63,8 @@ describe('все мобильные экраны', () => {
       if (/\bhidden\b/.test(cls) && !/\blg:hidden\b/.test(cls)) return false
       // элементы внутри скрытого на мобильном контейнера не влияют на ширину
       if (el.closest('.hidden')) return false
+      // десктопный сайдбар скрыт на мобильном (lg:block), его ширина не важна
+      if (el.closest('.sidebar')) return false
       if (/min-w-\[\d{3,}px\]/.test(cls)) {
         // таблицы внутри md:block контейнеров допустимы
         return !el.closest('.md\\:block');
@@ -142,7 +145,8 @@ describe('игровые механики с мобильной панелью',
 describe('нижняя навигация везде ведёт на свой экран', () => {
   it.each([
     ['Игры', /Каталог игр/],
-    ['История', /История игр/],
+    // Кошелёк — часть раздела «Аккаунт», заголовок теперь «Кошелёк и операции»
+    ['Кошелёк', /Кошелёк/],
     ['Профиль', /Профиль/],
   ])('таб %s открывает нужный экран', async (label, title) => {
     const user = userEvent.setup()

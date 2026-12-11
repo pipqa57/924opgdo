@@ -115,3 +115,62 @@ describe("дизайн-система: бюджет токенов", () => {
     expect(css).not.toMatch(/btn-(primary|gold|ghost|soft|danger)/);
   });
 });
+
+describe("информационная архитектура", () => {
+  const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
+
+  it("шапка содержит ровно четыре действия справа", () => {
+    const header = read("src/components/Header.tsx");
+    // награды, баланс, пополнить, меню профиля — и ни одного лишнего контрола
+    for (const marker of [
+      'label="Награды"',
+      'label="Баланс"',
+      'aria-label="Пополнить виртуальный баланс"',
+      'aria-label="Меню профиля"',
+    ]) {
+      expect(header, marker).toContain(marker);
+    }
+    expect(header).not.toContain("aria-label=\"Включить звук\"");
+  });
+
+  it("сайдбар держит шесть пунктов в двух группах", () => {
+    const sidebar = read("src/components/Sidebar.tsx");
+    const items = sidebar.slice(sidebar.indexOf("const NAV"), sidebar.indexOf("export function SidebarContent"));
+    expect(items.match(/\{ to: "/g)?.length).toBe(6);
+  });
+
+  it("нижняя панель: четыре таба и Кошелёк вместо Истории", () => {
+    const nav = read("src/components/BottomNav.tsx");
+    expect(nav).toContain("label: 'Кошелёк'");
+    expect(nav).not.toContain("label: 'История'");
+    expect(nav).toContain("lg:hidden");
+    expect(nav).toContain("tabbar");
+  });
+
+  it("MobileHome удалён — главная одна и адаптивная", () => {
+    expect(() => read("src/components/MobileHome.tsx")).toThrow();
+    const home = read("src/pages/HomePage.tsx");
+    expect(home).not.toContain("<MobileHome");
+    // старые блоки удалены
+    expect(home).not.toContain("Каталог игровых режимов");
+    expect(home).not.toMatch(/Играйте\s*<span/);
+  });
+
+  it("старые адреса аккаунта остаются отдельными маршрутами", () => {
+    const app = read("src/App.tsx");
+    for (const route of ["/stats", "/history", "/achievements", "/bonuses"]) {
+      expect(app, route).toContain(`path="${route}"`);
+    }
+    const layout = read("src/components/AccountLayout.tsx");
+    expect(layout).toContain('to: "/stats"');
+    expect(layout).toContain('to: "/history"');
+    expect(layout).toContain('to: "/achievements"');
+  });
+
+  it("переход страниц — fade 120 мс без сдвига", () => {
+    const app = read("src/App.tsx");
+    expect(app).toContain('mode="popLayout"');
+    expect(app).toContain("duration: 0.12");
+    expect(app).not.toContain("y: 10");
+  });
+});

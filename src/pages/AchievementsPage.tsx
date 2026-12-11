@@ -30,6 +30,7 @@ import {
   levelFromXp,
   totalXpForLevel,
 } from "@/data/achievements";
+import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
 import { GAMES } from "@/data/games";
 import { cn, formatCoins, formatDate } from "@/lib/format";
@@ -104,17 +105,12 @@ export function AchievementsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
-            <Trophy size={22} className="text-money" /> Достижения
-          </h1>
-          <p className="mt-1 text-body-sm text-text-3">
-            Открыто {unlockedCount} из {ACHIEVEMENTS.length} · награды{" "}
-            {formatCoins(earnedRewards)} / {formatCoins(totalRewards)}
-          </p>
-        </div>
+    <AccountLayout
+      title="Достижения"
+      subtitle={`Открыто ${unlockedCount} из ${ACHIEVEMENTS.length} · награды ${formatCoins(earnedRewards)} / ${formatCoins(totalRewards)}`}
+      tabs={ACCOUNT_TABS}
+      active="Достижения"
+      actions={
         <Segmented
           options={[
             { value: "all", label: "Все" },
@@ -127,8 +123,8 @@ export function AchievementsPage() {
           value={filter}
           onChange={(v) => setFilter(v)}
         />
-      </div>
-
+      }
+    >
       {/* LEVEL CARD */}
       <div className="relative mt-4 overflow-hidden rounded-2xl border border-line-strong bg-gradient-to-br from-brand/[0.12] via-surface/80 to-surface/80 p-5">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/20 blur-[80px]" />
@@ -294,6 +290,6 @@ export function AchievementsPage() {
           );
         })}
       </div>
-    </div>
+    </AccountLayout>
   );
 }

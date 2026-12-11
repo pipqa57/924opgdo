@@ -13,6 +13,7 @@ import {
   TrendingDown,
   Info,
 } from "lucide-react";
+import { AccountLayout } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatSigned, formatDate } from "@/lib/format";
 import { DepositModal } from "@/features/wallet/DepositModal";
@@ -70,6 +71,12 @@ const FILTERS: { key: TxType | "all"; label: string }[] = [
   { key: "adjust", label: "Корректировки" },
 ];
 
+/** Вкладки кошелька: операции здесь, бонусы и краны — отдельной вкладкой. */
+const WALLET_TABS = [
+  { to: "/wallet", label: "Операции" },
+  { to: "/bonuses", label: "Бонусы" },
+];
+
 export function WalletPage() {
   const balance = useStore((s) => s.balance);
   const transactions = useStore((s) => s.transactions);
@@ -100,16 +107,12 @@ export function WalletPage() {
   }, [transactions, filter, query]);
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
-            <Wallet size={22} className="text-money" /> Виртуальный кошелёк
-          </h1>
-          <p className="mt-1 text-body-sm text-text-3">
-            Пополнения без лимита · только виртуальные монеты
-          </p>
-        </div>
+    <AccountLayout
+      title="Кошелёк"
+      subtitle="Баланс, пополнения и история всех операций"
+      tabs={WALLET_TABS}
+      active="wallet"
+      actions={
         <div className="flex gap-2">
           <button
             type="button"
@@ -130,8 +133,8 @@ export function WalletPage() {
             <Plus size={16} /> Пополнить
           </button>
         </div>
-      </div>
-
+      }
+    >
       <div className="mt-4 grid gap-3 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* CARD */}
         <div className="space-y-3">
@@ -358,6 +361,6 @@ export function WalletPage() {
           </p>
         </div>
       </Modal>
-    </div>
+    </AccountLayout>
   );
 }
