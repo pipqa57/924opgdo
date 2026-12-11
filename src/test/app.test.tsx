@@ -53,23 +53,32 @@ afterEach(() => {
 
 describe("страницы", () => {
   it("главная страница рендерится без ошибок и показывает баланс", async () => {
+    const user = userEvent.setup();
     renderAt("/");
     expect(await screen.findByText(/Играйте/i)).toBeInTheDocument();
     expect(screen.getAllByText(/10 000/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Популярные игры")).toBeInTheDocument();
-    expect(screen.getByText("Каталог игровых режимов")).toBeInTheDocument();
-    expect(screen.getByText("Последние выигрыши")).toBeInTheDocument();
+    expect(screen.getAllByText("Игровой зал").length).toBeGreaterThan(0);
+    expect(screen.getByText("Лента выигрышей")).toBeInTheDocument();
+    expect(screen.getByText("Живой генератор CSPRNG")).toBeInTheDocument();
+
+    // Фильтр единого зала на главной работает (например, вкладка Слоты)
+    const slotsTabs = screen.getAllByRole("tab", { name: /Слоты/i });
+    for (const tab of slotsTabs) {
+      await user.click(tab);
+    }
+    expect(screen.getAllByText(/^Slots$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/^Mines$/).length).toBe(0);
   });
 
   it("каталог показывает все игры и фильтры работают", async () => {
     renderAt("/games");
     expect(await screen.findByText("Каталог игр")).toBeInTheDocument();
     await clickButton(/^Слоты/);
-    await waitFor(() => expect(hasText(/Fruit Slots/)).toBe(true));
+    await waitFor(() => expect(hasText(/^Slots$/)).toBe(true));
     expect(hasText(/^Mines$/)).toBe(false);
     await clickButton(/^Настольные/);
     await waitFor(() => expect(hasText(/^Baccarat$/)).toBe(true));
-    expect(hasText(/Fruit Slots/)).toBe(false);
+    expect(hasText(/^Slots$/)).toBe(false);
     await clickButton(/^Все игры/);
     await waitFor(() => expect(hasText(/^Mines$/)).toBe(true));
   });
@@ -205,14 +214,14 @@ describe("все игры запускаются и играют", () => {
     { id: "limbo", action: /^Играть$/ },
     { id: "keno", action: /Играть ·/ },
     { id: "wheel", action: /Крутить ·/ },
+    { id: "hilo", action: /Начать игру ·/ },
+    { id: "tower", action: /Начать восхождение ·/ },
+    { id: "coinflip", action: /Бросить монету ·/ },
+    { id: "vault", action: /Открыть сейф ·/ },
+    { id: "roulette", action: /Крутить ·/ },
     { id: "baccarat", action: /Раздать ·/ },
     { id: "blackjack", action: /Раздать карты/i },
     { id: "slots-classic", action: /Крутить ·/ },
-    { id: "slots-fruit", action: /Крутить ·/ },
-    { id: "slots-diamond", action: /Крутить ·/ },
-    { id: "slots-neon", action: /Крутить ·/ },
-    { id: "slots-lucky777", action: /Крутить ·/ },
-    { id: "slots-megaspin", action: /Крутить ·/ },
   ];
 
   for (const c of cases) {
@@ -224,8 +233,14 @@ describe("все игры запускаются и играют", () => {
       await user.click(btn);
       // ставка списалась ровно один раз
       await waitFor(() => {
-        const balance = useStore.getState().balance;
-        expect(balance).toBeLessThan(START_BALANCE);
+        const st = useStore.getState();
+        if (c.allowsRetrigger) {
+          expect(
+            st.transactions.some((t) => t.type === "bet" && t.gameId === c.id),
+          ).toBe(true);
+        } else {
+          expect(st.balance).toBeLessThan(START_BALANCE);
+        }
       });
       const spent = useStore.getState().balance;
       // повторный клик по активной кнопке не должен списывать ещё раз
@@ -364,6 +379,49 @@ describe("все игры запускаются и играют", () => {
           1,
         ),
       { timeout: 8000 },
+    );
+  });
+
+  it("coinflip: бросок монеты завершает раунд или открывает серию", async () => {
+    const user = userEvent.setup();
+    renderAt("/game/coinflip");
+    await user.click(
+      await screen.findByRole("button", { name: /Бросить монету ·/ }),
+    );
+    await waitFor(
+      () => {
+        const cash = screen.queryByRole("button", { name: /Забрать ·/ });
+        const plays = useStore.getState().stats.perGame.coinflip?.plays ?? 0;
+        expect(Boolean(cash) || plays === 1).toBe(true);
+      },
+      { timeout: 4000 },
+    );
+    const cash = screen.queryByRole("button", { name: /Забрать ·/ });
+    if (cash) await user.click(cash);
+    await waitFor(() =>
+      expect(useStore.getState().stats.perGame.coinflip?.plays).toBe(1),
+    );
+  });
+
+  it("vault: открытие сейфа завершает раунд и сохраняет историю", async () => {
+    const user = userEvent.setup();
+    renderAt("/game/vault");
+    await user.click(
+      await screen.findByRole("button", { name: /Открыть сейф ·/ }),
+    );
+    await waitFor(
+      () => expect(useStore.getState().stats.perGame.vault?.plays).toBe(1),
+      { timeout: 5000 },
+    );
+  });
+
+  it("roulette: вращение европейского колеса завершает раунд", async () => {
+    const user = userEvent.setup();
+    renderAt("/game/roulette");
+    await user.click(await screen.findByRole("button", { name: /Крутить ·/ }));
+    await waitFor(
+      () => expect(useStore.getState().stats.perGame.roulette?.plays).toBe(1),
+      { timeout: 5000 },
     );
   });
 });

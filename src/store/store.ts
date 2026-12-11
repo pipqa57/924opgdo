@@ -8,7 +8,11 @@ import type {
   Stats,
   Transaction,
 } from "@/types";
-import { ACHIEVEMENTS, levelFromXp } from "@/data/achievements";
+import {
+  ACHIEVEMENTS,
+  levelFromXp,
+  vipTierForLevel,
+} from "@/data/achievements";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { randomHex, uid as rngUid } from "@/lib/rng";
 import { configureSound } from "@/lib/sound";
@@ -63,6 +67,7 @@ interface State {
   xp: number;
   achievements: Record<string, string>;
   daily: DailyState;
+  rakebackClaimedWager: number;
   activity: ActivityItem[];
   settings: Settings;
   pending: Record<string, PendingBet>;
@@ -73,6 +78,10 @@ interface State {
   deposit: (amount: number, note?: string) => void;
   setBalance: (amount: number) => void;
   startBet: (gameId: string, stake: number) => StartBetResult;
+  doublePendingBet: (
+    betId: string,
+    extraStake: number,
+  ) => { ok: boolean; error?: string };
   finishBet: (
     betId: string,
     result: {
@@ -92,6 +101,8 @@ interface State {
   };
   dailyReward: () => number;
   canClaimDaily: () => boolean;
+  claimableRakeback: () => number;
+  claimRakeback: () => { ok: boolean; amount: number };
   toggleFavorite: (gameId: string) => void;
   pushRecent: (gameId: string) => void;
   updateProfile: (patch: Partial<Profile>) => void;
@@ -199,11 +210,12 @@ export const useStore = create<State>()(
       ],
       bets: [],
       stats: emptyStats(),
-      favorites: ["plinko", "rocket", "slots-lucky777"],
+      favorites: ["plinko", "rocket", "slots-classic"],
       recent: [],
       xp: 0,
       achievements: {},
       daily: { lastClaim: null, streak: 0, claims: 0 },
+      rakebackClaimedWager: 0,
       activity: [
         {
           id: rngUid("act_"),
@@ -362,6 +374,45 @@ export const useStore = create<State>()(
           },
         });
         return { ok: true, betId };
+      },
+
+      doublePendingBet: (betId, extraStake) => {
+        const s = get();
+        const pending = s.pending[betId];
+        const extra = round2(extraStake);
+        if (!pending || pending.settled || !Number.isFinite(extra) || extra <= 0) {
+          return { ok: false, error: "Ставка недоступна для удвоения" };
+        }
+        if (s.balance < extra) {
+          get().pushToast({
+            title: "Недостаточно монет",
+            description: "Пополните виртуальный баланс, чтобы удвоить ставку",
+            variant: "lose",
+          });
+          return { ok: false, error: "Недостаточно монет" };
+        }
+        const balance = round2(s.balance - extra);
+        const tx: Transaction = {
+          id: rngUid("tx_"),
+          type: "bet",
+          amount: -extra,
+          balanceAfter: balance,
+          note: `Удвоение · ${GAMES_BY_ID[pending.gameId]?.name ?? pending.gameId}`,
+          gameId: pending.gameId,
+          createdAt: new Date().toISOString(),
+        };
+        set({
+          balance,
+          transactions: [tx, ...s.transactions].slice(0, MAX_TX),
+          pending: {
+            ...s.pending,
+            [betId]: {
+              ...pending,
+              stake: round2(pending.stake + extra),
+            },
+          },
+        });
+        return { ok: true };
       },
 
       finishBet: (betId, result) => {
@@ -559,6 +610,58 @@ export const useStore = create<State>()(
         return { ok: true, amount, streak };
       },
 
+      claimableRakeback: () => {
+        const s = get();
+        const lvl = levelFromXp(s.xp).level;
+        const tier = vipTierForLevel(lvl);
+        const unclaimed = Math.max(
+          0,
+          s.stats.totalWagered - (s.rakebackClaimedWager ?? 0),
+        );
+        return Math.floor(unclaimed * tier.rakebackPct);
+      },
+
+      claimRakeback: () => {
+        const s = get();
+        const amount = s.claimableRakeback();
+        if (amount < 1) return { ok: false, amount: 0 };
+        const lvl = levelFromXp(s.xp).level;
+        const tier = vipTierForLevel(lvl);
+        const balance = round2(s.balance + amount);
+        set({
+          balance,
+          rakebackClaimedWager: s.stats.totalWagered,
+          transactions: [
+            {
+              id: rngUid("tx_"),
+              type: "bonus" as const,
+              amount,
+              balanceAfter: balance,
+              note: `VIP рейкбек · ${tier.name}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.transactions,
+          ].slice(0, MAX_TX),
+          activity: [
+            {
+              id: rngUid("act_"),
+              kind: "achievement" as const,
+              title: `VIP рейкбек (${tier.name})`,
+              detail: `+${amount.toLocaleString("ru-RU")} монет зачислено на счёт`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.activity,
+          ].slice(0, MAX_ACTIVITY),
+        });
+        get().pushToast({
+          title: `Рейкбек получен: +${amount.toLocaleString("ru-RU")}`,
+          description: `Статус ${tier.name} · ${(tier.rakebackPct * 100).toFixed(1)}% с оборота`,
+          variant: "deposit",
+          icon: "Crown",
+        });
+        return { ok: true, amount };
+      },
+
       toggleFavorite: (gameId) =>
         set((s) => ({
           favorites: s.favorites.includes(gameId)
@@ -601,11 +704,12 @@ export const useStore = create<State>()(
           ],
           bets: [],
           stats: emptyStats(),
-          favorites: ["plinko", "rocket", "slots-lucky777"],
+          favorites: ["plinko", "rocket", "slots-classic"],
           recent: [],
           xp: 0,
           achievements: {},
           daily: { lastClaim: null, streak: 0, claims: 0 },
+          rakebackClaimedWager: 0,
           activity: [
             {
               id: rngUid("act_"),

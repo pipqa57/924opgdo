@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
 import { BetPanel, Field, OptionRow, useStakeBounds } from "../BetPanel";
@@ -13,7 +13,7 @@ import { Play, RotateCcw } from "lucide-react";
 
 type Difficulty = "low" | "medium" | "high";
 
-/** Опубликованные таблицы множителей Plinko (Stake-совместимые, RTP ≈ 99%). */
+/** Опубликованные таблицы множителей Plinko (RTP ≈ 99%). */
 const TABLES: Record<Difficulty, Record<number, number[]>> = {
   low: {
     8: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
@@ -63,13 +63,29 @@ export function PlinkoGame() {
     stake: number;
   } | null>(null);
 
+  const failsafeRef = useRef<number>(0);
   const activeBet = useRef<{
     betId: string;
     total: number;
+    unitStake: number;
+    multipliers: number[];
+    difficulty: Difficulty;
+    rows: number;
     payout: number;
     landed: number;
     count: number;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (failsafeRef.current) window.clearTimeout(failsafeRef.current);
+      if (activeBet.current) {
+        useStore.getState().refundBet(activeBet.current.betId);
+        activeBet.current = null;
+      }
+    };
+  }, []);
+
   const multipliers = useMemo(
     () => TABLES[difficulty][rows],
     [difficulty, rows],
@@ -81,8 +97,8 @@ export function PlinkoGame() {
     (ballId: string, bucket: number) => {
       const round = activeBet.current;
       if (!round) return;
-      const m = multipliers[bucket] ?? 0;
-      const payout = stake * m;
+      const m = round.multipliers[bucket] ?? 0;
+      const payout = round.unitStake * m;
       round.payout += payout;
       round.landed += 1;
 
@@ -100,12 +116,20 @@ export function PlinkoGame() {
       }
 
       if (round.landed >= round.count) {
+        if (failsafeRef.current) {
+          window.clearTimeout(failsafeRef.current);
+          failsafeRef.current = 0;
+        }
         const total = Math.round(round.payout * 100) / 100;
         const mult = total / round.total;
         finishBet(round.betId, {
           payout: total,
           multiplier: mult,
-          meta: { balls: round.count, difficulty, rows },
+          meta: {
+            balls: round.count,
+            difficulty: round.difficulty,
+            rows: round.rows,
+          },
         });
         setLastRound({ payout: total, multiplier: mult, stake: round.total });
         if (total > round.total * 1.001) {
@@ -116,14 +140,16 @@ export function PlinkoGame() {
             variant: "win",
             amount: total,
           });
-        } else {
+        } else if (total < round.total * 0.999) {
           sfx.lose();
+        } else {
+          sfx.coin();
         }
         activeBet.current = null;
         setRunning(false);
       }
     },
-    [difficulty, finishBet, multipliers, pushToast, rows, stake],
+    [finishBet, pushToast],
   );
 
   const play = () => {
@@ -147,6 +173,10 @@ export function PlinkoGame() {
     activeBet.current = {
       betId,
       total: stakeTotal,
+      unitStake: stake,
+      multipliers,
+      difficulty,
+      rows,
       payout: 0,
       landed: 0,
       count: ballCount,
@@ -165,8 +195,9 @@ export function PlinkoGame() {
     );
     setBalls((prev) => [...prev, ...newBalls]);
 
-    // страховка: если анимация прервана, ставка возвращается
-    window.setTimeout(() => {
+    if (failsafeRef.current) window.clearTimeout(failsafeRef.current);
+    failsafeRef.current = window.setTimeout(() => {
+      failsafeRef.current = 0;
       if (activeBet.current?.betId === betId) {
         refundBet(betId);
         activeBet.current = null;
@@ -240,7 +271,7 @@ export function PlinkoGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            disabled={insufficient}
+            disabled={insufficient || running}
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
@@ -267,7 +298,7 @@ export function PlinkoGame() {
                   type="button"
                   onClick={play}
                   disabled={running || insufficient}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   {running ? (
                     <>Шары в полёте…</>
@@ -391,15 +422,12 @@ export function PlinkoGame() {
         onLand={onLand}
         accent="#00E58A"
       />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex gap-1.5">
-          <span className="chip">
-            <RotateCcw size={11} /> RTP 99%
-          </span>
-          <span className="chip">CSPRNG</span>
-          <span className="chip">Биномиальное распределение</span>
-        </div>
-        <span className="num text-[11px] text-white/30">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-white/40">
+        <span className="flex items-center gap-1.5">
+          <RotateCcw size={11} className="text-jade-400" /> RTP 99% · CSPRNG ·
+          биномиальная сетка
+        </span>
+        <span className="num text-white/35">
           Мин {formatCoins(min)} · Макс {formatCoins(max)} · в раунде{" "}
           {formatCoins(stakeTotal)}
         </span>

@@ -1,26 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
-import { BetPanel, Field, OptionRow, useStakeBounds } from "../BetPanel";
+import { BetPanel, Field } from "../BetPanel";
 import { GAMES_BY_ID } from "@/data/games";
 import { useStore } from "@/store/store";
-import { shuffle } from "@/lib/rng";
+import { randomInt, shuffle } from "@/lib/rng";
 import { cn, formatCoins, formatMultiplier } from "@/lib/format";
 import { sfx } from "@/lib/sound";
-import { Bomb, Gem, HandCoins, RotateCcw } from "lucide-react";
+import { Gem, HandCoins, RotateCcw, Shuffle } from "lucide-react";
 
 const SIZE = 5;
 const CELLS = SIZE * SIZE;
 const HOUSE = 0.99;
 
-function comb(n: number, k: number) {
-  if (k < 0 || k > n) return 0;
-  let r = 1;
-  for (let i = 0; i < k; i++) r = (r * (n - i)) / (i + 1);
-  return r;
-}
-
-/** Множитель после k безопасных открытий при m минах — честная гипергеометрия. */
 export function minesMultiplier(mines: number, opened: number) {
   if (opened === 0) return 1;
   const safe = CELLS - mines;
@@ -31,9 +23,31 @@ export function minesMultiplier(mines: number, opened: number) {
   return Math.floor((HOUSE / p) * 100) / 100;
 }
 
+/** Граничный SVG-изумруд для безопасных клеток. */
+function VaultGemIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="h-7 w-7 drop-shadow-[0_0_10px_rgba(0,229,138,0.65)]" aria-hidden="true">
+      <polygon points="10,5 26,5 32,14 18,32 4,14" fill="#00C97A" stroke="#B9FFE3" strokeWidth="1.2" />
+      <polygon points="10,5 26,5 22,14 14,14" fill="#7BF0C0" opacity="0.85" />
+      <polygon points="14,14 22,14 18,32" fill="#009D61" />
+      <polygon points="4,14 14,14 18,32" fill="#00E58A" opacity="0.7" />
+    </svg>
+  );
+}
+
+/** Латунный детонатор мины. */
+function VaultMineIcon({ exploded }: { exploded: boolean }) {
+  return (
+    <svg viewBox="0 0 36 36" className={cn("h-7 w-7", exploded && "drop-shadow-[0_0_12px_rgba(244,63,94,0.85)]")} aria-hidden="true">
+      <circle cx="18" cy="19" r="9" fill={exploded ? "#FB7185" : "#9F1239"} stroke="#FBF0D1" strokeWidth="1" />
+      <path d="M18 6 V11 M18 27 V32 M5 19 H10 M26 19 H31 M9 10 L12 13 M24 25 L27 28 M27 10 L24 13 M12 25 L9 28" stroke="#E5BF73" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="15" cy="16" r="2.5" fill="#FFFDF5" opacity="0.6" />
+    </svg>
+  );
+}
+
 export function MinesGame() {
   const game = GAMES_BY_ID.mines;
-  const { max } = useStakeBounds(game);
   const balance = useStore((s) => s.balance);
   const startBet = useStore((s) => s.startBet);
   const finishBet = useStore((s) => s.finishBet);
@@ -49,7 +63,20 @@ export function MinesGame() {
   const [cashedOut, setCashedOut] = useState<number | null>(null);
   const [revealAll, setRevealAll] = useState(false);
 
-  // ?mock=1 — витрина: показываем открытые клетки без списания ставки
+  const activeBetRef = useRef<{ betId: string; active: boolean }>({
+    betId: "",
+    active: false,
+  });
+
+  useEffect(() => {
+    return () => {
+      if (activeBetRef.current.active && activeBetRef.current.betId) {
+        useStore.getState().refundBet(activeBetRef.current.betId);
+        activeBetRef.current = { betId: "", active: false };
+      }
+    };
+  }, []);
+
   const mock =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("mock") === "1";
@@ -68,20 +95,20 @@ export function MinesGame() {
     () => minesMultiplier(mines, opened.length + 1),
     [mines, opened.length],
   );
+  const upcomingSteps = useMemo(
+    () =>
+      Array.from({ length: 4 }, (_, idx) => {
+        const step = opened.length + idx + 1;
+        if (step > CELLS - mines) return null;
+        return { step, mult: minesMultiplier(mines, step) };
+      }).filter(Boolean) as { step: number; mult: number }[],
+    [mines, opened.length],
+  );
+
   const cashValue = Math.round(stake * currentMultiplier * 100) / 100;
   const shownMultiplier = minesMultiplier(mines, openedShown.length);
   const shownCash = Math.round(stake * shownMultiplier * 100) / 100;
   const safeLeft = CELLS - mines - opened.length;
-
-  const reset = () => {
-    setActive(false);
-    setOpened([]);
-    setMineMap(new Set());
-    setExploded(null);
-    setCashedOut(null);
-    setBetId(null);
-    setRevealAll(false);
-  };
 
   const start = () => {
     if (active) return;
@@ -100,6 +127,7 @@ export function MinesGame() {
     setRevealAll(false);
     setBetId(res.betId);
     setActive(true);
+    activeBetRef.current = { betId: res.betId, active: true };
     sfx.bet();
   };
 
@@ -110,6 +138,7 @@ export function MinesGame() {
       setExploded(index);
       setActive(false);
       setRevealAll(true);
+      activeBetRef.current = { betId: "", active: false };
       finishBet(betId, {
         payout: 0,
         multiplier: 0,
@@ -121,22 +150,22 @@ export function MinesGame() {
         description: `Потеряно ${formatCoins(stake)} · открыто ${opened.length}`,
         variant: "lose",
       });
-      window.setTimeout(reset, 2400);
       return;
     }
     const next = [...opened, index];
     setOpened(next);
     sfx.reveal();
     if (next.length === CELLS - mines) {
-      // все безопасные клетки открыты — автовыплата максимума
       const m = minesMultiplier(mines, next.length);
       const payout = Math.round(stake * m * 100) / 100;
+      activeBetRef.current = { betId: "", active: false };
       finishBet(betId, {
         payout,
         multiplier: m,
         meta: { mines, opened: next.length },
       });
       setActive(false);
+      setRevealAll(true);
       setCashedOut(payout);
       sfx.jackpot();
       pushToast({
@@ -150,10 +179,20 @@ export function MinesGame() {
     if (next.length >= 4) sfx.coin();
   };
 
+  const openRandom = () => {
+    if (!active) return;
+    const remaining = Array.from({ length: CELLS }, (_, i) => i).filter(
+      (i) => !opened.includes(i),
+    );
+    if (!remaining.length) return;
+    openCell(remaining[randomInt(remaining.length)]);
+  };
+
   const cashOut = () => {
     if (!active || !betId || opened.length === 0) return;
     const m = currentMultiplier;
     const payout = Math.round(stake * m * 100) / 100;
+    activeBetRef.current = { betId: "", active: false };
     finishBet(betId, {
       payout,
       multiplier: m,
@@ -175,19 +214,19 @@ export function MinesGame() {
     <GameShell
       game={game}
       history={
-        <div className="flex flex-wrap gap-1.5">
-          <span className="chip">Поле 5×5</span>
-          <span className="chip">{mines} мин</span>
-          <span className="chip">{CELLS - mines} безопасных</span>
-          <span className="chip">RTP 99%</span>
+        <div className="flex flex-wrap gap-2 text-[12px] text-white/55">
+          <span>Сейф 5×5</span>
+          <span>· {mines} мин</span>
+          <span>· {CELLS - mines} изумрудов</span>
+          <span className="text-jade-300">· RTP 99%</span>
         </div>
       }
       info={
         <>
           <p>
             На поле 5×5 спрятано выбранное количество мин. Каждая безопасная
-            клетка повышает множитель по точной гипергеометрической формуле:
-            множитель = 0.99 / P(все открытые клетки безопасны).
+            клетка повышает множитель по гипергеометрической формуле: множитель
+            = 0.99 / P(все открытые клетки безопасны).
           </p>
           <p>
             Забрать выигрыш можно после любого открытия. Попадание на мину
@@ -201,24 +240,33 @@ export function MinesGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            disabled={stake > balance}
+            disabled={stake > balance || active}
             title={active ? "Раунд идёт" : "Ставка"}
             footer={
               active ? (
-                <button
-                  type="button"
-                  onClick={cashOut}
-                  disabled={opened.length === 0}
-                  className="btn-gold w-full py-3.5 text-[15px]"
-                >
-                  <HandCoins size={17} /> Забрать {formatCoins(cashValue)}
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={cashOut}
+                    disabled={opened.length === 0}
+                    className="btn-emerald tap w-full py-3.5 text-[15px]"
+                  >
+                    <HandCoins size={17} /> Забрать {formatCoins(cashValue)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openRandom}
+                    className="btn-ghost tap w-full py-2.5 text-[12.5px]"
+                  >
+                    <Shuffle size={14} /> Случайная клетка
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
                   onClick={start}
                   disabled={stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   {cashedOut !== null || exploded !== null ? (
                     <>
@@ -252,7 +300,7 @@ export function MinesGame() {
                 className="w-full"
                 aria-label="Количество мин"
               />
-              <div className="mt-1 grid grid-cols-6 gap-1">
+              <div className="mt-1.5 grid grid-cols-6 gap-1">
                 {[1, 3, 5, 10, 15, 24].map((m) => (
                   <button
                     key={m}
@@ -263,10 +311,10 @@ export function MinesGame() {
                       sfx.click();
                     }}
                     className={cn(
-                      "num rounded-md border py-1 text-[10.5px] font-bold disabled:opacity-40",
+                      "tap num h-9 rounded-md border text-[11px] font-bold disabled:opacity-40",
                       mines === m
-                        ? "border-ruby-400/45 bg-ruby-500/12 text-ruby-400"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-ruby-400/55 bg-ruby-500/15 text-ruby-300"
+                        : "border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-gold-100",
                     )}
                   >
                     {m}
@@ -275,17 +323,17 @@ export function MinesGame() {
               </div>
             </Field>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+            <div className="grid grid-cols-2 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2">
+              <div className="pr-2">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   Текущий
                 </p>
-                <p className="num text-[13px] font-bold text-accent">
+                <p className="num text-[13px] font-bold text-jade-300">
                   {formatMultiplier(currentMultiplier)}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <div className="pl-3">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   Следующий
                 </p>
                 <p className="num text-[13px] font-bold text-gold-300">
@@ -295,28 +343,28 @@ export function MinesGame() {
             </div>
           </BetPanel>
 
-          <div className="surface p-4">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Ставка</span>
-              <span className="num font-bold text-white/80">
+          <div className="surface p-4 text-[12px]">
+            <div className="flex items-center justify-between">
+              <span className="text-white/40">Ставка</span>
+              <span className="num font-bold text-gold-100">
                 {formatCoins(stake)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">К выплате</span>
+            <div className="mt-1.5 flex items-center justify-between">
+              <span className="text-white/40">К выплате</span>
               <span className="num font-bold text-jade-300">
                 {formatCoins(cashValue)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Безопасных клеток</span>
-              <span className="num font-bold text-white/80">
+            <div className="mt-1.5 flex items-center justify-between">
+              <span className="text-white/40">Безопасных клеток</span>
+              <span className="num font-bold text-white/85">
                 {Math.max(0, safeLeft)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Открыто</span>
-              <span className="num font-bold text-white/80">
+            <div className="mt-1.5 flex items-center justify-between">
+              <span className="text-white/40">Открыто</span>
+              <span className="num font-bold text-white/85">
                 {opened.length}
               </span>
             </div>
@@ -327,120 +375,133 @@ export function MinesGame() {
       <div className="mx-auto max-w-[520px] px-0 py-2">
         <div className="mb-3 flex items-center justify-between px-1">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-300/60">
               Множитель
             </p>
-            <p className="num font-display text-3xl font-extrabold text-accent">
+            <p className="num font-display text-3xl font-extrabold text-jade-300">
               {formatMultiplier(
                 opened.length ? currentMultiplier : shownMultiplier,
               )}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-300/60">
               Выплата
             </p>
-            <p className="num font-display text-3xl font-extrabold text-gold-300">
+            <p className="num font-display text-3xl font-extrabold text-gold-200">
               {formatCoins(opened.length ? cashValue : shownCash)}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-1.5 min-[360px]:gap-2 sm:gap-2.5">
-          {Array.from({ length: CELLS }).map((_, i) => {
-            const isOpened = openedShown.includes(i);
-            const isMine = mineMap.has(i) || mockMines.has(i);
-            const isExploded = exploded === i;
-            const showMine = revealAll && isMine;
-            const showGem = isOpened;
-            return (
-              <motion.button
-                key={i}
-                type="button"
-                disabled={!active || isOpened}
-                onClick={() => openCell(i)}
-                whileHover={
-                  active && !isOpened ? { scale: 1.04, y: -2 } : undefined
-                }
-                whileTap={active && !isOpened ? { scale: 0.96 } : undefined}
-                animate={isExploded ? { scale: [1, 1.12, 0.98] } : {}}
+        {/* Линия следующих шагов */}
+        <div className="mb-3 grid grid-cols-4 divide-x divide-gold-400/15 border-y border-gold-400/15 py-1.5 text-center">
+          {upcomingSteps.map((s, idx) => (
+            <div key={s.step} className="px-1">
+              <p className="text-[9.5px] uppercase tracking-wider text-white/35">
+                Шаг {s.step}
+              </p>
+              <p
                 className={cn(
-                  "mines-tile relative grid aspect-square place-items-center rounded-xl border text-xl transition-colors",
-                  showGem
-                    ? "border-jade-400/45 bg-gradient-to-br from-jade-500/25 to-jade-700/15"
-                    : showMine
-                      ? isExploded
-                        ? "border-ruby-400/60 bg-gradient-to-br from-ruby-500/40 to-ruby-700/25"
-                        : "border-ruby-400/25 bg-ruby-500/10"
-                      : "border-white/[0.08] text-white/15",
-                  active && !isOpened && "cursor-pointer",
+                  "num text-[12px] font-bold",
+                  idx === 0 ? "text-gold-200" : "text-white/65",
                 )}
-                aria-label={`Клетка ${i + 1}`}
               >
-                <AnimatePresence mode="wait">
-                  {showGem && (
-                    <motion.span
-                      key="gem"
-                      initial={{ scale: 0, rotate: -30, opacity: 0 }}
-                      animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 20,
-                      }}
-                      className="grid place-items-center"
-                    >
-                      <Gem
-                        size={26}
-                        className="text-jade-300 drop-shadow-[0_0_10px_rgba(0,229,138,0.6)]"
-                      />
-                    </motion.span>
-                  )}
-                  {showMine && (
-                    <motion.span
-                      key="mine"
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 500,
-                        damping: 16,
-                      }}
-                      className="grid place-items-center"
-                    >
-                      <Bomb
-                        size={26}
-                        className={
-                          isExploded ? "text-ruby-300" : "text-ruby-400/70"
-                        }
-                      />
-                    </motion.span>
-                  )}
-                  {!showGem && !showMine && (
-                    <motion.span
-                      key="closed"
-                      className="text-[11px] font-bold text-white/15"
-                    >
-                      {i + 1}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </motion.button>
-            );
-          })}
+                {formatMultiplier(s.mult)}
+              </p>
+            </div>
+          ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2">
-          <span className="text-[11px] text-white/35">
+        <div className="rounded-2xl border border-gold-400/20 bg-black/45 p-2 sm:p-3">
+          <div className="grid grid-cols-5 gap-1.5 min-[360px]:gap-2 sm:gap-2.5">
+            {Array.from({ length: CELLS }).map((_, i) => {
+              const isOpened = openedShown.includes(i);
+              const isMine = mineMap.has(i) || mockMines.has(i);
+              const isExploded = exploded === i;
+              const showMine = revealAll && isMine;
+              const showGem = isOpened;
+              return (
+                <motion.button
+                  key={i}
+                  type="button"
+                  disabled={!active || isOpened}
+                  onClick={() => openCell(i)}
+                  whileHover={
+                    active && !isOpened ? { scale: 1.04, y: -2 } : undefined
+                  }
+                  whileTap={active && !isOpened ? { scale: 0.96 } : undefined}
+                  animate={isExploded ? { scale: [1, 1.12, 0.98] } : {}}
+                  className={cn(
+                    "tap mines-tile relative grid aspect-square place-items-center rounded-xl border transition-colors",
+                    showGem
+                      ? "border-jade-400/60 bg-gradient-to-br from-jade-500/25 to-jade-700/15 shadow-[0_0_22px_-6px_rgba(0,229,138,0.5)]"
+                      : showMine
+                        ? isExploded
+                          ? "border-ruby-400/75 bg-gradient-to-br from-ruby-500/45 to-ruby-700/30 shadow-[0_0_24px_-6px_rgba(244,63,94,0.7)]"
+                          : "border-ruby-400/30 bg-ruby-500/10 opacity-75"
+                        : "border-gold-400/15 text-gold-300/25",
+                    active && !isOpened && "cursor-pointer",
+                  )}
+                  aria-label={`Клетка ${i + 1}`}
+                >
+                  <AnimatePresence mode="wait">
+                    {showGem && (
+                      <motion.span
+                        key="gem"
+                        initial={{ scale: 0, rotate: -30, opacity: 0 }}
+                        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 20,
+                        }}
+                        className="grid place-items-center"
+                      >
+                        <VaultGemIcon />
+                      </motion.span>
+                    )}
+                    {showMine && (
+                      <motion.span
+                        key="mine"
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 500,
+                          damping: 16,
+                        }}
+                        className="grid place-items-center"
+                      >
+                        <VaultMineIcon exploded={isExploded} />
+                      </motion.span>
+                    )}
+                    {!showGem && !showMine && (
+                      <motion.span
+                        key="closed"
+                        className="num text-[11px] font-bold text-gold-300/25"
+                      >
+                        {i + 1}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between border-t border-gold-400/15 px-1 pt-2.5 text-[11.5px] text-white/50">
+          <span>
             {active
-              ? `Открыто ${opened.length} · следующая клетка даст ${formatMultiplier(nextMultiplier)}`
+              ? `Открыто ${opened.length} · следующая даст ${formatMultiplier(nextMultiplier)}`
               : cashedOut !== null
                 ? `Забрано ${formatCoins(cashedOut)}`
                 : exploded !== null
-                  ? "Мина сработала"
-                  : "Выберите количество мин и начните игру"}
+                  ? "Мина сработала — осмотрите поле и начните заново"
+                  : "Выберите количество мин и откройте безопасные ячейки"}
           </span>
-          <span className="num text-[11px] font-bold text-white/50">
+          <span className="num font-bold text-gold-300">
             {formatMultiplier(currentMultiplier)}
           </span>
         </div>

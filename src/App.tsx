@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Header } from "./components/Header";
 import { BottomNav } from "./components/BottomNav";
-import { Sidebar, MobileSidebar } from "./components/Sidebar";
+import { MobileSidebar, SidebarContent } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
+import { Logo } from "./components/Logo";
 import { HomePage } from "./pages/HomePage";
 import { GamesPage } from "./pages/GamesPage";
 import { FavoritesPage } from "./pages/FavoritesPage";
@@ -18,6 +19,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { GamePage } from "./pages/GamePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useStore } from "./store/store";
+import { cn } from "./lib/format";
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   return (
@@ -25,7 +27,7 @@ function PageTransition({ children }: { children: React.ReactNode }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -34,9 +36,9 @@ function PageTransition({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const reducedMotion = useStore((s) => s.settings.reducedMotion);
   const location = useLocation();
-  const updatedAt = useStore((s) => s.stats.gamesPlayed);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
@@ -57,7 +59,8 @@ export default function App() {
         if (search) {
           search.focus();
         } else {
-          document.querySelector<HTMLButtonElement>("header button")?.focus();
+          document.querySelector<HTMLButtonElement>('header button[aria-label="Поиск игр"]')?.focus() ??
+            document.querySelector<HTMLButtonElement>("header button")?.focus();
         }
       }
     };
@@ -67,12 +70,25 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "never"}>
-      <div className="app-bg min-h-[100dvh]">
-        <Sidebar />
+      <div className="app-bg flex min-h-[100dvh]">
         <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
-        <div className="lg:pl-[248px]">
+
+        {/* ПОСТОЯННАЯ ДЕСКТОПНАЯ БОКОВАЯ ПАНЕЛЬ КАЗИНО */}
+        <aside
+          className={cn(
+            "sticky top-0 hidden h-[100dvh] shrink-0 border-r border-white/[0.07] transition-[width] duration-200 lg:block",
+            sidebarCollapsed ? "w-[74px]" : "w-[244px]",
+          )}
+        >
+          <SidebarContent
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          />
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
           <Header onMenu={() => setMobileOpen(true)} />
-          <main className="min-h-[calc(100dvh-4rem)] pb-tabbar lg:pb-0">
+          <main className="flex-1 pb-tabbar lg:pb-0">
             <AnimatePresence mode="wait">
               <Routes location={location} key={location.pathname}>
                 <Route
@@ -174,16 +190,35 @@ export default function App() {
               </Routes>
             </AnimatePresence>
           </main>
-          <footer className="border-t border-white/[0.05] px-4 py-6 sm:px-6">
-            <div className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-2 text-[11px] text-white/25 sm:flex-row">
-              <p>
-                © {new Date().getFullYear()} LUMEN Virtual Casino ·
-                Демонстрационный симулятор · 18+
-              </p>
-              <p>
-                Виртуальная валюта не имеет стоимости. Реальные платежи и вывод
-                средств отсутствуют.
-              </p>
+
+          <footer className="border-t border-white/[0.06] bg-[#0B0D13]/70 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <Logo size={26} withText={false} />
+                <div className="text-[11.5px] text-white/45">
+                  <p className="font-semibold text-white/75">
+                    LUMEN Privé · Виртуальное казино-симулятор · 18+
+                  </p>
+                  <p>
+                    Виртуальная валюта не имеет реальной стоимости. Платежи и
+                    вывод средств отсутствуют.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-4 text-[12px] font-medium text-white/45">
+                <Link to="/games" className="hover:text-gold-200">
+                  Игры
+                </Link>
+                <Link to="/bonuses" className="hover:text-gold-200">
+                  VIP-клуб
+                </Link>
+                <Link to="/stats" className="hover:text-gold-200">
+                  Статистика
+                </Link>
+                <Link to="/settings" className="hover:text-gold-200">
+                  Настройки
+                </Link>
+              </div>
             </div>
           </footer>
         </div>

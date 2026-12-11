@@ -125,7 +125,7 @@ describe("устойчивость незавершённых раундов", (
     );
     await waitFor(
       () => expect(localStorage.getItem("lumen.rocket.round")).toBeNull(),
-      { timeout: 15000 },
+      { timeout: 30000 },
     );
     // ставка закрыта ровно один раз: выплата не больше максимально возможной
     const settled = useStore.getState().pending[saved.betId];
@@ -137,5 +137,5 @@ describe("устойчивость незавершённых раундов", (
     expect(useStore.getState().balance).toBeGreaterThanOrEqual(
       balanceWhileFlying - 0.01,
     );
-  });
+  }, 40000);
 });

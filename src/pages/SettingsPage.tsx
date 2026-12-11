@@ -32,29 +32,32 @@ export function SettingsPage() {
   const [resetOpen, setResetOpen] = useState(false);
 
   return (
-    <div className="mx-auto max-w-[1100px] px-3 pb-10 sm:px-5">
-      <div className="mt-4">
-        <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          <SettingsIcon size={22} className="text-accent" /> Настройки
+    <div className="mx-auto max-w-[1160px] px-3 pb-12 sm:px-6">
+      <div className="mt-4 border-b border-gold-400/15 pb-4">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-300/70">
+          Конфигурация
+        </p>
+        <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <SettingsIcon size={22} className="text-gold-300" /> Настройки
         </h1>
-        <p className="mt-1 text-[12.5px] text-white/35">
+        <p className="mt-0.5 text-[12px] text-white/40">
           Звук, тема, интерфейс и данные
         </p>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         {/* SOUND */}
         <section className="surface p-5">
           <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
-            <Volume2 size={15} className="text-accent" /> Звук
+            <Volume2 size={15} className="text-gold-300" /> Звук
           </h2>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12.5px] font-semibold text-white/80">
+                <p className="text-[12.5px] font-semibold text-white/85">
                   Звуковые эффекты
                 </p>
-                <p className="text-[11px] text-white/35">
+                <p className="text-[11px] text-white/40">
                   Клики, вращение барабанов, победы
                 </p>
               </div>
@@ -67,10 +70,10 @@ export function SettingsPage() {
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-white/80">
+                <span className="text-[12.5px] font-semibold text-white/85">
                   Громкость
                 </span>
-                <span className="num text-[12px] font-bold text-accent">
+                <span className="num text-[12px] font-bold text-gold-300">
                   {Math.round(settings.volume * 100)}%
                 </span>
               </div>
@@ -78,7 +81,7 @@ export function SettingsPage() {
                 {settings.volume === 0 ? (
                   <VolumeX size={15} className="text-white/30" />
                 ) : (
-                  <Volume2 size={15} className="text-white/40" />
+                  <Volume2 size={15} className="text-gold-300/60" />
                 )}
                 <input
                   type="range"
@@ -100,10 +103,10 @@ export function SettingsPage() {
                     type="button"
                     onClick={() => updateSettings({ volume: v })}
                     className={cn(
-                      "flex-1 rounded-lg border py-1 text-[10.5px] font-bold",
+                      "tap h-9 flex-1 rounded-lg border py-1 text-[11px] font-bold sm:h-8",
                       Math.abs(settings.volume - v) < 0.01
-                        ? "border-accent/45 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/40",
+                        ? "border-gold-400/55 bg-gold-400/15 text-gold-200"
+                        : "border-white/[0.08] bg-white/[0.03] text-white/45",
                     )}
                   >
                     {v === 0 ? "Выкл" : `${Math.round(v * 100)}%`}
@@ -118,7 +121,7 @@ export function SettingsPage() {
                 sfx.bigWin();
                 setTimeout(() => sfx.jackpot(), 420);
               }}
-              className="btn-ghost w-full py-2 text-[12px]"
+              className="btn-ghost tap w-full py-2 text-[12px]"
             >
               <Bell size={14} /> Проверить звук
             </button>
@@ -128,7 +131,7 @@ export function SettingsPage() {
         {/* THEME */}
         <section className="surface p-5">
           <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
-            <Palette size={15} className="text-orchid-300" /> Акцентная тема
+            <Palette size={15} className="text-gold-300" /> Акцентная тема
           </h2>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {ACCENT_LIST.map((a) => {
@@ -142,10 +145,10 @@ export function SettingsPage() {
                     sfx.click();
                   }}
                   className={cn(
-                    "group relative flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-all",
+                    "tap group relative flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-all",
                     active
-                      ? "border-white/25 bg-white/[0.06]"
-                      : "border-white/[0.06] bg-white/[0.02] hover:border-white/15",
+                      ? "border-gold-400/50 bg-gold-400/[0.08]"
+                      : "border-white/[0.07] bg-white/[0.02] hover:border-gold-400/30",
                   )}
                 >
                   <span
@@ -159,8 +162,8 @@ export function SettingsPage() {
                   </span>
                   <span
                     className={cn(
-                      "text-[10px] font-semibold",
-                      active ? "text-white" : "text-white/40",
+                      "text-[10.5px] font-semibold",
+                      active ? "text-white" : "text-white/45",
                     )}
                   >
                     {a.name}
@@ -169,23 +172,19 @@ export function SettingsPage() {
               );
             })}
           </div>
-          <div className="mt-4 rounded-xl border border-white/[0.06] bg-black/25 p-3">
-            <p className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-white/30">
+          <div className="mt-4 border-t border-gold-400/15 pt-3.5">
+            <p className="mb-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-gold-300/60">
               Предпросмотр
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {/* это предпросмотр стиля, а не действие — поэтому не кнопка */}
+            <div className="flex flex-wrap items-center gap-3">
               <span className="btn-primary pointer-events-none select-none px-3 py-2 text-[12.5px]">
                 <Sparkles size={13} /> Пример кнопки
               </span>
               <span
-                className="chip"
-                style={{
-                  borderColor: "rgba(var(--accent-rgb),0.3)",
-                  color: "var(--accent)",
-                }}
+                className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--accent)" }}
               >
-                <Zap size={10} /> Акцент
+                <Zap size={11} /> Акцент
               </span>
               <span className="num text-[13px] font-bold text-gradient-jade">
                 1 000 000
@@ -202,18 +201,18 @@ export function SettingsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12.5px] font-semibold text-white/80">
+                <p className="text-[12.5px] font-semibold text-white/85">
                   Скрыть баланс
                 </p>
-                <p className="text-[11px] text-white/35">
+                <p className="text-[11px] text-white/40">
                   Баланс в шапке будет скрыт символами
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 {settings.hideBalance ? (
-                  <EyeOff size={14} className="text-white/30" />
+                  <EyeOff size={14} className="text-white/35" />
                 ) : (
-                  <Eye size={14} className="text-white/30" />
+                  <Eye size={14} className="text-white/35" />
                 )}
                 <Toggle
                   checked={settings.hideBalance}
@@ -225,10 +224,10 @@ export function SettingsPage() {
             <div className="divider" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12.5px] font-semibold text-white/80">
+                <p className="text-[12.5px] font-semibold text-white/85">
                   Уменьшить анимации
                 </p>
-                <p className="text-[11px] text-white/35">
+                <p className="text-[11px] text-white/40">
                   Отключает лишние эффекты и переходы
                 </p>
               </div>
@@ -241,10 +240,10 @@ export function SettingsPage() {
             <div className="divider" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12.5px] font-semibold text-white/80">
+                <p className="text-[12.5px] font-semibold text-white/85">
                   Компактные карточки
                 </p>
-                <p className="text-[11px] text-white/35">
+                <p className="text-[11px] text-white/40">
                   Плотнее сетка игр в каталоге
                 </p>
               </div>
@@ -260,48 +259,47 @@ export function SettingsPage() {
         {/* INSTALL / PWA */}
         <section className="surface p-5">
           <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
-            <Sparkles size={15} className="text-accent" /> Приложение
+            <Sparkles size={15} className="text-gold-300" /> Приложение
           </h2>
           <div className="space-y-3">
             <InstallCard />
-            <p className="text-[11px] leading-relaxed text-white/30">
-              LUMEN работает как PWA: после установки открывается в полноэкранном режиме, сохраняет прогресс локально и
-              остаётся доступным офлайн. Данные хранятся только в вашем браузере.
+            <p className="text-[11px] leading-relaxed text-white/35">
+              LUMEN работает как PWA: после установки открывается в
+              полноэкранном режиме, сохраняет прогресс локально и остаётся
+              доступным офлайн. Данные хранятся только в вашем браузере.
             </p>
           </div>
         </section>
 
         {/* DATA */}
-        <section className="surface p-5">
+        <section className="surface p-5 lg:col-span-2">
           <h2 className="mb-4 flex items-center gap-2 font-display text-[14px] font-bold text-white">
-            <AlertTriangle size={15} className="text-gold-400" /> Данные и
+            <AlertTriangle size={15} className="text-gold-300" /> Данные и
             прогресс
           </h2>
-          <div className="space-y-3">
-            <div className="rounded-xl border border-white/[0.06] bg-black/25 p-3">
-              <div className="grid grid-cols-2 gap-2 text-[11.5px]">
-                <div>
-                  <p className="text-white/30">Сыграно игр</p>
-                  <p className="num font-bold text-white/80">
-                    {formatCoins(stats.gamesPlayed)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-white/30">Оборот</p>
-                  <p className="num font-bold text-white/80">
-                    {formatCoins(stats.totalWagered, { compact: true })}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-white/30">Игр в каталоге</p>
-                  <p className="num font-bold text-white/80">{GAMES.length}</p>
-                </div>
-                <div>
-                  <p className="text-white/30">Изучено</p>
-                  <p className="num font-bold text-white/80">
-                    {Object.keys(stats.perGame).length}
-                  </p>
-                </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div className="grid grid-cols-2 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2.5 text-[12px] sm:grid-cols-4">
+              <div className="pr-3">
+                <p className="text-white/35">Сыграно игр</p>
+                <p className="num font-bold text-white/85">
+                  {formatCoins(stats.gamesPlayed)}
+                </p>
+              </div>
+              <div className="px-3">
+                <p className="text-white/35">Оборот</p>
+                <p className="num font-bold text-white/85">
+                  {formatCoins(stats.totalWagered, { compact: true })}
+                </p>
+              </div>
+              <div className="px-3">
+                <p className="text-white/35">Игр в каталоге</p>
+                <p className="num font-bold text-white/85">{GAMES.length}</p>
+              </div>
+              <div className="pl-3">
+                <p className="text-white/35">Изучено</p>
+                <p className="num font-bold text-white/85">
+                  {Object.keys(stats.perGame).length}
+                </p>
               </div>
             </div>
 
@@ -312,15 +310,15 @@ export function SettingsPage() {
                 sfx.click();
                 setResetOpen(true);
               }}
-              className="btn-ghost w-full border-ruby-400/25 py-2.5 text-[12.5px] text-ruby-400 hover:border-ruby-400/40 hover:bg-ruby-500/10"
+              className="btn-ghost tap border-ruby-400/30 px-5 py-2.5 text-[12.5px] text-ruby-400 hover:border-ruby-400/50 hover:bg-ruby-500/10"
             >
               <RotateCcw size={15} /> Сбросить весь прогресс
             </motion.button>
-            <p className="text-[10.5px] leading-relaxed text-white/25">
-              Прогресс хранится локально в браузере (localStorage). Сброс вернёт
-              баланс к 10 000 монет и удалит историю.
-            </p>
           </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-white/30">
+            Прогресс хранится локально в браузере (localStorage). Сброс вернёт
+            баланс к 10 000 монет и удалит историю.
+          </p>
         </section>
       </div>
 
@@ -334,7 +332,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setResetOpen(false)}
-              className="btn-ghost flex-1 py-2.5"
+              className="btn-ghost tap flex-1 py-2.5"
             >
               Отмена
             </button>
@@ -345,14 +343,14 @@ export function SettingsPage() {
                 setResetOpen(false);
                 pushToast({ title: "Прогресс сброшен", variant: "info" });
               }}
-              className="btn-danger flex-1 py-2.5"
+              className="btn-danger tap flex-1 py-2.5"
             >
               Сбросить
             </button>
           </div>
         }
       >
-        <ul className="space-y-2 text-[12.5px] text-white/50">
+        <ul className="space-y-2 text-[12.5px] text-white/55">
           <li>• Баланс вернётся к 10 000 виртуальных монет</li>
           <li>• История ставок и операций будет удалена</li>
           <li>• Достижения и уровень сбросятся</li>

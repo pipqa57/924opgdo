@@ -2,7 +2,7 @@ import type { GameArtKind, AccentKey } from "@/types";
 
 const ACCENT_HEX: Record<AccentKey, string> = {
   jade: "#00E58A",
-  gold: "#F2CE74",
+  gold: "#E5BF73",
   orchid: "#A78BFA",
   ruby: "#FB7185",
   sky: "#38BDF8",
@@ -15,7 +15,7 @@ interface ArtProps {
   className?: string;
 }
 
-/** Уникальные векторные иллюстрации для каждой игры — без внешних ассетов. */
+/** Архитектурная графика в стиле частного салона: обсидиан, латунь и чистые эмблемы. */
 export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
   const c = ACCENT_HEX[accent];
   const id = `ga-${kind}-${accent}-${seed}`;
@@ -27,21 +27,28 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id={`${id}-bg`} cx="50%" cy="18%" r="90%">
-          <stop offset="0%" stopColor={c} stopOpacity="0.34" />
-          <stop offset="52%" stopColor={c} stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#060908" stopOpacity="0.96" />
+        <radialGradient id={`${id}-bg`} cx="50%" cy="28%" r="86%">
+          <stop offset="0%" stopColor={c} stopOpacity="0.22" />
+          <stop offset="48%" stopColor="#1d1712" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#070609" stopOpacity="0.98" />
         </radialGradient>
-        <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={c} stopOpacity="0.95" />
-          <stop offset="100%" stopColor={c} stopOpacity="0.15" />
-        </linearGradient>
         <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FBE6A8" />
-          <stop offset="100%" stopColor="#C69333" />
+          <stop offset="0%" stopColor="#FBF0D1" />
+          <stop offset="50%" stopColor="#E5BF73" />
+          <stop offset="100%" stopColor="#9E7324" />
         </linearGradient>
-        <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6" result="b" />
+        <linearGradient id={`${id}-hull`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFF8EB" />
+          <stop offset="55%" stopColor="#D7B46A" />
+          <stop offset="100%" stopColor="#7C5A1B" />
+        </linearGradient>
+        <linearGradient id={`${id}-line`} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#E5BF73" stopOpacity="0.25" />
+          <stop offset="65%" stopColor="#FBF0D1" stopOpacity="0.9" />
+          <stop offset="100%" stopColor={c} />
+        </linearGradient>
+        <filter id={`${id}-glow`} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="5" result="b" />
           <feMerge>
             <feMergeNode in="b" />
             <feMergeNode in="SourceGraphic" />
@@ -49,21 +56,33 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
         </filter>
         <pattern
           id={`${id}-grid`}
-          width="24"
-          height="24"
+          width="32"
+          height="32"
           patternUnits="userSpaceOnUse"
         >
           <path
-            d="M24 0H0V24"
+            d="M32 0H0V32"
             fill="none"
-            stroke={c}
-            strokeOpacity="0.07"
-            strokeWidth="1"
+            stroke="#E5BF73"
+            strokeOpacity="0.065"
+            strokeWidth="0.75"
           />
         </pattern>
       </defs>
       <rect width="400" height="240" fill={`url(#${id}-bg)`} />
       <rect width="400" height="240" fill={`url(#${id}-grid)`} />
+      {/* тонкая латунная рамка внутри иллюстрации */}
+      <rect
+        x="10"
+        y="10"
+        width="380"
+        height="220"
+        rx="10"
+        fill="none"
+        stroke="#E5BF73"
+        strokeOpacity="0.12"
+        strokeWidth="1"
+      />
       <Body kind={kind} c={c} id={id} seed={seed} />
     </svg>
   );
@@ -85,72 +104,81 @@ function Body({
     case "plinko":
       return (
         <g>
-          <g fill={c} fillOpacity="0.55">
-            {[0, 1, 2, 3, 4].map((row) =>
-              Array.from({ length: row + 3 }).map((_, i) => (
-                <circle
-                  key={`${row}-${i}`}
-                  cx={200 + (i - (row + 2) / 2) * 26}
-                  cy={62 + row * 24}
-                  r="3.2"
-                />
-              )),
-            )}
-          </g>
+          {/* Треугольная тень пирамиды */}
+          <polygon
+            points="200,32 340,180 60,180"
+            fill="rgba(229,191,115,0.04)"
+            stroke="rgba(229,191,115,0.12)"
+            strokeWidth="1"
+          />
+          {[0, 1, 2, 3, 4, 5].map((row) =>
+            Array.from({ length: row + 3 }).map((_, i) => (
+              <circle
+                key={`${row}-${i}`}
+                cx={200 + (i - (row + 2) / 2) * 26}
+                cy={48 + row * 21}
+                r="2.8"
+                fill="#E5BF73"
+                fillOpacity={0.65}
+              />
+            )),
+          )}
           <g>
-            {["10×", "3×", "1.5×", "0.5×", "1.5×", "3×", "10×"].map((m, i) => (
+            {["26×", "4×", "1.5×", "0.4×", "1.5×", "4×", "26×"].map((m, i) => (
               <g key={i}>
                 <rect
                   x={22 + i * 51}
-                  y={190}
+                  y={184}
                   width="46"
-                  height="30"
-                  rx="8"
+                  height="28"
+                  rx="6"
                   fill={
-                    i === 3
-                      ? "rgba(244,63,94,0.28)"
-                      : i === 0 || i === 6
-                        ? "rgba(242,206,116,0.22)"
-                        : "rgba(255,255,255,0.06)"
+                    i === 0 || i === 6
+                      ? "rgba(229,191,115,0.22)"
+                      : i === 3
+                        ? "rgba(244,63,94,0.2)"
+                        : "rgba(255,255,255,0.045)"
                   }
                   stroke={
-                    i === 3 ? "rgba(244,63,94,0.45)" : "rgba(255,255,255,0.12)"
+                    i === 0 || i === 6
+                      ? "rgba(229,191,115,0.6)"
+                      : "rgba(255,255,255,0.12)"
                   }
                 />
                 <text
                   x={45 + i * 51}
-                  y={210}
+                  y={202}
                   textAnchor="middle"
-                  fontSize="12"
+                  fontSize="11"
                   fontWeight="700"
-                  fill="#fff"
-                  opacity="0.85"
+                  fill="#FBF0D1"
                 >
                   {m}
                 </text>
               </g>
             ))}
           </g>
+          <path
+            d={`M194 34 Q206 75 ${198 + (s % 3) * 14 - 14} 118`}
+            fill="none"
+            stroke="#FBF0D1"
+            strokeOpacity="0.4"
+            strokeDasharray="3 5"
+            strokeWidth="1.6"
+          />
           <circle
-            cx={200 + (s % 3) * 12 - 12}
-            cy="132"
+            cx={198 + (s % 3) * 14 - 14}
+            cy="122"
             r="9"
             fill={c}
             filter={`url(#${id}-glow)`}
           />
           <circle
-            cx={200 + (s % 3) * 12 - 12}
-            cy="132"
-            r="4"
+            cx={196 + (s % 3) * 14 - 14}
+            cy="119"
+            r="3"
             fill="#fff"
             opacity="0.9"
-          />
-          <path
-            d={`M${200 - 8} 40 L${200 + (s % 3) * 12 - 18} 118`}
-            stroke={c}
-            strokeOpacity="0.35"
-            strokeDasharray="4 6"
-            strokeWidth="2"
           />
         </g>
       );
@@ -158,74 +186,78 @@ function Body({
     case "rocket":
       return (
         <g>
-          {Array.from({ length: 22 }).map((_, i) => (
+          {Array.from({ length: 24 }).map((_, i) => (
             <circle
               key={i}
-              cx={((i * 97) % 380) + 10}
-              cy={((i * 53) % 150) + 18}
-              r={(i % 3) + 0.8}
-              fill="#fff"
-              opacity={0.12 + (i % 4) * 0.1}
+              cx={((i * 89) % 360) + 20}
+              cy={((i * 47) % 150) + 20}
+              r={i % 4 === 0 ? 1.8 : 0.9}
+              fill="#FBF0D1"
+              opacity={0.14 + (i % 4) * 0.12}
             />
           ))}
           <path
-            d="M40 200 C110 190 130 150 180 140 C230 130 260 86 330 44"
+            d="M36 202 C110 198 160 165 210 132 C258 100 288 70 318 48"
             fill="none"
             stroke={`url(#${id}-line)`}
             strokeWidth="3"
-            strokeDasharray="7 6"
           />
           <path
-            d="M40 200 C110 190 130 150 180 140 C230 130 260 86 330 44 L330 200 L40 200 Z"
-            fill={c}
-            opacity="0.08"
+            d="M36 202 C110 198 160 165 210 132 C258 100 288 70 318 48 L318 202 Z"
+            fill="url(#ga-rocket-ruby-1-bg)"
+            opacity="0.35"
           />
-          <g transform="translate(292 60) rotate(24) scale(1.15)">
+          <g transform="translate(306 58) rotate(38)">
+            {/* Пламя */}
             <path
-              d="M0 -34 C12 -22 16 -6 16 10 L-16 10 C-16 -6 -12 -22 0 -34 Z"
-              fill="#E9F6F1"
-            />
-            <path
-              d="M0 -34 C6 -26 10 -16 11 -6 L-11 -6 C-10 -16 -6 -26 0 -34 Z"
-              fill={c}
-            />
-            <circle
-              cx="0"
-              cy="-2"
-              r="6"
-              fill="#0B1411"
-              stroke={c}
-              strokeWidth="2"
-            />
-            <path d="M-16 2 L-27 18 L-16 14 Z" fill={c} opacity="0.9" />
-            <path d="M16 2 L27 18 L16 14 Z" fill={c} opacity="0.9" />
-            <path
-              d="M-9 14 Q0 46 9 14 Z"
-              fill="#F2CE74"
+              d="M-8 22 Q0 58 8 22 Z"
+              fill="#F59E0B"
               filter={`url(#${id}-glow)`}
             />
-            <path d="M-4 14 Q0 32 4 14 Z" fill="#fff" opacity="0.85" />
+            <path d="M-4 22 Q0 42 4 22 Z" fill="#FFFBEB" />
+            {/* Стабилизаторы */}
+            <path d="M-12 6 L-24 23 L-11 19 Z" fill="#E11D48" />
+            <path d="M12 6 L24 23 L11 19 Z" fill="#E11D48" />
+            {/* Корпус */}
+            <path
+              d="M0 -34 C11 -20 13 -2 12 18 L-12 18 C-13 -2 -11 -20 0 -34 Z"
+              fill={`url(#${id}-hull)`}
+            />
+            <path
+              d="M0 -34 C6 -25 9 -14 10 -6 L-10 -6 C-9 -14 -6 -25 0 -34 Z"
+              fill="#E11D48"
+            />
+            <rect x="-8" y="18" width="16" height="4" rx="1" fill="#473A24" />
+            <circle
+              cx="0"
+              cy="4"
+              r="5.5"
+              fill="#0E1726"
+              stroke="#FBF0D1"
+              strokeWidth="1.6"
+            />
+            <circle cx="-1.5" cy="2.5" r="1.5" fill="#7DD3FC" opacity="0.85" />
           </g>
           <text
-            x="36"
-            y="74"
-            fontSize="44"
+            x="38"
+            y="78"
+            fontSize="40"
             fontWeight="800"
-            fill="#fff"
-            opacity="0.9"
+            fill="#FBF0D1"
             fontFamily="Manrope,sans-serif"
           >
-            4.28×
+            4.82×
           </text>
           <text
-            x="38"
-            y="96"
-            fontSize="12"
-            fontWeight="600"
-            fill="#fff"
-            opacity="0.4"
+            x="40"
+            y="98"
+            fontSize="10"
+            fontWeight="700"
+            fill="#E5BF73"
+            opacity="0.65"
+            letterSpacing="2"
           >
-            МНОЖИТЕЛЬ РАСТЁТ
+            ОРБИТАЛЬНЫЙ ВЗЛЁТ
           </text>
         </g>
       );
@@ -233,37 +265,39 @@ function Body({
     case "dice":
       return (
         <g>
-          <g transform="translate(112 66) rotate(-12)">
-            <rect width="76" height="76" rx="18" fill={`url(#${id}-gold)`} />
-            <g fill="#2A1E08">
-              <circle cx="19" cy="19" r="5.5" />
-              <circle cx="57" cy="19" r="5.5" />
-              <circle cx="38" cy="38" r="5.5" />
-              <circle cx="19" cy="57" r="5.5" />
-              <circle cx="57" cy="57" r="5.5" />
-            </g>
-          </g>
-          <g transform="translate(214 92) rotate(14)">
+          <path d="M40 120 H360" stroke="#E5BF73" strokeOpacity="0.18" strokeDasharray="3 6" />
+          <g transform="translate(114 58) rotate(-11)">
             <rect
-              width="76"
-              height="76"
+              width="82"
+              height="82"
               rx="18"
-              fill="#16211D"
-              stroke={c}
+              fill="#FAF3E3"
+              stroke="#E5BF73"
               strokeWidth="2"
             />
-            <g fill={c}>
-              <circle cx="19" cy="19" r="5.5" />
-              <circle cx="57" cy="57" r="5.5" />
+            <g fill="#1A1308">
+              <circle cx="22" cy="22" r="6" />
+              <circle cx="60" cy="22" r="6" />
+              <circle cx="41" cy="41" r="6" />
+              <circle cx="22" cy="60" r="6" />
+              <circle cx="60" cy="60" r="6" />
             </g>
           </g>
-          <g stroke={c} strokeOpacity="0.3" strokeWidth="1.5">
-            <path d="M40 30 H360" strokeDasharray="3 7" />
-            <path d="M40 210 H360" strokeDasharray="3 7" />
-          </g>
-          <g fill={c}>
-            <circle cx="152" cy="30" r="4" />
-            <circle cx="252" cy="210" r="4" />
+          <g transform="translate(212 94) rotate(12)">
+            <rect
+              width="82"
+              height="82"
+              rx="18"
+              fill="#14111A"
+              stroke={`url(#${id}-gold)`}
+              strokeWidth="2.5"
+            />
+            <g fill="#FBF0D1">
+              <circle cx="24" cy="24" r="6" />
+              <circle cx="58" cy="58" r="6" />
+              <circle cx="58" cy="24" r="6" />
+              <circle cx="24" cy="58" r="6" />
+            </g>
           </g>
         </g>
       );
@@ -274,77 +308,69 @@ function Body({
           {Array.from({ length: 25 }).map((_, i) => {
             const col = i % 5;
             const row = Math.floor(i / 5);
-            const isGem = i === 7;
-            const isBomb = i === 13;
+            const isGem = i === 6 || i === 18;
+            const isBomb = i === 12;
             return (
               <g key={i}>
                 <rect
-                  x={104 + col * 40}
-                  y={30 + row * 38}
+                  x={102 + col * 40}
+                  y={28 + row * 37}
                   width="34"
-                  height="32"
-                  rx="9"
+                  height="31"
+                  rx="7"
                   fill={
                     isGem
-                      ? "rgba(0,229,138,0.22)"
+                      ? "rgba(0,229,138,0.16)"
                       : isBomb
-                        ? "rgba(244,63,94,0.2)"
-                        : "rgba(255,255,255,0.05)"
+                        ? "rgba(244,63,94,0.22)"
+                        : "rgba(255,255,255,0.035)"
                   }
                   stroke={
                     isGem
-                      ? c
+                      ? "#00E58A"
                       : isBomb
-                        ? "rgba(244,63,94,0.6)"
-                        : "rgba(255,255,255,0.1)"
+                        ? "#FB7185"
+                        : "rgba(229,191,115,0.16)"
                   }
-                  strokeWidth={isGem || isBomb ? 1.8 : 1}
+                  strokeWidth={isGem || isBomb ? 1.6 : 0.9}
                 />
                 {isGem && (
                   <path
-                    d={`M${104 + col * 40 + 17} ${30 + row * 38 + 7} L${104 + col * 40 + 27} ${30 + row * 38 + 16} L${104 + col * 40 + 17} ${30 + row * 38 + 26} L${104 + col * 40 + 7} ${30 + row * 38 + 16} Z`}
-                    fill={c}
+                    d={`M${102 + col * 40 + 17} ${28 + row * 37 + 6} L${102 + col * 40 + 26} ${28 + row * 37 + 15.5} L${102 + col * 40 + 17} ${28 + row * 37 + 25} L${102 + col * 40 + 8} ${28 + row * 37 + 15.5} Z`}
+                    fill="#7BF0C0"
                   />
                 )}
                 {isBomb && (
-                  <g>
-                    <circle
-                      cx={104 + col * 40 + 17}
-                      cy={30 + row * 38 + 16}
-                      r="7"
-                      fill="#F43F5E"
-                    />
-                    <path
-                      d={`M${104 + col * 40 + 17} ${30 + row * 38 + 9} v-5`}
-                      stroke="#F43F5E"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                  </g>
+                  <circle
+                    cx={102 + col * 40 + 17}
+                    cy={28 + row * 37 + 15.5}
+                    r="6.5"
+                    fill="#FB7185"
+                  />
                 )}
               </g>
             );
           })}
           <text
-            x="330"
-            y="70"
+            x="336"
+            y="84"
             textAnchor="middle"
-            fontSize="26"
+            fontSize="24"
             fontWeight="800"
-            fill="#fff"
-            opacity="0.9"
+            fill="#FBF0D1"
           >
-            1.85×
+            3.42×
           </text>
           <text
-            x="330"
-            y="90"
+            x="336"
+            y="102"
             textAnchor="middle"
-            fontSize="10"
-            fill="#fff"
-            opacity="0.4"
+            fontSize="9"
+            letterSpacing="1.6"
+            fill="#E5BF73"
+            opacity="0.65"
           >
-            СЛЕД. ЯЧЕЙКА
+            СЕЙФ
           </text>
         </g>
       );
@@ -352,44 +378,39 @@ function Body({
     case "limbo":
       return (
         <g>
-          <g stroke="#fff" strokeOpacity="0.07">
-            {[0, 1, 2, 3].map((i) => (
-              <path key={i} d={`M40 ${60 + i * 40} H360`} />
-            ))}
+          <g transform="translate(268 124)">
+            <circle r="74" fill="none" stroke="#E5BF73" strokeOpacity="0.2" strokeWidth="1.2" />
+            <circle
+              r="58"
+              fill="none"
+              stroke={c}
+              strokeOpacity="0.45"
+              strokeWidth="1.5"
+              strokeDasharray="6 6"
+            />
+            <circle r="40" fill="none" stroke="#FBF0D1" strokeOpacity="0.18" />
+            <line x1="-82" y1="0" x2="82" y2="0" stroke="#E5BF73" strokeOpacity="0.35" />
+            <circle r="8" fill={c} filter={`url(#${id}-glow)`} />
           </g>
-          <path
-            d={`M40 190 C90 186 110 150 150 132 C190 114 210 90 250 74 C280 62 310 58 340 56`}
-            fill="none"
-            stroke={c}
-            strokeWidth="3.5"
-            filter={`url(#${id}-glow)`}
-          />
-          <path
-            d={`M40 190 C90 186 110 150 150 132 C190 114 210 90 250 74 C280 62 310 58 340 56 L340 200 L40 200 Z`}
-            fill={c}
-            opacity="0.12"
-          />
-          <circle cx="340" cy="56" r="7" fill={c} />
-          <circle cx="340" cy="56" r="14" fill={c} opacity="0.18" />
           <text
-            x="42"
-            y="52"
-            fontSize="34"
+            x="36"
+            y="96"
+            fontSize="42"
             fontWeight="800"
-            fill="#fff"
+            fill="#FBF0D1"
             fontFamily="Manrope,sans-serif"
           >
-            18.46×
+            24.5×
           </text>
           <text
-            x="44"
-            y="72"
+            x="38"
+            y="118"
             fontSize="10"
-            fill="#fff"
-            opacity="0.4"
+            fill="#E5BF73"
+            opacity="0.7"
             letterSpacing="2"
           >
-            РЕЗУЛЬТАТ РАУНДА
+            АСТРОЛЯБИЯ ЦЕЛИ
           </text>
         </g>
       );
@@ -405,33 +426,37 @@ function Body({
             const row = Math.floor(i / 8);
             const isDrawn = drawn.has(n);
             const isPicked = picked.has(n);
+            const cx = 66 + col * 38;
+            const cy = 58 + row * 46;
             return (
               <g key={n}>
-                <rect
-                  x={54 + col * 38}
-                  y={38 + row * 44}
-                  width="32"
-                  height="34"
-                  rx="9"
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r="16"
                   fill={
                     isDrawn && isPicked
-                      ? c
+                      ? "#E5BF73"
                       : isPicked
-                        ? "rgba(255,255,255,0.12)"
-                        : isDrawn
-                          ? "rgba(255,255,255,0.16)"
-                          : "rgba(255,255,255,0.04)"
+                        ? "rgba(167,139,250,0.22)"
+                        : "rgba(255,255,255,0.04)"
                   }
-                  stroke={isDrawn ? c : "rgba(255,255,255,0.1)"}
-                  strokeWidth={isDrawn ? 1.6 : 1}
+                  stroke={
+                    isDrawn
+                      ? "#FBF0D1"
+                      : isPicked
+                        ? "#A78BFA"
+                        : "rgba(229,191,115,0.16)"
+                  }
+                  strokeWidth={isDrawn ? 1.8 : 1}
                 />
                 <text
-                  x={70 + col * 38}
-                  y={60 + row * 44}
+                  x={cx}
+                  y={cy + 4}
                   textAnchor="middle"
-                  fontSize="13"
+                  fontSize="12"
                   fontWeight="700"
-                  fill={isDrawn && isPicked ? "#04120C" : "#fff"}
+                  fill={isDrawn && isPicked ? "#191103" : "#FBF0D1"}
                   opacity={isDrawn || isPicked ? 1 : 0.55}
                 >
                   {n}
@@ -444,109 +469,256 @@ function Body({
     }
 
     case "wheel": {
-      const segments = 12;
-      const colors = [c, "rgba(255,255,255,0.08)"];
+      const segments = 16;
+      return (
+        <g transform="translate(200 124)">
+          <circle
+            r="96"
+            fill="#120E14"
+            stroke={`url(#${id}-gold)`}
+            strokeWidth="4"
+          />
+          {Array.from({ length: segments }).map((_, i) => {
+            const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2;
+            const a1 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2;
+            const r = 88;
+            const x0 = Math.cos(a0) * r;
+            const y0 = Math.sin(a0) * r;
+            const x1 = Math.cos(a1) * r;
+            const y1 = Math.sin(a1) * r;
+            const fill =
+              i === 0
+                ? "#E5BF73"
+                : i % 4 === 0
+                  ? "#009D61"
+                  : i % 2 === 0
+                    ? "#9F1239"
+                    : "#1B1622";
+            return (
+              <path
+                key={i}
+                d={`M0 0 L${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1} Z`}
+                fill={fill}
+                stroke="#E5BF73"
+                strokeOpacity="0.28"
+                strokeWidth="1"
+              />
+            );
+          })}
+          <circle r="24" fill="#120E14" stroke="#E5BF73" strokeWidth="2.5" />
+          <circle r="7" fill="#FBF0D1" />
+          <path d="M-9 -104 L0 -84 L9 -104 Z" fill="#FBF0D1" />
+        </g>
+      );
+    }
+
+    case "hilo":
       return (
         <g>
-          <g transform="translate(200 120)">
-            <circle
-              r="94"
-              fill="#0B1210"
-              stroke="rgba(255,255,255,0.12)"
-              strokeWidth="2"
-            />
-            {Array.from({ length: segments }).map((_, i) => {
-              const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2;
-              const a1 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2;
-              const r = 88;
-              const x0 = Math.cos(a0) * r;
-              const y0 = Math.sin(a0) * r;
-              const x1 = Math.cos(a1) * r;
-              const y1 = Math.sin(a1) * r;
-              const fill = i % 4 === 0 ? "#F2CE74" : colors[i % 2];
-              return (
-                <path
-                  key={i}
-                  d={`M0 0 L${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1} Z`}
-                  fill={fill}
-                  opacity={i % 4 === 0 ? 0.9 : 1}
-                  stroke="#060908"
-                  strokeWidth="1.5"
-                />
-              );
-            })}
-            <circle r="26" fill="#0B1210" stroke={c} strokeWidth="2" />
-            <circle r="8" fill={c} />
-            <g transform="rotate(18)">
-              <path d="M-11 -100 L0 -84 L11 -100 Z" fill="#fff" />
-            </g>
+          <g transform="translate(86 58) rotate(-8)">
+            <rect width="74" height="108" rx="10" fill="#FFFDF8" stroke="#E5BF73" strokeWidth="1.6" />
+            <text x="14" y="29" fontSize="20" fontWeight="800" style={{ fill: "#18130B" }}>
+              7
+            </text>
+            <text x="37" y="69" textAnchor="middle" fontSize="32" style={{ fill: "#18130B" }}>
+              ♠
+            </text>
           </g>
+          <path d="M180 112 H220" stroke="#E5BF73" strokeOpacity="0.65" strokeWidth="2" strokeDasharray="3 4" />
+          <polygon points="200,72 214,92 186,92" fill="#00E58A" />
+          <polygon points="200,152 214,132 186,132" fill="#FB7185" opacity="0.7" />
+          <g transform="translate(238 56) rotate(7)">
+            <rect width="74" height="108" rx="10" fill="#171219" stroke={`url(#${id}-gold)`} strokeWidth="2" />
+            <text x="14" y="29" fontSize="20" fontWeight="800" fill="#FBF0D1">
+              K
+            </text>
+            <text x="37" y="69" textAnchor="middle" fontSize="32" fill="#E5BF73">
+              ♦
+            </text>
+          </g>
+          <text x="200" y="206" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FBF0D1" opacity="0.75" letterSpacing="2">
+            ВЫШЕ · НИЖЕ · 3.45×
+          </text>
+        </g>
+      );
+
+    case "tower":
+      return (
+        <g>
+          {[0, 1, 2, 3, 4].map((floor) => {
+            const y = 176 - floor * 33;
+            return (
+              <g key={floor}>
+                {[0, 1, 2].map((col) => {
+                  const x = 114 + col * 60;
+                  const active = floor < 3 && col === (floor === 0 ? 1 : floor === 1 ? 2 : 0);
+                  const current = floor === 3;
+                  return (
+                    <rect
+                      key={col}
+                      x={x}
+                      y={y}
+                      width="50"
+                      height="25"
+                      rx="6"
+                      fill={
+                        active
+                          ? "rgba(0,229,138,0.22)"
+                          : current
+                            ? "rgba(229,191,115,0.18)"
+                            : "rgba(255,255,255,0.04)"
+                      }
+                      stroke={
+                        active
+                          ? "#00E58A"
+                          : current
+                            ? "#E5BF73"
+                            : "rgba(229,191,115,0.16)"
+                      }
+                      strokeWidth={active || current ? 1.5 : 0.9}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+          <text x="200" y="34" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FBF0D1" letterSpacing="2.2">
+            БАШНЯ · 8 ЭТАЖЕЙ
+          </text>
+        </g>
+      );
+
+    case "coinflip":
+      return (
+        <g>
+          <circle cx="200" cy="116" r="68" fill="#171219" stroke={`url(#${id}-gold)`} strokeWidth="4" />
+          <circle cx="200" cy="116" r="56" fill="none" stroke="#FBF0D1" strokeOpacity="0.35" strokeDasharray="4 4" />
+          <circle cx="200" cy="116" r="46" fill={`url(#${id}-gold)`} opacity="0.16" />
+          <path d="M182 88 H194 V134 H222 V146 H182 Z" fill={`url(#${id}-gold)`} />
+          <path d="M214 82 L217 91 L226 94 L217 97 L214 106 L211 97 L202 94 L211 91 Z" fill="#FFF8E3" />
+          <text x="200" y="208" textAnchor="middle" fontSize="11" fontWeight="700" fill="#E5BF73" opacity="0.75" letterSpacing="2">
+            ОРЁЛ · РЕШКА · 1.96×
+          </text>
+        </g>
+      );
+
+    case "vault":
+      return (
+        <g>
+          <rect x="64" y="48" width="272" height="128" rx="16" fill="#0F0D14" stroke={`url(#${id}-gold)`} strokeWidth="2" />
+          {[0, 1, 2].map((i) => {
+            const cx = 118 + i * 82;
+            const win = i === 1;
+            return (
+              <g key={i}>
+                <rect
+                  x={cx - 34}
+                  y="66"
+                  width="68"
+                  height="92"
+                  rx="10"
+                  fill={win ? "rgba(56,189,248,0.16)" : "rgba(255,255,255,0.03)"}
+                  stroke={win ? "#38BDF8" : "rgba(229,191,115,0.22)"}
+                  strokeWidth={win ? 1.8 : 1}
+                />
+                <polygon
+                  points={`${cx},88 ${cx + 16},110 ${cx},132 ${cx - 16},110`}
+                  fill={win ? "#7DD3FC" : "#E5BF73"}
+                  opacity={win ? 1 : 0.45}
+                />
+              </g>
+            );
+          })}
+          <polygon points="200,44 206,56 194,56" fill="#FBF0D1" />
+          <polygon points="200,180 206,168 194,168" fill="#FBF0D1" />
+          <text x="200" y="206" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FBF0D1" opacity="0.75" letterSpacing="2">
+            СЕЙФЫ · ДО 50×
+          </text>
+        </g>
+      );
+
+    case "roulette": {
+      const pockets = 18;
+      return (
+        <g transform="translate(200 120)">
+          <circle r="92" fill="#181014" stroke={`url(#${id}-gold)`} strokeWidth="4" />
+          {Array.from({ length: pockets }).map((_, i) => {
+            const a0 = (i / pockets) * Math.PI * 2 - Math.PI / 2;
+            const a1 = ((i + 1) / pockets) * Math.PI * 2 - Math.PI / 2;
+            const r = 82;
+            const x0 = Math.cos(a0) * r;
+            const y0 = Math.sin(a0) * r;
+            const x1 = Math.cos(a1) * r;
+            const y1 = Math.sin(a1) * r;
+            const fill = i === 0 ? "#009D61" : i % 2 === 0 ? "#121017" : "#9F1239";
+            return (
+              <path
+                key={i}
+                d={`M0 0 L${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1} Z`}
+                fill={fill}
+                stroke="#E5BF73"
+                strokeOpacity="0.35"
+                strokeWidth="0.9"
+              />
+            );
+          })}
+          <circle r="44" fill="#120E14" stroke="#E5BF73" strokeWidth="2" />
+          <line x1="-22" y1="0" x2="22" y2="0" stroke="#E5BF73" strokeWidth="2.2" />
+          <line x1="0" y1="-22" x2="0" y2="22" stroke="#E5BF73" strokeWidth="2.2" />
+          <circle r="8" fill="#FBF0D1" />
+          <circle cx="48" cy="-36" r="5" fill="#FFFDF8" filter={`url(#${id}-glow)`} />
         </g>
       );
     }
 
     case "slots": {
-      const symbols = ["7", "★", "◆"];
+      const symbols = ["7", "★", "♦"];
       return (
         <g>
           <rect
-            x="78"
-            y="46"
-            width="244"
-            height="150"
-            rx="22"
-            fill="#0A100E"
-            stroke="rgba(255,255,255,0.1)"
+            x="76"
+            y="40"
+            width="248"
+            height="156"
+            rx="18"
+            fill="#100D14"
+            stroke={`url(#${id}-gold)`}
             strokeWidth="2"
           />
           {[0, 1, 2].map((i) => (
             <g key={i}>
               <rect
-                x={94 + i * 78}
-                y="62"
-                width="62"
-                height="118"
-                rx="14"
-                fill="rgba(255,255,255,0.04)"
-                stroke="rgba(255,255,255,0.08)"
+                x={92 + i * 76}
+                y="56"
+                width="64"
+                height="124"
+                rx="10"
+                fill="#07050A"
+                stroke="rgba(229,191,115,0.22)"
               />
               <text
-                x={125 + i * 78}
-                y="136"
+                x={124 + i * 76}
+                y="132"
                 textAnchor="middle"
-                fontSize="46"
+                fontSize="44"
                 fontWeight="800"
-                fill={i === 1 ? "#F2CE74" : c}
+                fill={i === 0 ? "#FBF0D1" : c}
                 filter={`url(#${id}-glow)`}
                 fontFamily="Manrope,sans-serif"
               >
                 {symbols[i]}
               </text>
-              <path
-                d={`M${103 + i * 78} 152 H${147 + i * 78}`}
-                stroke={c}
-                strokeOpacity="0.35"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
             </g>
           ))}
-          <g>
-            {["◆", "★", "7", "★", "◆"].map((sym, i) => (
-              <text
-                key={i}
-                x={112 + i * 44}
-                y="196"
-                textAnchor="middle"
-                fontSize="16"
-                fill="#fff"
-                opacity={i === 2 ? 0.75 : 0.25}
-                fontWeight="700"
-              >
-                {sym}
-              </text>
-            ))}
-          </g>
+          <line
+            x1="82"
+            y1="118"
+            x2="318"
+            y2="118"
+            stroke="#E5BF73"
+            strokeOpacity="0.35"
+            strokeDasharray="4 4"
+          />
         </g>
       );
     }
@@ -556,100 +728,51 @@ function Body({
       const isBj = kind === "blackjack";
       return (
         <g>
-          <g transform="translate(96 54) rotate(-9)">
-            <rect
-              width="78"
-              height="112"
-              rx="11"
-              className="card-face"
-              fill="#F3F8F6"
-            />
-            <text
-              x="14"
-              y="30"
-              fontSize="20"
-              fontWeight="800"
-              style={{ fill: "#16211D" }}
-            >
+          {/* Дуга сукна Монте-Карло */}
+          <path
+            d="M36 218 A170 95 0 0 1 364 218"
+            fill="rgba(0,157,97,0.12)"
+            stroke="#E5BF73"
+            strokeOpacity="0.35"
+            strokeWidth="1.5"
+          />
+          <g transform="translate(106 46) rotate(-10)">
+            <rect width="78" height="114" rx="10" fill="#FFFDF8" stroke="#E5BF73" strokeWidth="1.5" />
+            <text x="14" y="30" fontSize="20" fontWeight="800" style={{ fill: "#18130B" }}>
               A
             </text>
-            <text
-              x="24"
-              y="52"
-              fontSize="24"
-              style={{ fill: isBj ? "#0f766e" : "#b91c1c" }}
-            >
+            <text x="39" y="72" textAnchor="middle" fontSize="34" style={{ fill: "#18130B" }}>
               ♠
             </text>
           </g>
-          <g transform="translate(168 62) rotate(5)">
-            <rect
-              width="78"
-              height="112"
-              rx="11"
-              className="card-face"
-              fill="#F3F8F6"
-            />
-            <text
-              x="14"
-              y="30"
-              fontSize="20"
-              fontWeight="800"
-              style={{ fill: "#16211D" }}
-            >
-              K
+          <g transform="translate(174 54) rotate(5)">
+            <rect width="78" height="114" rx="10" fill="#FFFDF8" stroke="#E5BF73" strokeWidth="1.5" />
+            <text x="14" y="30" fontSize="20" fontWeight="800" style={{ fill: "#9F1239" }}>
+              {isBj ? "K" : "9"}
             </text>
-            <text x="24" y="52" fontSize="24" style={{ fill: "#b91c1c" }}>
-              ♥
+            <text x="39" y="72" textAnchor="middle" fontSize="34" style={{ fill: "#9F1239" }}>
+              ♦
             </text>
           </g>
-          <g transform="translate(246 58) rotate(-4)">
-            <rect width="78" height="112" rx="11" className="card-back" />
-            <rect
-              x="8"
-              y="8"
-              width="62"
-              height="96"
-              rx="7"
-              fill="none"
-              stroke="rgba(0,229,138,0.4)"
-            />
-            <text
-              x="39"
-              y="66"
-              textAnchor="middle"
-              fontSize="24"
-              fontWeight="800"
-              fill="#00E58A"
-              opacity="0.7"
-            >
+          <g transform="translate(248 56) rotate(-3)">
+            <rect width="76" height="112" rx="10" fill="#171219" stroke="#E5BF73" strokeOpacity="0.6" strokeWidth="1.5" />
+            <rect x="8" y="8" width="60" height="96" rx="6" fill="none" stroke="#E5BF73" strokeOpacity="0.28" />
+            <text x="38" y="66" textAnchor="middle" fontSize="22" fontWeight="800" fill="#E5BF73">
               L
             </text>
           </g>
           <text
-            x={isBj ? 84 : 84}
+            x="200"
             y="206"
-            fontSize="13"
+            textAnchor="middle"
+            fontSize="11"
             fontWeight="700"
-            fill="#fff"
-            opacity="0.5"
-            letterSpacing="1.5"
+            fill="#F3DBA2"
+            opacity="0.7"
+            letterSpacing="2.4"
           >
-            {isBj ? "21 · BLACKJACK" : "ИГРОК · БАНКИР"}
+            {isBj ? "BLACKJACK · 3 TO 2" : "ИГРОК · БАНКИР"}
           </text>
-          <g transform="translate(300 170)">
-            <circle r="26" fill={c} opacity="0.16" />
-            <circle r="26" fill="none" stroke={c} strokeWidth="1.5" />
-            <text
-              y="7"
-              textAnchor="middle"
-              fontSize="18"
-              fontWeight="800"
-              fill={c}
-            >
-              {isBj ? "21" : "9"}
-            </text>
-          </g>
         </g>
       );
     }

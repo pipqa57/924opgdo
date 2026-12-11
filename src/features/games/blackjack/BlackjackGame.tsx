@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
-import { BetPanel, useStakeBounds } from "../BetPanel";
+import { BetPanel } from "../BetPanel";
 import { GAMES_BY_ID } from "@/data/games";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 import { newShoe, handValue, type Card } from "../cards/deck";
 import { CardRow } from "../cards/PlayingCard";
+import { CASINO_ART } from "@/assets";
 import { Spade, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 type Phase = "bet" | "player" | "dealer" | "done";
@@ -21,9 +22,9 @@ interface Outcome {
 
 export function BlackjackGame() {
   const game = GAMES_BY_ID.blackjack;
-  const { max } = useStakeBounds(game);
   const balance = useStore((s) => s.balance);
   const startBet = useStore((s) => s.startBet);
+  const doublePendingBet = useStore((s) => s.doublePendingBet);
   const finishBet = useStore((s) => s.finishBet);
   const pushToast = useStore((s) => s.pushToast);
 
@@ -36,10 +37,25 @@ export function BlackjackGame() {
   const [doubled, setDoubled] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [history, setHistory] = useState<Outcome[]>([]);
-  // если игрок ушёл со стола с незавершённой раздачей — ставка возвращается
+  const [feltOk, setFeltOk] = useState(true);
+
   const openBets = useRef<string[]>([]);
+  const timersRef = useRef<number[]>([]);
+
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  };
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
   useEffect(() => {
     return () => {
+      clearTimers();
       openBets.current.forEach((id) => useStore.getState().refundBet(id));
       openBets.current = [];
     };
@@ -47,11 +63,6 @@ export function BlackjackGame() {
 
   const pv = handValue(player);
   const dv = handValue(dealer);
-
-  const draw = (cards: Card[], from: Card[]) => {
-    const [card, ...rest] = from;
-    return { card, rest, cards: [...cards, card] };
-  };
 
   const settle = (
     nextPlayer: Card[],
@@ -125,6 +136,10 @@ export function BlackjackGame() {
     }
     const res = startBet(game.id, stake);
     if (!res.ok || !res.betId) return;
+    const roundBetId = res.betId;
+    const roundStake = stake;
+    clearTimers();
+
     let deck = shoe.length < 20 ? newShoe() : shoe;
     const p1 = deck[0];
     const d1 = deck[1];
@@ -136,31 +151,31 @@ export function BlackjackGame() {
     setShoe(deck);
     setPlayer(playerHand);
     setDealer(dealerHand);
-    setBetId(res.betId);
-    openBets.current = [res.betId!];
+    setBetId(roundBetId);
+    openBets.current = [roundBetId];
     setDoubled(false);
     setOutcome(null);
     setPhase("player");
     sfx.card();
-    window.setTimeout(() => sfx.card(), 120);
-    window.setTimeout(() => sfx.card(), 240);
-    window.setTimeout(() => sfx.card(), 360);
+    schedule(() => sfx.card(), 120);
+    schedule(() => sfx.card(), 240);
+    schedule(() => sfx.card(), 360);
 
     const p = handValue(playerHand);
     const d = handValue(dealerHand);
 
-    // натуральный блэкджек
     if (p.total === 21 && playerHand.length === 2) {
-      window.setTimeout(() => {
+      schedule(() => {
+        openBets.current = openBets.current.filter((x) => x !== roundBetId);
         if (d.total === 21) {
-          finishBet(res.betId!, {
-            payout: stake,
+          finishBet(roundBetId, {
+            payout: roundStake,
             multiplier: 1,
             meta: { blackjack: 1 },
           });
           setOutcome({
             label: "Два блэкджека",
-            payout: stake,
+            payout: roundStake,
             net: 0,
             kind: "push",
           });
@@ -168,7 +183,7 @@ export function BlackjackGame() {
             [
               {
                 label: "Оба блэкджека",
-                payout: stake,
+                payout: roundStake,
                 net: 0,
                 kind: "push" as const,
               },
@@ -178,8 +193,8 @@ export function BlackjackGame() {
           setPhase("done");
           sfx.coin();
         } else {
-          const payout = stake * 2.5;
-          finishBet(res.betId!, {
+          const payout = roundStake * 2.5;
+          finishBet(roundBetId, {
             payout,
             multiplier: 2.5,
             meta: { blackjack: 1 },
@@ -187,7 +202,7 @@ export function BlackjackGame() {
           setOutcome({
             label: "Блэкджек!",
             payout,
-            net: payout - stake,
+            net: payout - roundStake,
             kind: "blackjack",
           });
           setHistory((h) =>
@@ -195,7 +210,7 @@ export function BlackjackGame() {
               {
                 label: "Блэкджек",
                 payout,
-                net: payout - stake,
+                net: payout - roundStake,
                 kind: "blackjack" as const,
               },
               ...h,
@@ -205,7 +220,7 @@ export function BlackjackGame() {
           sfx.jackpot();
           pushToast({
             title: "Блэкджек!",
-            description: `Выплата 3:2 · +${formatCoins(payout - stake)}`,
+            description: `Выплата 3:2 · +${formatCoins(payout - roundStake)}`,
             variant: "win",
             amount: payout,
           });
@@ -237,6 +252,7 @@ export function BlackjackGame() {
     let deck = shoe.length < 20 ? newShoe() : shoe;
     let dealerHand = [...dealer];
     const total = doubled ? stake * 2 : stake;
+    const currentBetId = betId;
 
     const playDealer = () => {
       const d = handValue(dealerHand);
@@ -246,15 +262,15 @@ export function BlackjackGame() {
         setDealer(dealerHand);
         setShoe(deck);
         sfx.card();
-        window.setTimeout(playDealer, 620);
+        schedule(playDealer, 620);
       } else {
-        window.setTimeout(
-          () => settle(playerHand, dealerHand, total, betId, doubled),
+        schedule(
+          () => settle(playerHand, dealerHand, total, currentBetId, doubled),
           380,
         );
       }
     };
-    window.setTimeout(playDealer, 520);
+    schedule(playDealer, 520);
   };
 
   const stand = () => {
@@ -269,10 +285,11 @@ export function BlackjackGame() {
       sfx.error();
       return;
     }
-    // второе списание — отдельная транзакция, не двойное списание ставки
-    const extra = startBet(game.id + ":double", stake);
-    if (extra.betId) openBets.current.push(extra.betId);
+    const extra = doublePendingBet(betId, stake);
     if (!extra.ok) return;
+
+    const currentBetId = betId;
+    const total = stake * 2;
     setDoubled(true);
     let deck = shoe.length < 10 ? newShoe() : shoe;
     const card = deck[0];
@@ -282,25 +299,18 @@ export function BlackjackGame() {
     setPlayer(next);
     sfx.card();
     sfx.chip();
-    // учитываем удвоенную ставку: закрываем обе
-    const total = stake * 2;
-    const finishBoth = (
+
+    const finishDouble = (
       payout: number,
       label: string,
       kind: Outcome["kind"],
     ) => {
-      openBets.current = [];
-      finishBet(betId, {
+      openBets.current = openBets.current.filter((x) => x !== currentBetId);
+      finishBet(currentBetId, {
         payout,
-        multiplier: total > 0 ? Math.round((payout / stake) * 100) / 100 : 0,
+        multiplier: total > 0 ? Math.round((payout / total) * 100) / 100 : 0,
         meta: { doubled: 1 },
       });
-      if (extra.betId)
-        finishBet(extra.betId, {
-          payout: 0,
-          multiplier: 0,
-          meta: { doubled: 1 },
-        });
       setOutcome({ label, payout, net: payout - total, kind });
       setHistory((h) =>
         [
@@ -317,14 +327,16 @@ export function BlackjackGame() {
           variant: "win",
           amount: payout,
         });
-      } else sfx.lose();
+      } else if (kind === "push") {
+        sfx.coin();
+      } else {
+        sfx.lose();
+      }
     };
+
     const v = handValue(next);
     if (v.total > 21) {
-      window.setTimeout(
-        () => finishBoth(0, "Перебор после удвоения", "lose"),
-        600,
-      );
+      schedule(() => finishDouble(0, "Перебор после удвоения", "lose"), 600);
       return;
     }
     setPhase("dealer");
@@ -337,7 +349,7 @@ export function BlackjackGame() {
         setDealer(dealerHand);
         setShoe(deck);
         sfx.card();
-        window.setTimeout(playDealer, 620);
+        schedule(playDealer, 620);
       } else {
         const p = handValue(next);
         const d2 = handValue(dealerHand);
@@ -355,13 +367,14 @@ export function BlackjackGame() {
         } else {
           label = "Дилер сильнее";
         }
-        window.setTimeout(() => finishBoth(payout, label, kind), 380);
+        schedule(() => finishDouble(payout, label, kind), 380);
       }
     };
-    window.setTimeout(playDealer, 520);
+    schedule(playDealer, 520);
   };
 
   const nextRound = () => {
+    clearTimers();
     openBets.current = [];
     setPhase("bet");
     setPlayer([]);
@@ -388,11 +401,11 @@ export function BlackjackGame() {
             <span
               key={i}
               className={cn(
-                "rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-[11px] font-bold",
                 h.kind === "win" || h.kind === "blackjack"
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
+                  ? "border-jade-400/35 bg-jade-400/10 text-jade-300"
                   : h.kind === "push"
-                    ? "border-white/10 bg-white/[0.04] text-white/50"
+                    ? "border-gold-400/20 bg-white/[0.04] text-gold-200"
                     : "border-ruby-400/25 bg-ruby-500/[0.07] text-ruby-400/80",
               )}
             >
@@ -408,14 +421,14 @@ export function BlackjackGame() {
       info={
         <>
           <p>
-            Цель — набрать 21 очко или ближе к нему, чем дилер, но не больше.
+            Цель — набрать 21 очко или ближе к нему, чем дилер, без перебора.
             Дилер добирает до 17, включая «мягкие» 17.
           </p>
           <ul className="space-y-1 text-[12px] text-white/45">
             <li>• Блэкджек с первых двух карт платит 3:2</li>
-            <li>• Double удваивает ставку, даёт одну карту и завершает ход</li>
+            <li>• Удвоение увеличивает ставку в 2 раза и даёт одну карту</li>
             <li>• Ничья возвращает ставку</li>
-            <li>• Используется шуз из 6 колод, тасованный CSPRNG</li>
+            <li>• Шуз из 6 колод, перемешанных CSPRNG</li>
           </ul>
         </>
       }
@@ -425,7 +438,7 @@ export function BlackjackGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            disabled={stake > balance}
+            disabled={stake > balance || phase !== "bet"}
             title={doubled ? "Ставка ×2" : "Ставка"}
             footer={
               phase === "bet" ? (
@@ -433,7 +446,7 @@ export function BlackjackGame() {
                   type="button"
                   onClick={deal}
                   disabled={stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   <Spade size={17} /> Раздать карты
                 </button>
@@ -442,14 +455,14 @@ export function BlackjackGame() {
                   <button
                     type="button"
                     onClick={hit}
-                    className="btn-primary py-3 text-[12.5px]"
+                    className="btn-primary tap py-3 text-[12.5px]"
                   >
                     Взять
                   </button>
                   <button
                     type="button"
                     onClick={stand}
-                    className="btn-gold py-3 text-[12.5px]"
+                    className="btn-soft tap border-gold-400/35 py-3 text-[12.5px] text-gold-200"
                   >
                     Хватит
                   </button>
@@ -457,29 +470,33 @@ export function BlackjackGame() {
                     type="button"
                     onClick={double}
                     disabled={player.length !== 2 || balance < stake}
-                    className="btn-ghost py-3 text-[12.5px]"
+                    className="btn-ghost tap py-3 text-[12.5px]"
                   >
                     Удвоить
                   </button>
                 </div>
               ) : phase === "dealer" ? (
-                <button type="button" disabled className="btn-soft w-full py-3">
+                <button
+                  type="button"
+                  disabled
+                  className="btn-soft tap w-full py-3"
+                >
                   Дилер играет…
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={nextRound}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   Новая раздача
                 </button>
               )
             }
           >
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+            <div className="grid grid-cols-2 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2">
+              <div className="pr-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   Ваши очки
                 </p>
                 <p className="num text-[13px] font-bold text-white">
@@ -487,8 +504,8 @@ export function BlackjackGame() {
                   {pv.soft && player.length ? "(мягкие)" : ""}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <div className="pl-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   Дилер
                 </p>
                 <p className="num text-[13px] font-bold text-white">
@@ -500,9 +517,9 @@ export function BlackjackGame() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2 text-[11.5px]">
-              <span className="text-white/35">В игре</span>
-              <span className="num font-bold text-white/80">
+            <div className="flex items-center justify-between pt-1 text-[11.5px]">
+              <span className="text-white/40">В игре</span>
+              <span className="num font-bold text-gold-300">
                 {formatCoins(total)}
               </span>
             </div>
@@ -510,32 +527,70 @@ export function BlackjackGame() {
         </>
       }
     >
-      <div className="relative min-h-[400px] px-1 py-2">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-full">
-          <div className="absolute inset-x-4 top-3 h-[46%] rounded-[100px] border border-white/[0.05] bg-gradient-to-b from-jade-900/10 to-transparent" />
-          <div className="mx-auto mt-2 h-5 w-5 rounded-full border border-gold-400/25" />
+      <div className="relative min-h-[410px] overflow-hidden rounded-2xl border-2 border-gold-400/30 bg-[#081510] px-3 py-4 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:px-6 sm:py-5">
+        {feltOk && (
+          <img
+            src={CASINO_ART.cardTableFelt}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            onError={() => setFeltOk(false)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-lighten"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,rgba(0,185,112,0.16),rgba(6,13,10,0.92)_74%)]"
+        />
+
+        {/* Monte Carlo Semi-Circular Gold Table Inlay */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 600 180"
+          className="pointer-events-none absolute inset-x-0 top-0 h-44 w-full opacity-55"
+          preserveAspectRatio="xMidYMin slice"
+        >
+          <path
+            d="M 40 0 A 260 155 0 0 0 560 0"
+            fill="none"
+            stroke="rgba(229,191,115,0.4)"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M 65 0 A 235 135 0 0 0 535 0"
+            fill="none"
+            stroke="rgba(229,191,115,0.2)"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+        </svg>
+
+        <div className="pointer-events-none relative mb-4 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-gold-300/75">
+            BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON 17
+          </p>
         </div>
 
         {/* дилер */}
         <div className="relative mb-6">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-md border border-white/[0.08] bg-black/40 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white/50">
+          <div className="mb-2.5 flex items-center gap-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300/75">
               Дилер
             </span>
             {dealer.length > 0 && (
-              <span className="num rounded-md border border-white/10 bg-white/[0.06] px-2 py-1 text-[11px] font-bold text-white/80">
+              <span className="num grid h-7 min-w-[30px] place-items-center rounded-full border border-gold-400/45 bg-black/65 px-2 text-[12px] font-extrabold text-gold-100">
                 {phase === "player" ? dealer[0].value : dv.total}
               </span>
             )}
             {dv.total === 21 && dealer.length === 2 && phase !== "player" && (
-              <span className="chip border-gold-400/30 bg-gold-400/10 text-gold-300">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-gold-300">
                 Blackjack
               </span>
             )}
           </div>
-          <div className="min-h-[100px]">
+          <div className="min-h-[104px]">
             {dealer.length === 0 ? (
-              <div className="flex h-[100px] items-center gap-2 text-white/15">
+              <div className="flex h-[104px] items-center gap-2 text-white/25">
                 <Minus size={16} />{" "}
                 <span className="text-[12px]">Ожидание раздачи</span>
               </div>
@@ -545,37 +600,43 @@ export function BlackjackGame() {
           </div>
         </div>
 
-        <div className="divider my-2" />
+        <div className="relative my-3 flex items-center gap-3">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-gold-400/30" />
+          <span className="font-serif text-[11px] italic tracking-[0.2em] text-gold-300/50">
+            SALON PRIVÉ
+          </span>
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-gold-400/30" />
+        </div>
 
         {/* игрок */}
-        <div className="relative mt-6">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-accent">
+        <div className="relative mt-5">
+          <div className="mb-2.5 flex items-center gap-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-jade-300">
               Вы
             </span>
             {player.length > 0 && (
               <span
                 className={cn(
-                  "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                  "num grid h-7 min-w-[30px] place-items-center rounded-full border px-2 text-[12px] font-extrabold",
                   pv.total > 21
-                    ? "border-ruby-400/40 bg-ruby-500/15 text-ruby-400"
+                    ? "border-ruby-400/60 bg-ruby-500/20 text-ruby-300"
                     : pv.total === 21
-                      ? "border-gold-400/40 bg-gold-400/15 text-gold-300"
-                      : "border-white/10 bg-white/[0.06] text-white/80",
+                      ? "border-gold-300 bg-gold-400/25 text-gold-100"
+                      : "border-jade-400/45 bg-black/65 text-white",
                 )}
               >
                 {pv.total}
               </span>
             )}
             {doubled && (
-              <span className="chip border-orchid-400/30 bg-orchid-500/10 text-orchid-300">
-                Удвоено
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-gold-300">
+                Ставка ×2
               </span>
             )}
           </div>
-          <div className="min-h-[100px]">
+          <div className="min-h-[104px]">
             {player.length === 0 ? (
-              <div className="flex h-[100px] items-center gap-2 text-white/15">
+              <div className="flex h-[104px] items-center gap-2 text-white/25">
                 <Minus size={16} />{" "}
                 <span className="text-[12px]">
                   Сделайте ставку и раздайте карты
@@ -590,23 +651,23 @@ export function BlackjackGame() {
         <AnimatePresence>
           {outcome && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
+              initial={{ opacity: 0, scale: 0.92, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className={cn(
-                "mt-5 flex items-center justify-between rounded-xl border px-4 py-3",
+                "relative mt-5 flex items-center justify-between rounded-xl border px-4 py-3 backdrop-blur-sm",
                 outcome.kind === "win" || outcome.kind === "blackjack"
-                  ? "border-jade-400/35 bg-jade-500/12"
+                  ? "border-jade-400/45 bg-jade-500/12"
                   : outcome.kind === "push"
-                    ? "border-white/10 bg-white/[0.05]"
-                    : "border-ruby-400/30 bg-ruby-500/10",
+                    ? "border-gold-400/25 bg-black/45"
+                    : "border-ruby-400/35 bg-ruby-500/12",
               )}
             >
               <div className="flex items-center gap-2.5">
                 {outcome.kind === "win" || outcome.kind === "blackjack" ? (
                   <TrendingUp size={18} className="text-jade-300" />
                 ) : outcome.kind === "push" ? (
-                  <Minus size={18} className="text-white/50" />
+                  <Minus size={18} className="text-gold-300" />
                 ) : (
                   <TrendingDown size={18} className="text-ruby-400" />
                 )}
@@ -617,13 +678,13 @@ export function BlackjackGame() {
                       outcome.kind === "win" || outcome.kind === "blackjack"
                         ? "text-jade-300"
                         : outcome.kind === "push"
-                          ? "text-white/70"
+                          ? "text-gold-200"
                           : "text-ruby-400",
                     )}
                   >
                     {outcome.label}
                   </p>
-                  <p className="num text-[11px] text-white/35">
+                  <p className="num text-[11px] text-white/45">
                     {pv.total} против {dv.total}
                   </p>
                 </div>
@@ -635,7 +696,7 @@ export function BlackjackGame() {
                     ? "text-jade-300"
                     : outcome.net < 0
                       ? "text-ruby-400"
-                      : "text-white/50",
+                      : "text-gold-200",
                 )}
               >
                 {outcome.net > 0 ? "+" : outcome.net < 0 ? "−" : "±"}
@@ -645,12 +706,9 @@ export function BlackjackGame() {
           )}
         </AnimatePresence>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-white/25">
+        <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gold-400/15 pt-2.5 text-[11px] text-white/40">
           <span>Шуз: {shoe.length} карт · 6 колод</span>
-          <span className="flex gap-1.5">
-            <span className="chip">RTP 99.5%</span>
-            <span className="chip">Блэкджек 3:2</span>
-          </span>
+          <span>RTP 99.5% · Блэкджек 3:2</span>
         </div>
       </div>
     </GameShell>

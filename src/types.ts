@@ -10,6 +10,11 @@ export type GameArtKind =
   | "limbo"
   | "keno"
   | "wheel"
+  | "hilo"
+  | "tower"
+  | "coinflip"
+  | "vault"
+  | "roulette"
   | "slots"
   | "baccarat"
   | "blackjack";

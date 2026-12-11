@@ -10,7 +10,6 @@ import {
   TrendingDown,
   Activity,
   Calendar,
-  Wallet,
   Gamepad2,
   Percent,
   Crown,
@@ -32,30 +31,29 @@ import {
   TIER_STYLE,
   totalXpForLevel,
 } from "@/data/achievements";
-import { GAMES, GAMES_BY_ID } from "@/data/games";
+import { GAMES_BY_ID } from "@/data/games";
 import { GameArt } from "@/components/GameArt";
-import { StatTile, Modal } from "@/components/ui";
-import { ACCENTS } from "@/lib/theme";
+import { StatTile, Modal, AnimatedCoins } from "@/components/ui";
 import { sfx } from "@/lib/sound";
 import { Link } from "react-router-dom";
 
 const AVATARS = [
+  "♛",
+  "♠",
+  "♦",
+  "♣",
+  "♥",
+  "★",
+  "✦",
+  "◈",
   "🦊",
   "🐺",
   "🦁",
   "🐉",
   "🦉",
-  "🐯",
-  "🦅",
-  "🐼",
-  "🐸",
-  "🦈",
-  "🐻",
-  "🦄",
   "👑",
   "🎩",
   "💎",
-  "🔥",
 ];
 
 export function ProfilePage() {
@@ -66,7 +64,6 @@ export function ProfilePage() {
   const achievements = useStore((s) => s.achievements);
   const activity = useStore((s) => s.activity);
   const updateProfile = useStore((s) => s.updateProfile);
-  const favorites = useStore((s) => s.favorites);
 
   const [editOpen, setEditOpen] = useState(false);
   const [nickname, setNickname] = useState(profile.nickname);
@@ -97,38 +94,31 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
+    <div className="mx-auto max-w-[1560px] px-3 pb-12 sm:px-6">
       {/* HEADER CARD */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative mt-4 overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/90 via-ink-900/80 to-ink-950"
+        className="surface-gold relative mt-4 overflow-hidden"
       >
         <div className="pointer-events-none absolute inset-0">
-          <div
-            className="absolute -left-20 -top-24 h-72 w-72 rounded-full opacity-40 blur-[90px]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(var(--accent-rgb),0.55), transparent 70%)",
-            }}
-          />
-          <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-orchid-500/20 blur-[90px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,9,8,0.7),transparent_60%)]" />
+          <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-gold-400/14 blur-[90px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,6,9,0.72),transparent_65%)]" />
         </div>
 
         <div className="relative p-5 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <div className="relative">
-              <div className="grid h-24 w-24 place-items-center rounded-3xl border border-white/10 bg-ink-750 text-[46px] shadow-card sm:h-28 sm:w-28 sm:text-[54px]">
+            <div className="relative self-start">
+              <div className="grid h-24 w-24 place-items-center rounded-2xl border border-gold-400/35 bg-[#120f17] font-display text-[44px] text-gold-200 shadow-card sm:h-28 sm:w-28 sm:text-[52px]">
                 {profile.avatar}
               </div>
-              <span className="absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full border border-gold-400/40 bg-ink-900 px-2 py-0.5 text-[10px] font-bold text-gold-300">
+              <span className="absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full border border-gold-400/55 bg-ink-950 px-2.5 py-0.5 text-[10px] font-bold text-gold-300">
                 <Crown size={10} /> {level.level}
               </span>
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   {profile.nickname}
                 </h1>
@@ -140,17 +130,17 @@ export function ProfilePage() {
                     setBio(profile.bio);
                     setEditOpen(true);
                   }}
-                  className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/45 hover:text-white"
+                  className="tap grid h-9 w-9 place-items-center rounded-xl border border-gold-400/25 bg-white/[0.04] text-gold-200 transition-colors hover:border-gold-400/50 hover:text-white"
                   aria-label="Редактировать профиль"
                 >
-                  <Pencil size={12} />
+                  <Pencil size={13} />
                 </button>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] text-white/35">
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11.5px] text-white/45">
                 <button
                   type="button"
                   onClick={copyId}
-                  className="num flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-black/30 px-2 py-1 font-semibold text-white/50 transition-colors hover:text-white"
+                  className="num tap flex h-8 items-center gap-1.5 rounded-md border border-gold-400/20 bg-black/40 px-2.5 font-semibold text-white/70 transition-colors hover:text-white"
                   title="Скопировать ID"
                 >
                   ID {profile.id}
@@ -165,43 +155,45 @@ export function ProfilePage() {
                   {formatDate(profile.createdAt)}
                 </span>
               </div>
-              <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-white/40">
+              <p className="mt-2.5 max-w-md text-[12.5px] leading-relaxed text-white/55">
                 {profile.bio}
               </p>
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <span className="chip border-accent/25 bg-accent/10 text-accent">
-                  <Sparkles size={10} /> Уровень {level.level}
+              <div className="mt-3.5 flex flex-wrap items-center gap-5 border-t border-gold-400/15 pt-3 text-[12px] font-semibold text-white/70">
+                <span className="flex items-center gap-1.5 text-gold-200">
+                  <Sparkles size={12} className="text-gold-300" /> Уровень{" "}
+                  {level.level}
                 </span>
-                <span className="chip">
-                  <Trophy size={10} /> {unlockedList.length}/
+                <span className="flex items-center gap-1.5 text-gold-300">
+                  <Trophy size={12} /> {unlockedList.length}/
                   {ACHIEVEMENTS.length} достижений
                 </span>
-                <span className="chip">
-                  <Target size={10} /> Winrate {winRate.toFixed(1)}%
+                <span className="flex items-center gap-1.5">
+                  <Target size={12} className="text-jade-300" /> Winrate{" "}
+                  {winRate.toFixed(1)}%
                 </span>
               </div>
             </div>
 
-            <div className="shrink-0 rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:w-56">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-white/30">
+            <div className="shrink-0 border-t border-gold-400/20 pt-4 sm:w-60 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
                 Баланс
               </p>
-              <p className="num mt-1 font-display text-2xl font-extrabold text-gold-300">
-                {formatCoins(balance)}
+              <p className="num mt-1 font-display text-2xl font-extrabold text-gold-200">
+                <AnimatedCoins value={balance} />
               </p>
-              <div className="mt-3">
-                <div className="mb-1 flex justify-between text-[10px] text-white/30">
+              <div className="mt-3.5">
+                <div className="mb-1 flex justify-between text-[10px] text-white/40">
                   <span>XP {formatCoins(xp)}</span>
                   <span>{Math.round(level.progress * 100)}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
                   <div
-                    className="h-full rounded-full accent-bg"
+                    className="h-full rounded-full bg-gold-grad"
                     style={{ width: `${Math.max(2, level.progress * 100)}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[10px] text-white/25">
+                <p className="mt-1.5 text-[10.5px] text-white/35">
                   До уровня {level.level + 1}:{" "}
                   {formatCoins(totalXpForLevel(level.level + 1) - xp)} XP
                 </p>
@@ -212,7 +204,7 @@ export function ProfilePage() {
       </motion.div>
 
       {/* STATS */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile
           label="Игр сыграно"
           value={formatCoins(stats.gamesPlayed, { compact: true })}
@@ -250,17 +242,17 @@ export function ProfilePage() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-4">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-5">
           {/* GAME BREAKDOWN */}
           <section className="surface overflow-hidden">
-            <header className="flex items-center justify-between border-b border-white/[0.05] px-4 py-3">
-              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="flex items-center justify-between border-b border-gold-400/15 px-4 py-3">
+              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
                 Любимые игры
               </h2>
               <Link
                 to="/stats"
-                className="text-[11px] font-semibold text-white/35 hover:text-white"
+                className="text-[11.5px] font-semibold text-gold-300/70 hover:text-gold-200"
               >
                 Вся статистика
               </Link>
@@ -275,9 +267,9 @@ export function ProfilePage() {
                   <Link
                     key={game.id}
                     to={`/game/${game.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.02]"
+                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-gold-400/[0.03]"
                   >
-                    <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10">
+                    <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-gold-400/20">
                       <GameArt
                         kind={game.art}
                         accent={game.accent}
@@ -289,7 +281,7 @@ export function ProfilePage() {
                       <p className="truncate text-[12.5px] font-semibold text-white/85">
                         {game.nameRu}
                       </p>
-                      <p className="num text-[10.5px] text-white/30">
+                      <p className="num text-[10.5px] text-white/35">
                         {plays} игр · {wins} побед · оборот{" "}
                         {formatCoins(wagered, { compact: true })}
                       </p>
@@ -298,9 +290,9 @@ export function ProfilePage() {
                       <p className="num text-[12px] font-bold text-jade-300">
                         {formatCoins(won, { compact: true })}
                       </p>
-                      <p className="text-[11px] sm:text-[9.5px] text-white/25">выиграно</p>
+                      <p className="text-[10px] text-white/30">выиграно</p>
                     </div>
-                    <ArrowUpRight size={13} className="text-white/15" />
+                    <ArrowUpRight size={13} className="text-gold-300/40" />
                   </Link>
                 ))}
               </div>
@@ -309,13 +301,13 @@ export function ProfilePage() {
 
           {/* ACHIEVEMENTS */}
           <section className="surface overflow-hidden">
-            <header className="flex items-center justify-between border-b border-white/[0.05] px-4 py-3">
-              <h2 className="flex items-center gap-2 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="flex items-center justify-between border-b border-gold-400/15 px-4 py-3">
+              <h2 className="flex items-center gap-2 font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
                 <Trophy size={13} /> Достижения
               </h2>
               <Link
                 to="/achievements"
-                className="text-[11px] font-semibold text-white/35 hover:text-white"
+                className="text-[11.5px] font-semibold text-gold-300/70 hover:text-gold-200"
               >
                 Все ({unlockedList.length}/{ACHIEVEMENTS.length})
               </Link>
@@ -325,14 +317,14 @@ export function ProfilePage() {
                 Пока нет достижений — начните играть
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3">
                 {unlockedList.slice(0, 6).map((a) => {
                   const tier = TIER_STYLE[a.tier];
                   return (
                     <div
                       key={a.id}
                       className={cn(
-                        "flex items-center gap-2 rounded-xl border border-white/[0.06] bg-gradient-to-br p-2.5",
+                        "flex items-center gap-2.5 rounded-xl border border-gold-400/15 bg-gradient-to-br p-2.5",
                         tier.bg,
                       )}
                     >
@@ -346,11 +338,11 @@ export function ProfilePage() {
                         <Trophy size={14} />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[11.5px] font-bold text-white/80">
+                        <p className="truncate text-[11.5px] font-bold text-white/85">
                           {a.title}
                         </p>
                         <p
-                          className="truncate text-[11px] sm:text-[9.5px]"
+                          className="truncate text-[10px]"
                           style={{ color: tier.color }}
                         >
                           {tier.label}
@@ -366,8 +358,8 @@ export function ProfilePage() {
 
         {/* ACTIVITY */}
         <section className="surface overflow-hidden self-start">
-          <header className="border-b border-white/[0.05] px-4 py-3">
-            <h2 className="flex items-center gap-2 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+          <header className="border-b border-gold-400/15 px-4 py-3">
+            <h2 className="flex items-center gap-2 font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
               <Activity size={13} /> История активности
             </h2>
           </header>
@@ -375,11 +367,11 @@ export function ProfilePage() {
             {activity.map((a) => (
               <div
                 key={a.id}
-                className="flex gap-2.5 rounded-lg px-2 py-2 hover:bg-white/[0.02]"
+                className="flex gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gold-400/[0.025]"
               >
                 <span
                   className={cn(
-                    "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
+                    "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
                     a.kind === "level"
                       ? "bg-orchid-400"
                       : a.kind === "achievement"
@@ -388,19 +380,19 @@ export function ProfilePage() {
                           ? "bg-jade-400"
                           : a.kind === "bigwin"
                             ? "bg-ruby-400"
-                            : "bg-white/25",
+                            : "bg-white/30",
                   )}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11.5px] font-semibold leading-snug text-white/75">
+                  <p className="text-[11.5px] font-semibold leading-snug text-white/80">
                     {a.title}
                   </p>
                   {a.detail && (
-                    <p className="text-[10.5px] leading-snug text-white/30">
+                    <p className="text-[10.5px] leading-snug text-white/35">
                       {a.detail}
                     </p>
                   )}
-                  <p className="mt-0.5 text-[11px] sm:text-[9.5px] text-white/20">
+                  <p className="mt-0.5 text-[10px] text-white/25">
                     {timeAgo(a.createdAt)}
                   </p>
                 </div>
@@ -415,11 +407,11 @@ export function ProfilePage() {
         open={editOpen}
         onClose={() => setEditOpen(false)}
         title="Настройки профиля"
-        subtitle="Никнейм, аватар и описание"
+        subtitle="Никнейм, символ и описание"
         footer={
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-primary tap w-full py-3"
             disabled={!nickname.trim()}
             onClick={() => {
               updateProfile({
@@ -448,12 +440,12 @@ export function ProfilePage() {
               maxLength={20}
               onChange={(e) => setNickname(e.target.value)}
             />
-            <p className="mt-1 text-[10.5px] text-white/25">
+            <p className="mt-1 text-[10.5px] text-white/30">
               {nickname.length}/20 символов
             </p>
           </div>
           <div>
-            <label className="label">Аватар</label>
+            <label className="label">Эмблема</label>
             <div className="grid grid-cols-8 gap-1.5">
               {AVATARS.map((a) => (
                 <button
@@ -461,10 +453,10 @@ export function ProfilePage() {
                   type="button"
                   onClick={() => setAvatar(a)}
                   className={cn(
-                    "grid aspect-square place-items-center rounded-lg border text-lg transition-all",
+                    "tap grid aspect-square place-items-center rounded-lg border text-lg transition-all",
                     avatar === a
-                      ? "border-accent/50 bg-accent/12"
-                      : "border-white/[0.07] bg-white/[0.03] hover:border-white/20",
+                      ? "border-gold-400/65 bg-gold-400/15 text-gold-200"
+                      : "border-white/[0.08] bg-white/[0.03] hover:border-gold-400/35",
                   )}
                 >
                   {a}
@@ -481,16 +473,16 @@ export function ProfilePage() {
               onChange={(e) => setBio(e.target.value)}
               placeholder="Пара слов о себе…"
             />
-            <p className="mt-1 text-[10.5px] text-white/25">
+            <p className="mt-1 text-[10.5px] text-white/30">
               {bio.length}/140 символов
             </p>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-black/25 p-3">
-            <p className="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-white/30">
+          <div className="border-t border-gold-400/15 pt-3">
+            <p className="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-gold-300/60">
               Неизменяемые данные
             </p>
-            <p className="num text-[11.5px] text-white/45">ID {profile.id}</p>
-            <p className="text-[11.5px] text-white/45">
+            <p className="num text-[11.5px] text-white/50">ID {profile.id}</p>
+            <p className="text-[11.5px] text-white/50">
               Регистрация {formatDate(profile.createdAt, { time: true })}
             </p>
           </div>

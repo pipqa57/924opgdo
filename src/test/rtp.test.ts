@@ -252,4 +252,58 @@ describe("RTP механик", () => {
     });
     expect(randomFloat()).toBeLessThan(1);
   });
+
+  it("Tower: множители по этажам держат RTP ≈ 98%", async () => {
+    const { TOWER_DIFFS, towerMultiplier } = await import(
+      "@/features/games/tower/TowerGame"
+    );
+    for (const [diff, cfg] of Object.entries(TOWER_DIFFS)) {
+      for (const floor of [1, 3, 6, 8]) {
+        const p = (cfg.safe / cfg.doors) ** floor;
+        const ev = p * towerMultiplier(diff as keyof typeof TOWER_DIFFS, floor);
+        expect(ev, `${diff} floor=${floor}`).toBeGreaterThan(0.95);
+        expect(ev, `${diff} floor=${floor}`).toBeLessThan(1.0);
+      }
+    }
+  });
+
+  it("CoinFlip: серия удвоений держит RTP ≈ 98%", async () => {
+    const { coinFlipMultiplier } = await import(
+      "@/features/games/coinflip/CoinFlipGame"
+    );
+    for (const streak of [1, 2, 4, 8, 10]) {
+      const ev = 0.5 ** streak * coinFlipMultiplier(streak);
+      expect(ev).toBeGreaterThan(0.96);
+      expect(ev).toBeLessThan(0.99);
+    }
+  });
+
+  it("Hi-Lo: каждый прогноз даёт ожидаемый RTP = 98%", async () => {
+    const { hiloStepOdds } = await import("@/features/games/hilo/HiLoGame");
+    for (const rank of ["2", "4", "7", "10", "K", "A"]) {
+      const o = hiloStepOdds(rank);
+      expect(o.highChance * o.highMult).toBeCloseTo(0.98, 4);
+      expect(o.lowChance * o.lowMult).toBeCloseTo(0.98, 4);
+    }
+  });
+
+  it("Vault: теоретический RTP каждого сейфа равен 97.2%", async () => {
+    const { VAULT_TIERS } = await import("@/features/games/vault/VaultGame");
+    for (const tier of Object.values(VAULT_TIERS)) {
+      const totalW = tier.items.reduce((a, x) => a + x.weight, 0);
+      const ev = tier.items.reduce((a, x) => a + (x.weight / totalW) * x.mult, 0);
+      expect(ev).toBeCloseTo(0.972, 3);
+    }
+  });
+
+  it("Roulette: европейское колесо даёт точный RTP 36/37 ≈ 97.3%", async () => {
+    const { evaluateRouletteSpot } = await import(
+      "@/features/games/roulette/RouletteGame"
+    );
+    for (const spot of ["red", "black", "even", "odd", "d1", "n-17", "n-0"] as const) {
+      let sum = 0;
+      for (let n = 0; n <= 36; n++) sum += evaluateRouletteSpot(spot, n);
+      expect(sum / 37).toBeCloseTo(36 / 37, 4);
+    }
+  });
 });

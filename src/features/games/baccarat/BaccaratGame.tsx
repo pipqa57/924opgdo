@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
-import { BetPanel, useStakeBounds } from "../BetPanel";
+import { BetPanel } from "../BetPanel";
 import { GAMES_BY_ID } from "@/data/games";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 import { newShoe, baccaratTotal, type Card } from "../cards/deck";
 import { CardRow } from "../cards/PlayingCard";
+import { CASINO_ART } from "@/assets";
 import { Crown, User, Scale } from "lucide-react";
 
 type Pick = "player" | "banker" | "tie";
@@ -26,7 +27,6 @@ interface Result {
 
 export function BaccaratGame() {
   const game = GAMES_BY_ID.baccarat;
-  const { max } = useStakeBounds(game);
   const balance = useStore((s) => s.balance);
   const startBet = useStore((s) => s.startBet);
   const finishBet = useStore((s) => s.finishBet);
@@ -40,6 +40,26 @@ export function BaccaratGame() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<Result[]>([]);
   const [shoe, setShoe] = useState<Card[]>(() => newShoe(8));
+  const [feltOk, setFeltOk] = useState(true);
+
+  const timersRef = useRef<number[]>([]);
+  const activeBetRef = useRef<string | null>(null);
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      if (activeBetRef.current) {
+        useStore.getState().refundBet(activeBetRef.current);
+        activeBetRef.current = null;
+      }
+    };
+  }, []);
+
   const mock =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("mock") === "1";
@@ -68,6 +88,10 @@ export function BaccaratGame() {
     const res = startBet(game.id, stake);
     if (!res.ok || !res.betId) return;
     const betId = res.betId;
+    const roundStake = stake;
+    const roundPick = pick;
+    activeBetRef.current = betId;
+    clearTimers();
 
     let deck = shoe.length < 20 ? newShoe(8) : shoe;
     const drawOne = () => {
@@ -84,7 +108,6 @@ export function BaccaratGame() {
     setBanker([]);
     sfx.card();
 
-    // правила добора баккара
     const pv = baccaratTotal(p);
     const bv = baccaratTotal(b);
     let playerThird: Card | null = null;
@@ -97,19 +120,18 @@ export function BaccaratGame() {
       if (pThird === null) {
         if (bv <= 5) b = [...b, drawOne()];
       } else {
-        const draw =
+        const shouldDraw =
           bv <= 2 ||
           (bv === 3 && pThird !== 8) ||
           (bv === 4 && pThird >= 2 && pThird <= 7) ||
           (bv === 5 && pThird >= 4 && pThird <= 7) ||
           (bv === 6 && pThird >= 6 && pThird <= 7);
-        if (draw) b = [...b, drawOne()];
+        if (shouldDraw) b = [...b, drawOne()];
       }
     }
 
     setShoe(deck);
 
-    // анимация раздачи
     const timeline = [
       () => setPlayer([p[0]]),
       () => setBanker([b[0]]),
@@ -120,40 +142,41 @@ export function BaccaratGame() {
     if (b[2]) timeline.push(() => setBanker([b[0], b[1], b[2]]));
 
     timeline.forEach((fn, i) => {
-      window.setTimeout(() => {
+      const t = window.setTimeout(() => {
         fn();
         sfx.card();
-      }, i * 320);
+      }, i * 310);
+      timersRef.current.push(t);
     });
 
-    const finishAt = timeline.length * 320 + 420;
-    window.setTimeout(() => {
+    const finishAt = timeline.length * 310 + 400;
+    const endTimer = window.setTimeout(() => {
+      activeBetRef.current = null;
       const pt = baccaratTotal(p);
       const bt = baccaratTotal(b);
       const winner: Pick = pt > bt ? "player" : bt > pt ? "banker" : "tie";
-      // ничья возвращает ставку тем, кто ставил на игрока или банкира
-      const push = winner === "tie" && pick !== "tie";
-      const won = winner === pick;
+      const push = winner === "tie" && roundPick !== "tie";
+      const won = winner === roundPick;
       const payout = won
-        ? Math.round(stake * PAYOUTS[pick] * 100) / 100
+        ? Math.round(roundStake * PAYOUTS[roundPick] * 100) / 100
         : push
-          ? stake
+          ? roundStake
           : 0;
       finishBet(betId, {
         payout,
-        multiplier: won ? PAYOUTS[pick] : 0,
+        multiplier: won ? PAYOUTS[roundPick] : push ? 1 : 0,
         meta: { winner, pt, bt, push: push ? 1 : 0 },
       });
       const r: Result = {
         winner,
-        pick,
+        pick: roundPick,
         payout,
-        net: payout - stake,
+        net: payout - roundStake,
         playerTotal: pt,
         bankerTotal: bt,
       };
       setResult(r);
-      setHistory((h) => [r, ...h].slice(0, 14));
+      setHistory((h) => [r, ...h].slice(0, 18));
       setPhase("done");
       if (push) {
         sfx.coin();
@@ -171,7 +194,7 @@ export function BaccaratGame() {
             winner === "tie"
               ? "Ничья! Выплата 9:1"
               : `Победил ${winner === "player" ? "игрок" : "банкир"}`,
-          description: `+${formatCoins(payout - stake)}`,
+          description: `+${formatCoins(payout - roundStake)}`,
           variant: "win",
           amount: payout,
         });
@@ -179,9 +202,11 @@ export function BaccaratGame() {
         sfx.lose();
       }
     }, finishAt);
+    timersRef.current.push(endTimer);
   };
 
   const reset = () => {
+    clearTimers();
     setPhase("bet");
     setResult(null);
     setPlayer([]);
@@ -194,17 +219,10 @@ export function BaccaratGame() {
     label: string;
     odds: string;
     icon: typeof User;
-    tone: string;
   }[] = [
-    { key: "player", label: "Игрок", odds: "1:1", icon: User, tone: "jade" },
-    {
-      key: "banker",
-      label: "Банкир",
-      odds: "0.95:1",
-      icon: Crown,
-      tone: "ruby",
-    },
-    { key: "tie", label: "Ничья", odds: "8:1", icon: Scale, tone: "gold" },
+    { key: "player", label: "Игрок", odds: "1:1", icon: User },
+    { key: "banker", label: "Банкир", odds: "0.95:1", icon: Crown },
+    { key: "tie", label: "Ничья", odds: "8:1", icon: Scale },
   ];
 
   return (
@@ -223,10 +241,10 @@ export function BaccaratGame() {
               className={cn(
                 "rounded-md border px-2 py-1 text-[11px] font-bold",
                 h.winner === "player"
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
+                  ? "border-jade-400/35 bg-jade-400/10 text-jade-300"
                   : h.winner === "banker"
-                    ? "border-ruby-400/25 bg-ruby-500/10 text-ruby-400"
-                    : "border-gold-400/30 bg-gold-400/10 text-gold-300",
+                    ? "border-ruby-400/30 bg-ruby-500/10 text-ruby-400"
+                    : "border-gold-400/35 bg-gold-400/10 text-gold-300",
               )}
               title={`Игрок ${h.playerTotal} · Банкир ${h.bankerTotal}`}
             >
@@ -255,14 +273,14 @@ export function BaccaratGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            disabled={stake > balance}
+            disabled={stake > balance || phase !== "bet"}
             footer={
               phase === "bet" ? (
                 <button
                   type="button"
                   onClick={deal}
                   disabled={stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   Раздать · {formatCoins(stake)} на «
                   {PICK_INFO.find((p) => p.key === pick)?.label}»
@@ -271,7 +289,7 @@ export function BaccaratGame() {
                 <button
                   type="button"
                   disabled
-                  className="btn-soft w-full py-3.5"
+                  className="btn-soft tap w-full py-3.5"
                 >
                   Раздача…
                 </button>
@@ -279,7 +297,7 @@ export function BaccaratGame() {
                 <button
                   type="button"
                   onClick={reset}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
                 >
                   Новая раздача
                 </button>
@@ -302,19 +320,19 @@ export function BaccaratGame() {
                         sfx.click();
                       }}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-all disabled:opacity-50",
+                        "tap flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-all disabled:opacity-50",
                         active
                           ? p.key === "player"
-                            ? "border-jade-400/45 bg-jade-500/12"
+                            ? "border-jade-400/50 bg-jade-500/12"
                             : p.key === "banker"
-                              ? "border-ruby-400/45 bg-ruby-500/12"
-                              : "border-gold-400/45 bg-gold-400/12"
-                          : "border-white/[0.07] bg-white/[0.03] hover:border-white/15",
+                              ? "border-ruby-400/50 bg-ruby-500/12"
+                              : "border-gold-400/55 bg-gold-400/15"
+                          : "border-white/[0.08] bg-white/[0.03] hover:border-gold-400/25",
                       )}
                     >
                       <Icon
                         size={16}
-                        className={active ? "text-white" : "text-white/35"}
+                        className={active ? "text-gold-200" : "text-white/35"}
                       />
                       <span
                         className={cn(
@@ -324,7 +342,7 @@ export function BaccaratGame() {
                       >
                         {p.label}
                       </span>
-                      <span className="num ml-auto text-[11.5px] font-bold text-white/45">
+                      <span className="num ml-auto text-[11.5px] font-bold text-gold-300/75">
                         {p.odds}
                       </span>
                     </button>
@@ -332,43 +350,63 @@ export function BaccaratGame() {
                 })}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+            <div className="grid grid-cols-2 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2">
+              <div className="pr-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   Потенциальная выплата
                 </p>
                 <p className="num text-[13px] font-bold text-gold-300">
                   {formatCoins(stake * PAYOUTS[pick])}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <div className="pl-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-white/35">
                   RTP
                 </p>
-                <p className="num text-[13px] font-bold text-white/70">98.9%</p>
+                <p className="num text-[13px] font-bold text-white/75">98.9%</p>
               </div>
             </div>
           </BetPanel>
         </>
       }
     >
-      <div className="relative min-h-[400px] px-1 py-2">
-        <div className="pointer-events-none absolute inset-x-6 top-1/2 h-40 -translate-y-1/2 rounded-full border border-white/[0.04]" />
+      <div className="relative min-h-[410px] overflow-hidden rounded-2xl border-2 border-gold-400/30 bg-[#081510] px-3 py-4 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:px-6 sm:py-5">
+        {feltOk && (
+          <img
+            src={CASINO_ART.cardTableFelt}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            onError={() => setFeltOk(false)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-lighten"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,rgba(229,191,115,0.11),rgba(6,13,10,0.92)_74%)]"
+        />
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="pointer-events-none relative mb-4 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-gold-300/75">
+            SALON PRIVÉ · PUNTO BANCO
+          </p>
+        </div>
+
+        {/* Open Felt Duel Zones (Banker vs Player) */}
+        <div className="relative grid gap-5 sm:grid-cols-2 sm:divide-x sm:divide-gold-400/20">
           {/* банкир */}
-          <div className="surface-2 relative p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ruby-400/90">
+          <div className="relative sm:pr-4">
+            <div className="mb-3 flex items-center justify-between border-b border-ruby-400/25 pb-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ruby-300">
                 <Crown size={13} /> Банкир
               </span>
-              <span className="num rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[13px] font-bold text-white">
+              <span className="num grid h-7 min-w-[30px] place-items-center rounded-full border border-ruby-400/45 bg-black/65 px-2 text-[13px] font-extrabold text-white">
                 {shownBanker.length ? bTotal : "—"}
               </span>
             </div>
-            <div className="flex min-h-[100px] items-start">
+            <div className="flex min-h-[104px] items-start">
               {shownBanker.length === 0 ? (
-                <span className="self-center text-[12px] text-white/20">
+                <span className="self-center text-[12px] text-white/25">
                   Ожидание раздачи
                 </span>
               ) : (
@@ -378,18 +416,18 @@ export function BaccaratGame() {
           </div>
 
           {/* игрок */}
-          <div className="surface-2 relative p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-jade-400/90">
+          <div className="relative sm:pl-4">
+            <div className="mb-3 flex items-center justify-between border-b border-jade-400/25 pb-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-jade-300">
                 <User size={13} /> Игрок
               </span>
-              <span className="num rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[13px] font-bold text-white">
+              <span className="num grid h-7 min-w-[30px] place-items-center rounded-full border border-jade-400/45 bg-black/65 px-2 text-[13px] font-extrabold text-white">
                 {shownPlayer.length ? pTotal : "—"}
               </span>
             </div>
-            <div className="flex min-h-[100px] items-start">
+            <div className="flex min-h-[104px] items-start">
               {shownPlayer.length === 0 ? (
-                <span className="self-center text-[12px] text-white/20">
+                <span className="self-center text-[12px] text-white/25">
                   Ожидание раздачи
                 </span>
               ) : (
@@ -399,7 +437,8 @@ export function BaccaratGame() {
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        {/* Gold Stitched Arc Betting Zones */}
+        <div className="relative mt-5 grid grid-cols-3 gap-2">
           {PICK_INFO.map((p) => {
             const Icon = p.icon;
             const isWinner = result?.winner === p.key;
@@ -408,30 +447,38 @@ export function BaccaratGame() {
               <div
                 key={p.key}
                 className={cn(
-                  "rounded-xl border px-3 py-2.5 text-center transition-all",
+                  "rounded-t-2xl rounded-b-lg border px-3 py-2.5 text-center transition-all",
                   isWinner
-                    ? "border-accent/50 bg-accent/12"
+                    ? "border-gold-300 bg-gold-400/18 shadow-[0_0_24px_-6px_rgba(229,191,115,0.5)]"
                     : isMine
-                      ? "border-white/15 bg-white/[0.05]"
-                      : "border-white/[0.06] bg-black/25",
+                      ? "border-gold-400/40 bg-black/50"
+                      : "border-gold-400/15 bg-black/30",
                 )}
               >
                 <Icon
                   size={15}
                   className={cn(
                     "mx-auto mb-1",
-                    isWinner ? "text-accent" : "text-white/25",
+                    isWinner
+                      ? "text-gold-200"
+                      : isMine
+                        ? "text-gold-300/75"
+                        : "text-white/30",
                   )}
                 />
                 <p
                   className={cn(
                     "text-[11.5px] font-bold",
-                    isWinner ? "text-white" : "text-white/45",
+                    isWinner
+                      ? "text-white"
+                      : isMine
+                        ? "text-gold-100"
+                        : "text-white/55",
                   )}
                 >
                   {p.label}
                 </p>
-                <p className="num text-[10px] text-white/25">{p.odds}</p>
+                <p className="num text-[10px] text-gold-300/60">{p.odds}</p>
               </div>
             );
           })}
@@ -444,17 +491,17 @@ export function BaccaratGame() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className={cn(
-                "mt-4 flex items-center justify-between rounded-xl border px-4 py-3",
+                "relative mt-4 flex items-center justify-between rounded-xl border px-4 py-3 backdrop-blur-sm",
                 result.net > 0
-                  ? "border-jade-400/35 bg-jade-500/12"
-                  : "border-white/[0.07] bg-black/25",
+                  ? "border-jade-400/45 bg-jade-500/12"
+                  : "border-gold-400/20 bg-black/45",
               )}
             >
               <div>
                 <p
                   className={cn(
                     "text-[13.5px] font-bold",
-                    result.net > 0 ? "text-jade-300" : "text-white/60",
+                    result.net > 0 ? "text-jade-300" : "text-white/70",
                   )}
                 >
                   {result.winner === "tie"
@@ -463,26 +510,60 @@ export function BaccaratGame() {
                       ? "Победил игрок"
                       : "Победил банкир"}
                 </p>
-                <p className="num text-[11px] text-white/35">
+                <p className="num text-[11px] text-white/45">
                   Игрок {result.playerTotal} · Банкир {result.bankerTotal}
                 </p>
               </div>
               <span
                 className={cn(
                   "num font-display text-xl font-extrabold",
-                  result.net > 0 ? "text-jade-300" : "text-white/35",
+                  result.net > 0 ? "text-jade-300" : "text-white/45",
                 )}
               >
-                {result.net > 0 ? "+" : "−"}
+                {result.net > 0 ? "+" : result.net < 0 ? "−" : "±"}
                 {formatCoins(Math.abs(result.net))}
               </span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="mt-3 flex items-center justify-between text-[10.5px] text-white/25">
-          <span>Шуз: {shoe.length} карт · 8 колод</span>
-          <span className="chip">Правила Punto Banco</span>
+        {/* Big Road / Bead Plate история */}
+        <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-gold-400/20 pt-3">
+          <div className="flex items-center gap-1.5 overflow-hidden">
+            <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300/60">
+              Табло:
+            </span>
+            {history.length === 0 ? (
+              <span className="text-[11px] text-white/25">—</span>
+            ) : (
+              history
+                .slice(0, 12)
+                .reverse()
+                .map((h, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-extrabold",
+                      h.winner === "player"
+                        ? "bg-jade-500/25 text-jade-300 ring-1 ring-jade-400/45"
+                        : h.winner === "banker"
+                          ? "bg-ruby-500/25 text-ruby-300 ring-1 ring-ruby-400/45"
+                          : "bg-gold-400/25 text-gold-200 ring-1 ring-gold-400/50",
+                    )}
+                    title={`Игрок ${h.playerTotal} · Банкир ${h.bankerTotal}`}
+                  >
+                    {h.winner === "player"
+                      ? "И"
+                      : h.winner === "banker"
+                        ? "Б"
+                        : "Н"}
+                  </span>
+                ))
+            )}
+          </div>
+          <span className="shrink-0 text-[10.5px] text-white/40">
+            Шуз: {shoe.length} карт · Punto Banco
+          </span>
         </div>
       </div>
     </GameShell>

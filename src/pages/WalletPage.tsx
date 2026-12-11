@@ -17,7 +17,7 @@ import { useStore } from "@/store/store";
 import { cn, formatCoins, formatSigned, formatDate } from "@/lib/format";
 import { DepositModal } from "@/features/wallet/DepositModal";
 import type { TxType } from "@/types";
-import { StatTile, Modal, AmountInput } from "@/components/ui";
+import { StatTile, Modal, AmountInput, AnimatedCoins } from "@/components/ui";
 import { sfx } from "@/lib/sound";
 
 const TX_META: Record<
@@ -32,7 +32,7 @@ const TX_META: Record<
   bet: {
     label: "Ставка",
     icon: ArrowUpRight,
-    tone: "text-white/50 bg-white/[0.06]",
+    tone: "text-white/55 bg-white/[0.06]",
   },
   win: {
     label: "Выигрыш",
@@ -100,13 +100,16 @@ export function WalletPage() {
   }, [transactions, filter, query]);
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto max-w-[1560px] px-3 pb-12 sm:px-6">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-gold-400/15 pb-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <Wallet size={22} className="text-gold-400" /> Виртуальный кошелёк
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-300/70">
+            Касса клуба
+          </p>
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            <Wallet size={22} className="text-gold-300" /> Виртуальный кошелёк
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="mt-0.5 text-[12px] text-white/40">
             Пополнения без лимита · только виртуальные монеты
           </p>
         </div>
@@ -118,70 +121,66 @@ export function WalletPage() {
               setSetOpen(true);
               sfx.click();
             }}
-            className="btn-ghost py-2.5"
+            className="btn-ghost tap py-2.5"
           >
             <Settings2 size={15} /> Установить баланс
           </button>
           <button
             type="button"
             onClick={() => setDepositOpen(true)}
-            className="btn-primary py-2.5"
+            className="btn-primary tap py-2.5"
           >
             <Plus size={16} /> Пополнить
           </button>
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-[380px_minmax(0,1fr)]">
-        {/* CARD */}
-        <div className="space-y-3">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+        {/* CARD + TELEMETRY */}
+        <div className="space-y-4">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-[#15241f] via-[#0d1714] to-[#080d0b] p-5"
+            className="surface-gold relative overflow-hidden p-5"
           >
             <div
-              className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full opacity-40 blur-3xl"
+              className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full opacity-35 blur-3xl"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(var(--accent-rgb),0.6), transparent 70%)",
+                  "radial-gradient(circle, rgba(var(--gold-rgb),0.48), transparent 70%)",
               }}
             />
-            <div className="pointer-events-none absolute inset-0 opacity-[0.06]">
-              <div className="absolute -left-6 top-8 h-32 w-32 rotate-12 rounded-3xl border border-white" />
-              <div className="absolute right-4 top-20 h-20 w-20 -rotate-12 rounded-2xl border border-white" />
-            </div>
             <div className="relative">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300/75">
                     Баланс
                   </p>
-                  <p className="num mt-1.5 font-display text-[32px] font-extrabold leading-none text-white">
-                    {formatCoins(balance)}
+                  <p className="num mt-1.5 font-display text-[34px] font-extrabold leading-none text-gold-100">
+                    <AnimatedCoins value={balance} />
                   </p>
-                  <p className="mt-1 text-[11px] text-white/30">
+                  <p className="mt-1 text-[11px] text-white/40">
                     виртуальных монет
                   </p>
                 </div>
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-grad text-[15px] font-black text-[#2a1e08] shadow-goldglow">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-grad text-[15px] font-black text-[#1d1405] shadow-goldglow">
                   L
                 </span>
               </div>
-              <div className="mt-5 flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+              <div className="mt-5 grid grid-cols-2 divide-x divide-gold-400/20 border-t border-gold-400/20 pt-3">
+                <div className="pr-3">
+                  <p className="text-[10px] uppercase tracking-wider text-white/35">
                     Всего пополнено
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/70">
+                  <p className="num text-[13px] font-bold text-white/80">
                     {formatCoins(totalDeposits)}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+                <div className="pl-3 text-right">
+                  <p className="text-[10px] uppercase tracking-wider text-white/35">
                     Оборот
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/70">
+                  <p className="num text-[13px] font-bold text-white/80">
                     {formatCoins(stats.totalWagered)}
                   </p>
                 </div>
@@ -189,7 +188,7 @@ export function WalletPage() {
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             <StatTile
               label="Выиграно"
               value={formatCoins(stats.totalWon, { compact: true })}
@@ -210,25 +209,25 @@ export function WalletPage() {
             />
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <Info size={14} className="mt-0.5 shrink-0 text-white/30" />
-            <p className="text-[11px] leading-relaxed text-white/35">
+          <div className="flex items-start gap-2 border-t border-gold-400/15 pt-3 text-[11.5px] leading-relaxed text-white/40">
+            <Info size={14} className="mt-0.5 shrink-0 text-gold-300/60" />
+            <p>
               Монеты начисляются мгновенно и не имеют денежной стоимости. Карты,
               криптовалюта и вывод средств не используются.
             </p>
           </div>
         </div>
 
-        {/* TRANSACTIONS */}
+        {/* TRANSACTIONS LEDGER */}
         <div className="surface overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.05] px-4 py-3">
-            <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white/50">
+          <div className="flex flex-wrap items-center gap-2 border-b border-gold-400/15 px-4 py-3">
+            <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
               История операций
             </h2>
             <div className="relative ml-auto">
               <Search
                 size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/25"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gold-300/45"
               />
               <input
                 type="search"
@@ -243,17 +242,17 @@ export function WalletPage() {
               />
             </div>
           </div>
-          <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-white/[0.04] px-3 py-2">
+          <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-white/[0.06] px-3 py-2">
             {FILTERS.map((f) => (
               <button
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  "shrink-0 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                  "tap h-9 shrink-0 rounded-lg px-3 text-[11.5px] font-semibold transition-colors sm:h-8",
                   filter === f.key
-                    ? "bg-white/[0.08] text-white"
-                    : "text-white/35 hover:text-white/70",
+                    ? "bg-gold-400/15 text-gold-200"
+                    : "text-white/40 hover:text-white/80",
                 )}
               >
                 {f.label}
@@ -272,7 +271,7 @@ export function WalletPage() {
                 return (
                   <div
                     key={t.id}
-                    className="flex items-center gap-3 border-b border-white/[0.03] px-4 py-2.5 last:border-0"
+                    className="flex items-center gap-3 border-b border-white/[0.04] px-4 py-2.5 last:border-0 hover:bg-gold-400/[0.025]"
                   >
                     <span
                       className={cn(
@@ -283,10 +282,10 @@ export function WalletPage() {
                       <Icon size={14} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-semibold text-white/80">
+                      <p className="truncate text-[12.5px] font-semibold text-white/85">
                         {t.note}
                       </p>
-                      <p className="text-[10.5px] text-white/30">
+                      <p className="text-[10.5px] text-white/35">
                         {meta.label} · {formatDate(t.createdAt, { time: true })}
                       </p>
                     </div>
@@ -294,13 +293,13 @@ export function WalletPage() {
                       <p
                         className={cn(
                           "num text-[12.5px] font-bold",
-                          t.amount >= 0 ? "text-jade-300" : "text-white/50",
+                          t.amount >= 0 ? "text-jade-300" : "text-white/55",
                         )}
                       >
                         {t.amount >= 0 ? "+" : "−"}
                         {formatCoins(Math.abs(t.amount))}
                       </p>
-                      <p className="num text-[10px] text-white/25">
+                      <p className="num text-[10px] text-white/30">
                         {formatCoins(t.balanceAfter)}
                       </p>
                     </div>
@@ -322,7 +321,7 @@ export function WalletPage() {
         footer={
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-primary tap w-full py-3"
             onClick={() => {
               setBalance(target);
               setSetOpen(false);
@@ -352,7 +351,7 @@ export function WalletPage() {
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-white/30">
+          <p className="text-[11px] text-white/35">
             Разница будет записана в историю операций как «Корректировка
             баланса».
           </p>

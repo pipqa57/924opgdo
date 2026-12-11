@@ -37,8 +37,12 @@ const ROUTES = [
   '/game/wheel',
   '/game/blackjack',
   '/game/baccarat',
+  '/game/hilo',
+  '/game/tower',
+  '/game/coinflip',
+  '/game/vault',
+  '/game/roulette',
   '/game/slots-classic',
-  '/game/slots-megaspin',
 ]
 
 const renderAt = (path: string) =>
@@ -127,11 +131,13 @@ describe('мобильная главная', () => {
     expect(useStore.getState().balance).toBeGreaterThan(before)
   })
 
-  it('«Популярно сейчас» идёт перед остальными блоками', async () => {
+  it('«Игровой зал» содержит единый фильтр режимов вместо дублирующих витрин', async () => {
     renderAt('/')
-    const popular = await screen.findByText('Популярно сейчас')
-    const all = screen.getByText('Все режимы')
-    expect(popular.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const spotlight = await screen.findByText(/Игра вечера/i)
+    const lobbies = screen.getAllByText('Игровой зал')
+    expect(lobbies.length).toBeGreaterThan(0)
+    const mobileLobby = lobbies[lobbies.length - 1]
+    expect(spotlight.compareDocumentPosition(mobileLobby) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('в мобильной главной нет плотных сеток из 3-4 карточек в ряд', async () => {

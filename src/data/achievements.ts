@@ -282,3 +282,64 @@ export function levelFromXp(xp: number): {
     progress: Math.min(1, needed > 0 ? current / needed : 1),
   };
 }
+
+export interface VipTier {
+  id: string;
+  name: string;
+  minLevel: number;
+  rakebackPct: number;
+  color: string;
+  perk: string;
+}
+
+export const VIP_TIERS: VipTier[] = [
+  {
+    id: "obsidian",
+    name: "Obsidian",
+    minLevel: 1,
+    rakebackPct: 0.01,
+    color: "#94A3B8",
+    perk: "1.0% рейкбек с оборота",
+  },
+  {
+    id: "silver",
+    name: "Silver Club",
+    minLevel: 4,
+    rakebackPct: 0.015,
+    color: "#E2E8F0",
+    perk: "1.5% рейкбек + бонусы серии",
+  },
+  {
+    id: "gold",
+    name: "Brass Gold",
+    minLevel: 8,
+    rakebackPct: 0.02,
+    color: "#E5BF73",
+    perk: "2.0% рейкбек + высокий лимит",
+  },
+  {
+    id: "platinum",
+    name: "Noir Platinum",
+    minLevel: 14,
+    rakebackPct: 0.025,
+    color: "#A78BFA",
+    perk: "2.5% рейкбек + статус зала",
+  },
+  {
+    id: "diamond",
+    name: "Privé Diamond",
+    minLevel: 22,
+    rakebackPct: 0.032,
+    color: "#7BF0C0",
+    perk: "3.2% рейкбек · высшая лига",
+  },
+];
+
+export function vipTierForLevel(level: number): VipTier {
+  let current = VIP_TIERS[0];
+  for (const tier of VIP_TIERS) {
+    if (level >= tier.minLevel) current = tier;
+  }
+  return current;
+}
+

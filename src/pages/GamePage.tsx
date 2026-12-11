@@ -8,6 +8,11 @@ import { MinesGame } from "@/features/games/mines/MinesGame";
 import { LimboGame } from "@/features/games/limbo/LimboGame";
 import { KenoGame } from "@/features/games/keno/KenoGame";
 import { WheelGame } from "@/features/games/wheel/WheelGame";
+import { HiLoGame } from "@/features/games/hilo/HiLoGame";
+import { TowerGame } from "@/features/games/tower/TowerGame";
+import { CoinFlipGame } from "@/features/games/coinflip/CoinFlipGame";
+import { VaultGame } from "@/features/games/vault/VaultGame";
+import { RouletteGame } from "@/features/games/roulette/RouletteGame";
 import { BaccaratGame } from "@/features/games/baccarat/BaccaratGame";
 import { BlackjackGame } from "@/features/games/blackjack/BlackjackGame";
 import { SlotGame } from "@/features/games/slots/SlotGame";
@@ -25,6 +30,11 @@ const REGISTRY: Record<string, () => JSX.Element> = {
   limbo: LimboGame,
   keno: KenoGame,
   wheel: WheelGame,
+  hilo: HiLoGame,
+  tower: TowerGame,
+  coinflip: CoinFlipGame,
+  vault: VaultGame,
+  roulette: RouletteGame,
   baccarat: BaccaratGame,
   blackjack: BlackjackGame,
 };

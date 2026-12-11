@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, LayoutGrid, Heart, X } from "lucide-react";
 import { GAMES, CATEGORY_LABELS } from "@/data/games";
 import { GameCard } from "@/components/GameCard";
@@ -11,12 +12,44 @@ type Sort = "popular" | "name" | "rtp" | "new";
 export function GamesPage() {
   const favorites = useStore((s) => s.favorites);
   const stats = useStore((s) => s.stats.perGame);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCat = searchParams.get("category");
+  const validCat =
+    initialCat === "originals" ||
+    initialCat === "slots" ||
+    initialCat === "table" ||
+    initialCat === "favorites"
+      ? initialCat
+      : "all";
+
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<GameCategory | "all" | "favorites">(
-    "all",
+    validCat,
   );
   const [sort, setSort] = useState<Sort>("popular");
   const [onlyFav, setOnlyFav] = useState(false);
+
+  useEffect(() => {
+    if (
+      initialCat === "originals" ||
+      initialCat === "slots" ||
+      initialCat === "table" ||
+      initialCat === "favorites"
+    ) {
+      setCategory(initialCat);
+    }
+  }, [initialCat]);
+
+  const selectCategory = (next: GameCategory | "all" | "favorites") => {
+    setCategory(next);
+    setOnlyFav(false);
+    if (next === "all") {
+      searchParams.delete("category");
+      setSearchParams(searchParams, { replace: true });
+    } else {
+      setSearchParams({ category: next }, { replace: true });
+    }
+  };
 
   const filtered = useMemo(() => {
     let list = [...GAMES];
@@ -70,21 +103,23 @@ export function GamesPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 sm:mt-4">
+    <div className="mx-auto max-w-[1560px] px-3 pb-12 sm:px-6">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-gold-400/15 pb-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-[21px] font-extrabold tracking-tight text-white sm:text-3xl">
-            <LayoutGrid size={20} className="text-accent sm:hidden" />
-            <LayoutGrid size={22} className="hidden text-accent sm:block" /> Каталог игр
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-300/70">
+            Коллекция салона
+          </p>
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-[22px] font-extrabold tracking-tight text-white sm:text-3xl">
+            <LayoutGrid size={22} className="text-gold-300" /> Каталог игр
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-white/35 sm:mt-1 sm:text-[12.5px]">
-            {GAMES.length} рабочих режимов · ничего не заблокировано
+          <p className="mt-0.5 text-[12px] text-white/45">
+            {GAMES.length} авторских режимов · честная математика CSPRNG
           </p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gold-300/50"
           />
           <input
             type="search"
@@ -102,7 +137,7 @@ export function GamesPage() {
               type="button"
               aria-label="Очистить"
               onClick={() => setQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-white/30 hover:text-white"
+              className="tap absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-white/40 hover:text-white"
             >
               <X size={14} />
             </button>
@@ -110,25 +145,22 @@ export function GamesPage() {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1">
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
           {categories.map((c) => (
             <button
               key={c.key}
               type="button"
-              onClick={() => {
-                setCategory(c.key);
-                setOnlyFav(false);
-              }}
+              onClick={() => selectCategory(c.key)}
               className={cn(
-                "tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] sm:py-1.5 sm:text-[12.5px]",
+                "tap flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-[13px] font-semibold transition-all active:scale-[0.98] sm:h-9 sm:text-[12.5px]",
                 category === c.key
-                  ? "border-accent/40 bg-accent/10 text-accent"
-                  : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:border-white/15 hover:text-white",
+                  ? "border-gold-400/60 bg-gold-400/14 text-gold-100"
+                  : "border-white/[0.08] bg-white/[0.025] text-white/55 hover:border-gold-400/30 hover:text-white",
               )}
             >
               {CATEGORY_LABELS[c.key]}
-              <span className="num rounded bg-black/30 px-1 text-[10px] opacity-70">
+              <span className="num text-[11px] font-bold text-gold-300/75">
                 {c.count}
               </span>
             </button>
@@ -140,21 +172,21 @@ export function GamesPage() {
             type="button"
             onClick={() => setOnlyFav((v) => !v)}
             className={cn(
-              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-all sm:h-auto sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-[12px]",
+              "tap flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-[13px] font-semibold transition-all sm:h-9 sm:flex-none sm:px-3 sm:text-[12px]",
               onlyFav
-                ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-400"
-                : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:text-white",
+                ? "border-ruby-400/50 bg-ruby-500/12 text-ruby-300"
+                : "border-white/[0.08] bg-white/[0.025] text-white/55 hover:border-gold-400/25 hover:text-white",
             )}
           >
             <Heart size={13} fill={onlyFav ? "currentColor" : "none"} />{" "}
             Избранное
           </button>
-          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 sm:h-auto sm:flex-none sm:px-2">
-            <SlidersHorizontal size={13} className="shrink-0 text-white/25" />
+          <div className="relative flex h-10 flex-1 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2.5 sm:h-9 sm:flex-none sm:px-2.5">
+            <SlidersHorizontal size={13} className="shrink-0 text-gold-300/60" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="w-full cursor-pointer bg-transparent py-1.5 text-[13px] font-semibold text-white/60 outline-none sm:w-auto sm:text-[12px]"
+              className="w-full cursor-pointer bg-transparent py-1 text-[13px] font-semibold text-white/75 outline-none sm:w-auto sm:text-[12px]"
               aria-label="Сортировка"
             >
               <option className="bg-ink-800" value="popular">
@@ -175,17 +207,17 @@ export function GamesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] py-16 text-center">
-          <LayoutGrid size={28} className="mb-3 text-white/15" />
-          <p className="text-sm font-semibold text-white/60">
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-gold-400/20 py-16 text-center">
+          <LayoutGrid size={28} className="mb-3 text-gold-300/30" />
+          <p className="text-sm font-semibold text-white/70">
             Ничего не найдено
           </p>
-          <p className="mt-1 text-xs text-white/30">
+          <p className="mt-1 text-xs text-white/35">
             Попробуйте изменить фильтры или поисковый запрос
           </p>
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((g) => (
             <GameCard key={g.id} game={g} />
           ))}

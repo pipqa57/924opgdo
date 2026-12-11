@@ -12,7 +12,7 @@ import { ACHIEVEMENTS } from '@/data/achievements'
  */
 
 const ROUTES: Array<[string, RegExp]> = [
-  ['/', /Популярно сейчас/],
+  ['/', /Игровой зал/],
   ['/games', /Каталог игр/],
   ['/favorites', /Избранное/],
   ['/wallet', /Кошелёк|Баланс/i],
@@ -31,8 +31,12 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/game/wheel', /Wheel|Колесо/i],
   ['/game/blackjack', /Blackjack|Блэкджек/i],
   ['/game/baccarat', /Baccarat|Баккара/i],
+  ['/game/hilo', /Hi-Lo|Больше/i],
+  ['/game/tower', /Tower|Башня/i],
+  ['/game/coinflip', /Coin Flip|Орёл/i],
+  ['/game/vault', /Vault|Сейфы/i],
+  ['/game/roulette', /Roulette|Рулетка/i],
   ['/game/slots-classic', /Slot|Слот/i],
-  ['/game/slots-neon', /Neon|Неон/i],
 ]
 
 beforeEach(() => {

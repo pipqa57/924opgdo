@@ -5,7 +5,7 @@ import { X, Minus, Plus, Coins } from "lucide-react";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 
-/* ---------------- Buttons / chips ---------------- */
+/* ---------------- Buttons / minimal labels ---------------- */
 
 export function IconButton({
   children,
@@ -30,8 +30,8 @@ export function IconButton({
         onClick?.();
       }}
       className={cn(
-        "grid h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/60 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-95",
-        active && "border-accent/40 bg-accent/10 text-accent",
+        "grid h-10 w-10 place-items-center rounded-xl border border-gold-400/15 bg-white/[0.025] text-white/65 transition-all hover:border-gold-400/35 hover:bg-gold-400/[0.08] hover:text-white active:scale-95",
+        active && "border-gold-400/45 bg-gold-400/15 text-gold-200",
         className,
       )}
     >
@@ -40,6 +40,10 @@ export function IconButton({
   );
 }
 
+/**
+ * Типографский маркер без громоздкой «таблетки» (анти-pill).
+ * Оставляет поддерживаемые цветовые тона для статусов и редких бейджей.
+ */
 export function Chip({
   children,
   tone = "neutral",
@@ -50,17 +54,17 @@ export function Chip({
   className?: string;
 }) {
   const tones = {
-    neutral: "border-white/10 bg-white/[0.05] text-white/60",
-    jade: "border-jade-400/25 bg-jade-400/10 text-jade-300",
-    gold: "border-gold-400/25 bg-gold-400/10 text-gold-300",
-    orchid: "border-orchid-400/25 bg-orchid-400/10 text-orchid-300",
-    ruby: "border-ruby-400/25 bg-ruby-400/10 text-ruby-400",
-    sky: "border-sky-400/25 bg-sky-400/10 text-sky-300",
+    neutral: "text-white/55",
+    jade: "text-jade-300",
+    gold: "text-gold-300",
+    orchid: "text-orchid-300",
+    ruby: "text-ruby-400",
+    sky: "text-sky-300",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wide",
+        "inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase",
         tones[tone],
         className,
       )}
@@ -90,8 +94,8 @@ export function Panel({
   return (
     <section className={cn("surface overflow-hidden", className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-4 py-3 sm:px-5">
-          <h3 className="flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.14em] text-white/55">
+        <header className="flex items-center justify-between gap-3 border-b border-gold-400/[0.1] px-4 py-3.5 sm:px-5">
+          <h3 className="flex items-center gap-2 font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-200/70">
             {icon}
             {title}
           </h3>
@@ -130,7 +134,6 @@ export function Modal({
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     const prevPadding = document.body.style.paddingRight;
-    // компенсируем исчезающий скроллбар, чтобы страница не «дёргалась»
     const sbw = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = "hidden";
     if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
@@ -153,7 +156,7 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/70 backdrop-blur-md"
+            className="absolute inset-0 bg-black/75 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, y: 30, scale: 0.98 }}
@@ -163,17 +166,16 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cn(
-              "surface relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none sm:max-h-[88vh] sm:rounded-2xl",
+              "surface-gold relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none sm:max-h-[88vh] sm:rounded-2xl",
               maxWidth,
             )}
             style={{ paddingBottom: "var(--safe-bottom)" }}
           >
-            {/* ручка bottom-sheet на мобильном */}
-            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/15 sm:hidden" />
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-gold-300/25 sm:hidden" />
 
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-3 sm:px-5 sm:py-4">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gold-400/15 px-4 py-3 sm:px-5 sm:py-4">
               <div>
-                <h2 className="font-display text-lg font-bold tracking-tight text-white">
+                <h2 className="font-display text-lg font-bold tracking-tight text-gold-100">
                   {title}
                 </h2>
                 {subtitle && (
@@ -192,7 +194,7 @@ export function Modal({
               {children}
             </div>
             {footer && (
-              <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5 sm:py-4">
+              <div className="shrink-0 border-t border-gold-400/15 bg-black/30 px-4 py-3 sm:px-5 sm:py-4">
                 {footer}
               </div>
             )}
@@ -247,7 +249,7 @@ export function AmountInput({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 rounded-xl border border-white/[0.08] bg-black/30 px-2 transition-colors focus-within:border-accent/60",
+        "flex items-center gap-1 rounded-xl border border-gold-400/20 bg-black/45 px-2 transition-colors focus-within:border-gold-400/60",
         disabled && "opacity-50",
         className,
       )}
@@ -262,7 +264,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-gold-300/60 hover:bg-gold-400/10 hover:text-gold-200 disabled:opacity-30"
       >
         <Minus size={14} />
       </button>
@@ -280,9 +282,9 @@ export function AmountInput({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          className="num w-full bg-transparent py-2.5 text-center text-[15px] font-bold text-white outline-none"
+          className="num w-full bg-transparent py-2.5 text-center text-[15px] font-bold text-gold-100 outline-none"
         />
-        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[11px] sm:text-[9px] uppercase tracking-wider text-gold-300/35">
           {suffix}
         </span>
       </div>
@@ -297,7 +299,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-gold-300/60 hover:bg-gold-400/10 hover:text-gold-200 disabled:opacity-30"
       >
         <Plus size={14} />
       </button>
@@ -328,15 +330,15 @@ export function Toggle({
       }}
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200",
-        checked ? "bg-[color:var(--accent-strong)]" : "bg-white/15",
+        checked ? "bg-gold-400" : "bg-white/15",
       )}
     >
       <motion.span
         layout
         transition={{ type: "spring", stiffness: 500, damping: 32 }}
         className={cn(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-md",
-          checked ? "left-[22px]" : "left-0.5",
+          "absolute top-0.5 h-5 w-5 rounded-full bg-[#120d05] shadow-md",
+          checked ? "left-[22px]" : "left-0.5 bg-white",
         )}
       />
     </button>
@@ -361,7 +363,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-xl border border-white/[0.07] bg-black/30 p-1",
+        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-xl border border-gold-400/15 bg-black/45 p-1",
         className,
       )}
     >
@@ -378,15 +380,15 @@ export function Segmented<T extends string>({
             className={cn(
               "relative shrink-0 whitespace-nowrap rounded-lg font-semibold transition-colors",
               size === "sm"
-                ? "px-2.5 py-1 text-[11px]"
-                : "px-3.5 py-1.5 text-[13px]",
-              active ? "text-[#04120c]" : "text-white/50 hover:text-white/85",
+                ? "h-9 px-2.5 text-[11px]"
+                : "h-9 px-3.5 text-[13px]",
+              active ? "text-[#160f04]" : "text-white/50 hover:text-gold-200",
             )}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${options.map((x) => x.value).join("")}`}
-                className="absolute inset-0 rounded-lg bg-accent"
+                className="absolute inset-0 rounded-lg bg-gold-grad shadow-[0_4px_14px_-4px_rgba(229,191,115,0.6)]"
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}
               />
             )}
@@ -398,7 +400,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/* ---------------- Stat tiles ---------------- */
+/* ---------------- Stat tiles (открытый архитектурный стиль без вложенных коробок) ---------------- */
 
 export function StatTile({
   label,
@@ -414,19 +416,19 @@ export function StatTile({
   tone?: "neutral" | "jade" | "gold" | "ruby" | "orchid";
 }) {
   const tones = {
-    neutral: "text-white",
+    neutral: "text-[#f4efe6]",
     jade: "text-jade-300",
     gold: "text-gold-300",
     ruby: "text-ruby-400",
     orchid: "text-orchid-300",
   };
   return (
-    <div className="surface-2 p-4">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">
+    <div className="border-t border-gold-400/20 bg-gradient-to-b from-white/[0.025] to-transparent px-4 py-3.5">
+      <div className="mb-1.5 flex items-center justify-between">
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/40">
           {label}
         </span>
-        <span className="text-white/25">{icon}</span>
+        <span className="text-gold-400/55">{icon}</span>
       </div>
       <div
         className={cn(
@@ -436,33 +438,81 @@ export function StatTile({
       >
         {value}
       </div>
-      {hint && <div className="mt-1 text-[11px] text-white/35">{hint}</div>}
+      {hint && <div className="mt-1 text-[11px] text-white/40">{hint}</div>}
     </div>
   );
 }
 
 /* ---------------- Balance display ---------------- */
 
+export function AnimatedCoins({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
+  const [shown, setShown] = useState(value);
+  const currentRef = useRef(value);
+
+  useEffect(() => {
+    if (import.meta.env.MODE === "test") {
+      currentRef.current = value;
+      setShown(value);
+      return;
+    }
+    const start = currentRef.current;
+    const diff = value - start;
+    if (Math.abs(diff) < 0.01) {
+      currentRef.current = value;
+      setShown(value);
+      return;
+    }
+    const t0 = performance.now();
+    const dur = 360;
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = start + diff * eased;
+      currentRef.current = val;
+      setShown(val);
+      if (p < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        currentRef.current = value;
+        setShown(value);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  return <span className={cn("num", className)}>{formatCoins(shown)}</span>;
+}
+
 export function CoinAmount({
   value,
   className,
   showIcon = true,
   sign,
+  animated = false,
 }: {
   value: number;
   className?: string;
   showIcon?: boolean;
   sign?: "+" | "-";
+  animated?: boolean;
 }) {
   return (
     <span className={cn("num inline-flex items-center gap-1.5", className)}>
       {showIcon && (
-        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[11px] sm:text-[9px] font-black text-[#1d1405] shadow-[0_0_10px_rgba(229,191,115,0.45)]">
           L
         </span>
       )}
       {sign}
-      {formatCoins(value)}
+      {animated ? <AnimatedCoins value={value} /> : formatCoins(value)}
     </span>
   );
 }
@@ -482,12 +532,12 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.07] bg-white/[0.03] text-white/30">
+      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-gold-400/20 bg-gold-400/[0.04] text-gold-300/60">
         {icon}
       </div>
       <div>
-        <p className="font-display text-sm font-bold text-white/80">{title}</p>
-        {hint && <p className="mt-1 max-w-xs text-xs text-white/35">{hint}</p>}
+        <p className="font-display text-sm font-bold text-white/85">{title}</p>
+        {hint && <p className="mt-1 max-w-xs text-xs text-white/40">{hint}</p>}
       </div>
       {action}
     </div>
