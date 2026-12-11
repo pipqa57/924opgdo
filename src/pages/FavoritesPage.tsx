@@ -1,12 +1,17 @@
 import { Link } from "react-router-dom";
 import { Heart, Compass } from "lucide-react";
-import { GAMES } from "@/data/games";
+import { CATALOG_BY_ID, CATALOG_GAMES, GAMES, SLOT_GAMES } from "@/data/games";
 import { GameCard } from "@/components/GameCard";
 import { useStore } from "@/store/store";
 
 export function FavoritesPage() {
   const favorites = useStore((s) => s.favorites);
-  const games = GAMES.filter((g) => favorites.includes(g.id));
+  const slotFavs = SLOT_GAMES.filter((g) => favorites.includes(g.id));
+  // Избранные автоматы собираются в один пункт «Слоты»; сами игровые id при
+  // этом не теряются — их видно списком под карточкой группы.
+  const games = [...GAMES.filter((g) => favorites.includes(g.id) && g.family !== "slots")];
+  if (slotFavs.length > 0 && CATALOG_BY_ID.slots) games.unshift(CATALOG_BY_ID.slots);
+  void CATALOG_GAMES;
 
   return (
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
@@ -19,6 +24,12 @@ export function FavoritesPage() {
             {games.length
               ? `${games.length} игр в вашей коллекции`
               : "Добавляйте игры сердечком на карточке"}
+          {slotFavs.length > 0 && (
+            <>
+              {" · "}
+              автоматы в избранном: {slotFavs.map((g) => g.name).join(", ")}
+            </>
+          )}
           </p>
         </div>
         <Link to="/games" className="btn-line py-2">
@@ -43,7 +54,7 @@ export function FavoritesPage() {
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 lg:gap-3">
           {games.map((g) => (
-            <GameCard key={g.id} game={g} />
+            <GameCard key={g.id} game={g} to={g.id === "slots" ? "/slots" : undefined} />
           ))}
         </div>
       )}

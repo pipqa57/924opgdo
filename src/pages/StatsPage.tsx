@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
-import { GAMES, GAMES_BY_ID } from "@/data/games";
+import { CATALOG_GAMES, catalogIdOf, getGame } from "@/data/games";
 import {
   cn,
   formatCoins,
@@ -95,7 +95,7 @@ export function StatsPage() {
       Object.entries(stats.perGame)
         .map(([id, v]) => ({
           id,
-          game: GAMES_BY_ID[id],
+          game: getGame(id),
           ...v,
           net: v.won - v.wagered,
         }))
@@ -136,7 +136,15 @@ export function StatsPage() {
     () => [...bets].sort((a, b) => b.multiplier - a.multiplier).slice(0, 5),
     [bets],
   );
-  const distinctGames = Object.keys(stats.perGame).length;
+  /*
+   * Слоты в каталоге — один режим, поэтому шесть автоматов не должны
+   * выглядеть как шесть изученных игр. Рулетка считается по своему id.
+   */
+  const distinctGames = new Set(
+    Object.keys(stats.perGame)
+      .filter((id) => (stats.perGame[id]?.plays ?? 0) > 0)
+      .map(catalogIdOf),
+  ).size;
 
   return (
     <AccountLayout
@@ -447,7 +455,7 @@ export function StatsPage() {
                 },
                 {
                   label: "Игр изучено",
-                  value: `${distinctGames}/${GAMES.length}`,
+                  value: `${distinctGames}/${CATALOG_GAMES.length}`,
                   icon: Target,
                 },
                 { label: "XP накоплено", value: formatCoins(xp), icon: Coins },

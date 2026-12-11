@@ -160,6 +160,17 @@ export function RocketGame() {
 
   /* ------------------------------------------------------------- расчёты */
 
+  /**
+   * Сцена вернулась в idle. Движок уже нарисовал ракету на площадке —
+   * здесь синхронизируем только React-состояние.
+   */
+  const handleIdle = useCallback(() => {
+    if (phaseRef.current !== "crashed") return;
+    setPhase("idle");
+    setMultiplier(1);
+    setCrashAt(null);
+  }, []);
+
   const finalizeCrash = useCallback(
     (crash: number) => {
       setPhase("crashed");
@@ -193,13 +204,8 @@ export function RocketGame() {
         clientSeed: meta?.clientSeed,
         nonce: meta?.nonce,
       });
-      window.setTimeout(() => {
-        if (phaseRef.current !== "crashed") return;
-        engineRef.current?.reset();
-        setPhase("idle");
-        setMultiplier(1);
-        setCrashAt(null);
-      }, 2400);
+      // Возврат в idle делает движок (единый владелец таймера краша):
+      // он сам очищает таймер при unmount и повторном запуске.
     },
     [finishBet, persistHistory, pushToast],
   );
@@ -418,12 +424,8 @@ export function RocketGame() {
     onTick: (m: number) => setMultiplier(m),
     onAutoCashout: () => settleRound({ auto: true }),
     onCrash: (crash: number) => finalizeCrash(crash),
+    onIdle: () => handleIdle(),
   });
-  callbacksRef.current = {
-    onTick: (m: number) => setMultiplier(m),
-    onAutoCashout: () => settleRound({ auto: true }),
-    onCrash: (crash: number) => finalizeCrash(crash),
-  };
 
   useEffect(() => {
     const base = canvasRef.current;
@@ -432,6 +434,7 @@ export function RocketGame() {
       onTick: (m) => callbacksRef.current.onTick(m),
       onAutoCashout: () => callbacksRef.current.onAutoCashout(),
       onCrash: (crash) => callbacksRef.current.onCrash(crash),
+      onIdle: () => callbacksRef.current.onIdle(),
     });
     engineRef.current = engine;
     engine.attach(base, accentHex, reducedMotion);
@@ -842,32 +845,41 @@ export function RocketGame() {
             aria-label="График полёта ракеты"
             className="h-full w-full touch-none select-none"
           />
+          {/*
+           * Ракета рисуется на canvas в idle (у стартовой площадки), поэтому
+           * центральная иконка-заглушка убрана: она дублировала ракету и
+           * создавала ощущение «ракета исчезла». Здесь только подпись.
+           */}
           <AnimatePresence>
             {phase === "idle" && (
-              <motion.div
+              <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-0 grid place-items-center"
+                className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-caption text-text-3"
               >
-                <div className="text-center">
-                  <motion.div
-                    animate={reducedMotion ? undefined : { y: [0, -8, 0] }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                    className="mx-auto mb-3"
-                  >
-                    <RocketIcon size={48} className="text-brand opacity-60" />
-                  </motion.div>
-                  <p className="font-display text-sm font-bold text-text-2">
-                    Готовы к запуску?
-                  </p>
-                  <p className="mt-1 text-xs text-text-3">
-                    Сделайте ставку и запустите ракету
-                  </p>
-                  <p className="mt-2 hidden text-caption uppercase tracking-[0.18em] text-text-3 sm:block">
-                    пробел — ставка и вывод
-                  </p>
-                </div>
+                Ракета на старте · сделайте ставку и запустите
+                <span className="mx-2 hidden sm:inline">·</span>
+                <span className="hidden sm:inline">пробел — ставка и вывод</span>
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          {/* Результат раунда — в углу, чтобы не закрывать сцену и ракету */}
+          <AnimatePresence>
+            {phase === "crashed" && crashAt !== null && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                className="pointer-events-none absolute right-3 top-3 rounded-md border border-loss/40 bg-loss/15 px-2.5 py-1.5 text-right backdrop-blur-sm"
+              >
+                <p className="text-caption font-semibold uppercase tracking-[0.08em] text-loss">
+                  Краш
+                </p>
+                <p className="num text-title font-bold text-text-1">
+                  {formatMultiplier(crashAt)}
+                </p>
               </motion.div>
             )}
           </AnimatePresence>

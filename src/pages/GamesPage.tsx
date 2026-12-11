@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, LayoutGrid, Heart, X } from "lucide-react";
-import { GAMES, CATEGORY_LABELS } from "@/data/games";
+import { CATALOG_GAMES, CATEGORY_LABELS, SLOT_GAMES } from "@/data/games";
 import { GameCard } from "@/components/GameCard";
+import { GameArt } from "@/components/GameArt";
+import { Link } from "react-router-dom";
+import { sfx } from "@/lib/sound";
 import { useStore } from "@/store/store";
 import { cn } from "@/lib/format";
-import type { GameCategory } from "@/types";
+import type { GameCategory, GameMeta } from "@/types";
 
 type Sort = "popular" | "name" | "rtp" | "new";
 
@@ -19,7 +22,7 @@ export function GamesPage() {
   const [onlyFav, setOnlyFav] = useState(false);
 
   const filtered = useMemo(() => {
-    let list = [...GAMES];
+    let list = [...CATALOG_GAMES];
     if (onlyFav) list = list.filter((g) => favorites.includes(g.id));
     if (category === "favorites")
       list = list.filter((g) => favorites.includes(g.id));
@@ -31,6 +34,12 @@ export function GamesPage() {
         (g) =>
           g.name.toLowerCase().includes(q) ||
           g.nameRu.toLowerCase().includes(q) ||
+          // поиск по названию автомата находит и группу «Слоты»
+          (g.family === "slots" &&
+            SLOT_GAMES.some(
+              (m) =>
+                m.name.toLowerCase().includes(q) || m.nameRu.toLowerCase().includes(q),
+            )) ||
           g.tagline.toLowerCase().includes(q) ||
           g.description.toLowerCase().includes(q),
       );
@@ -59,13 +68,16 @@ export function GamesPage() {
     key: GameCategory | "all" | "favorites";
     count: number;
   }[] = [
-    { key: "all", count: GAMES.length },
+    { key: "all", count: CATALOG_GAMES.length },
     {
       key: "originals",
-      count: GAMES.filter((g) => g.category === "originals").length,
+      count: CATALOG_GAMES.filter((g) => g.category === "originals").length,
     },
-    { key: "slots", count: GAMES.filter((g) => g.category === "slots").length },
-    { key: "table", count: GAMES.filter((g) => g.category === "table").length },
+    { key: "slots", count: SLOT_GAMES.length },
+    {
+      key: "table",
+      count: CATALOG_GAMES.filter((g) => g.category === "table").length,
+    },
     { key: "favorites", count: favorites.length },
   ];
 
@@ -78,7 +90,7 @@ export function GamesPage() {
             <LayoutGrid size={22} className="hidden text-brand sm:block" /> Каталог игр
           </h1>
           <p className="mt-0.5 text-body-sm text-text-3 sm:mt-1 sm:text-body-sm">
-            {GAMES.length} рабочих режимов · ничего не заблокировано
+            {CATALOG_GAMES.length} режимов · слоты собраны в один раздел
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -186,11 +198,52 @@ export function GamesPage() {
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
-          {filtered.map((g) => (
-            <GameCard key={g.id} game={g} />
-          ))}
+          {filtered.map((g) =>
+            g.id === "slots" ? (
+              <SlotsCatalogCard key={g.id} game={g} />
+            ) : (
+              <GameCard key={g.id} game={g} />
+            ),
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Пункт каталога для группы «Слоты»: ведёт на витрину автоматов `/slots`,
+ * а не на один конкретный автомат. Раньше здесь было шесть почти одинаковых
+ * карточек, хотя механика у них одна.
+ */
+function SlotsCatalogCard({ game }: { game: GameMeta }) {
+  return (
+    <div className="group relative sm:col-span-2">
+      <Link
+        to="/slots"
+        onClick={() => sfx.click()}
+        className="card-hover flex h-full items-stretch overflow-hidden rounded-2xl border border-line-strong bg-surface/60"
+      >
+        <div className="relative w-28 shrink-0 overflow-hidden sm:w-40">
+          <GameArt kind={game.art} accent={game.accent} seed={6} className="h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface/90" />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-brand/15 px-1.5 py-0.5 text-caption font-bold uppercase tracking-wider text-brand">
+              {SLOT_GAMES.length} автоматов
+            </span>
+            <span className="num text-caption font-bold text-win">{game.rtp}%</span>
+          </div>
+          <p className="truncate font-display text-body font-bold text-text-1">
+            {game.nameRu}
+          </p>
+          <p className="truncate text-caption text-text-3">{game.mechanics}</p>
+          <p className="mt-0.5 line-clamp-2 text-caption text-text-2">
+            {game.description}
+          </p>
+        </div>
+      </Link>
     </div>
   );
 }

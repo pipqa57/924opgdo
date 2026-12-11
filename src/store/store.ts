@@ -36,7 +36,7 @@ const MAX_TX = 400;
 const MAX_BETS = 600;
 const MAX_ACTIVITY = 150;
 /** Версия схемы persist: v2 добавила activeRounds, pushes, clientSeed, nonce. */
-export const STORE_VERSION = 2;
+export const STORE_VERSION = 3;
 
 export interface ToastPayload {
   title: string;
@@ -1044,6 +1044,40 @@ const useStoreBase = create<State>()(
           state.settings.clientSeed = randomHex(8);
         }
         state.settings.nonce = state.settings.nonce ?? 0;
+        if (version < 3) {
+          /*
+           * Колесо переработано в европейскую рулетку. Прогресс не теряем:
+           * статистика, избранное и «недавние» переносятся на новый id,
+           * старые записи истории продолжают открываться по алиасу.
+           */
+          const stats = state.stats ?? emptyStats();
+          const legacy = stats.perGame?.wheel;
+          if (legacy) {
+            const target = stats.perGame.roulette ?? {
+              plays: 0,
+              wins: 0,
+              pushes: 0,
+              wagered: 0,
+              won: 0,
+            };
+            stats.perGame.roulette = {
+              plays: target.plays + legacy.plays,
+              wins: target.wins + legacy.wins,
+              pushes: target.pushes + legacy.pushes,
+              wagered: target.wagered + legacy.wagered,
+              won: target.won + legacy.won,
+            };
+            delete stats.perGame.wheel;
+          }
+          // Открытый раунд колеса закрывается как есть: исход и ставка
+          // сохранены, поэтому выплата произойдёт по правилам прежнего раунда.
+          state.favorites = Array.from(
+            new Set((state.favorites ?? []).map((id) => (id === "wheel" ? "roulette" : id))),
+          );
+          state.recent = Array.from(
+            new Set((state.recent ?? []).map((id) => (id === "wheel" ? "roulette" : id))),
+          );
+        }
         state.stats = { ...emptyStats(), ...(state.stats ?? {}) };
         return state as State;
       },

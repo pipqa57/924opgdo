@@ -20,7 +20,7 @@ import { cn, formatCoins } from "@/lib/format";
 import { ACCENT_LIST } from "@/lib/theme";
 import { Toggle, Modal } from "@/components/ui";
 import { sfx } from "@/lib/sound";
-import { GAMES } from "@/data/games";
+import { CATALOG_GAMES } from "@/data/games";
 import { InstallCard } from "@/components/InstallCard";
 
 export function SettingsPage() {
@@ -294,7 +294,7 @@ export function SettingsPage() {
                 </div>
                 <div>
                   <p className="text-text-3">Игр в каталоге</p>
-                  <p className="num font-bold text-text-1">{GAMES.length}</p>
+                  <p className="num font-bold text-text-1">{CATALOG_GAMES.length}</p>
                 </div>
                 <div>
                   <p className="text-text-3">Изучено</p>

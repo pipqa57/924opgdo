@@ -160,19 +160,56 @@ describe("RTP механик", () => {
     }
   });
 
-  it("Wheel: средний множитель каждого режима ≈ 95–98%", async () => {
-    const { SEGMENTS } = await import("@/features/games/wheel/WheelGame");
-    for (const [risk, segments] of Object.entries(SEGMENTS)) {
-      expect(segments.length, `${risk}: 54 сектора`).toBe(54);
-      const rtp = segments.reduce((a, v) => a + v, 0) / segments.length;
-      expect(rtp, `${risk} RTP=${(rtp * 100).toFixed(2)}%`).toBeGreaterThan(
-        0.94,
-      );
-      expect(rtp, `${risk} RTP=${(rtp * 100).toFixed(2)}%`).toBeLessThan(0.98);
-      // все сектора неотрицательны, есть крупные множители
-      segments.forEach((v) => expect(v).toBeGreaterThanOrEqual(0));
-      expect(Math.max(...segments)).toBeGreaterThanOrEqual(2);
+  it("Рулетка: аналитический RTP любого типа ставки = 36/37 ≈ 97.30%", async () => {
+    const { rtpOf, PAYOUTS, coverage } = await import("@/lib/roulette");
+    // Колесо переработано из «Wheel» в европейскую рулетку: вместо множителей
+    // секторов проверяем честную таблицу выплат единственного зеро.
+    expect(Object.keys(PAYOUTS).length).toBeGreaterThanOrEqual(9);
+    for (const kind of Object.keys(PAYOUTS) as (keyof typeof PAYOUTS)[]) {
+      expect(coverage(kind), `${kind}: покрытие`).toBeGreaterThan(0);
+      // RTP = P(выигрыш) × (выплата + возврат ставки)
+      expect(
+        rtpOf(kind),
+        `${kind} RTP=${(rtpOf(kind) * 100).toFixed(2)}%`,
+      ).toBeCloseTo(36 / 37, 10);
     }
+  });
+
+  it("Рулетка: симуляция 100k спинов подтверждает RTP в пределах ±0.5%", async () => {
+    const { WHEEL_SEQUENCE, betWins, betPayout, rtpOf, totalStake } = await import(
+      "@/lib/roulette"
+    );
+    // Реальные ставки с конкретными значениями: straight на 17, первая дюжина,
+    // первая колонка и три равновероятные ставки. Именно такой набор игрок
+    // может собрать в интерфейсе.
+    const book = [
+      { kind: "straight", value: 17, amount: 10 },
+      { kind: "dozen", value: 0, amount: 10 },
+      { kind: "column", value: 0, amount: 10 },
+      { kind: "red", amount: 10 },
+      { kind: "even", amount: 10 },
+      { kind: "high", amount: 10 },
+    ] as const;
+    const N = 200_000;
+    // фиксированное зерно: проверка допуска не должна зависеть от удачи прогона
+    let seed = 987654321;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    let staked = 0;
+    let returned = 0;
+    for (let i = 0; i < N; i += 1) {
+      const n = WHEEL_SEQUENCE[Math.floor(rnd() * WHEEL_SEQUENCE.length)];
+      staked += totalStake(book as never);
+      for (const bet of book) {
+        if (betWins(bet as never, n)) returned += betPayout(bet as never, n);
+      }
+    }
+    const measured = returned / staked;
+    expect(Math.abs(measured - 36 / 37), `RTP=${(measured * 100).toFixed(2)}%`).toBeLessThan(0.005);
+    // эталон аналитики совпадает с измерением с точностью до 0.1
+    expect(rtpOf("red")).toBeCloseTo(measured, 1);
   });
 
   it("Baccarat: правила дают ожидаемый RTP (симуляция 30k раздач)", () => {

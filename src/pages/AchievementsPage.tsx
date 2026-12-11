@@ -32,7 +32,7 @@ import {
 } from "@/data/achievements";
 import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
-import { GAMES } from "@/data/games";
+import { catalogIdOf } from "@/data/games";
 import { cn, formatCoins, formatDate } from "@/lib/format";
 import { Segmented } from "@/components/ui";
 import type { AchievementDef } from "@/types";
@@ -81,8 +81,12 @@ export function AchievementsPage() {
       level: level.level,
       distinctGames: Object.keys(stats.perGame).length,
       dailyStreak: daily.streak,
-      allGames: GAMES.filter((g) => (stats.perGame[g.id]?.plays ?? 0) > 0)
-        .length,
+      // Слоты — один режим каталога: шесть автоматов не дают шесть «открытий»
+      allGames: new Set(
+        Object.keys(stats.perGame)
+          .filter((id) => (stats.perGame[id]?.plays ?? 0) > 0)
+          .map(catalogIdOf),
+      ).size,
     }),
     [stats, transactions, level.level, daily.streak],
   );

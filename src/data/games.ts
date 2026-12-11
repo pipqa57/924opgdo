@@ -37,9 +37,9 @@ export const GAMES: GameMeta[] = [
     id: "dice",
     name: "Dice",
     nameRu: "Кости",
-    tagline: "Настрой шанс и множитель",
+    tagline: "Порог и сторона: меньше или больше",
     description:
-      "Выберите порог выпадения и настройте вероятность победы. Чем ниже шанс — тем выше множитель. Всё прозрачно, всё на криптографии.",
+      "Вы сами задаёте порог от 2 до 98 и сторону — «меньше» или «больше». Вероятность победы равна ширине выбранного диапазона, множитель = 99 / вероятность. Один клик — один бросок, раунд длится мгновение.",
     category: "originals",
     art: "dice",
     accent: "azure",
@@ -68,9 +68,9 @@ export const GAMES: GameMeta[] = [
     id: "limbo",
     name: "Limbo",
     nameRu: "Лимбо",
-    tagline: "Задай цель — поймай множитель",
+    tagline: "Целевой множитель вместо порога",
     description:
-      "Укажите целевой множитель, и посмотрите, упадёт ли случайный результат выше цели. Быстрые раунды, чистая математика.",
+      "Вы задаёте не вероятность, а желаемый множитель: шанс победы 99 / цель. Стороны и диапазона здесь нет — только «результат не ниже цели». Для выбора порога и стороны используйте «Кости».",
     category: "originals",
     art: "limbo",
     accent: "azure",
@@ -95,16 +95,22 @@ export const GAMES: GameMeta[] = [
     volatility: "Средняя",
   },
   {
-    id: "wheel",
-    name: "Wheel",
-    nameRu: "Колесо",
-    tagline: "Крути колесо удачи",
+    /*
+     * Колесо переработано в европейскую рулетку: у него другой игровой цикл
+     * (несколько ставок на диапазоны чисел + один спин), другой выбор игрока
+     * (распределение риска по полю) и своя математика. Прежний адрес
+     * /game/wheel остаётся рабочим алиасом, id в статистике — "roulette".
+     */
+    id: "roulette",
+    name: "European Roulette",
+    nameRu: "Рулетка",
+    tagline: "Числа, цвет, дюжины — соберите ставку",
     description:
-      "Колесо с 54 секторами и разными множителями. Плавное вращение с реалистичным замедлением и честный выбор сектора.",
+      "Европейская рулетка с одним зеро: 37 чисел и стандартные выплаты 35:1, 2:1 и 1:1. Собирайте несколько ставок за раунд и распределяйте риск по полю.",
     category: "originals",
     art: "wheel",
     accent: "lime",
-    rtp: 96,
+    rtp: 97.3,
     minBet: 10,
     maxBet: 300000,
     badge: "Новое",
@@ -116,7 +122,7 @@ export const GAMES: GameMeta[] = [
     nameRu: "Баккара",
     tagline: "Игрок, банкир или ничья",
     description:
-      "Классическая баккара с реальной раздачей и правилами добора третьей карты. Ставьте на игрока, банкира или ничью.",
+      "Решений нет: вы один раз выбираете игрока, банкира или ничью, дальше карты раздаются по фиксированным правилам добора третьей карты. Ничья возвращает ставку, на банкира — комиссия.",
     category: "table",
     art: "baccarat",
     accent: "azure",
@@ -129,9 +135,9 @@ export const GAMES: GameMeta[] = [
     id: "blackjack",
     name: "Blackjack",
     nameRu: "Блэкджек",
-    tagline: "21 — и не больше",
+    tagline: "Hit, Stand, Double — решение каждый ход",
     description:
-      "Полноценный блэкджек с ходом Hit, Stand и Double. Дилер добирает до 17, блэкджек платит 3:2.",
+      "Вы играете против дилера: на каждую карту решаете — взять, остановиться или удвоить. Дилер добирает до 17, блэкджек платит 3:2. В отличие от баккары исход зависит от ваших решений.",
     category: "table",
     art: "blackjack",
     accent: "indigo",
@@ -157,6 +163,8 @@ export const GAMES: GameMeta[] = [
     maxBet: 100000,
     volatility: "Средняя",
     slotId: "classic",
+    mechanics: "3 барабана · 3 линии · wild BAR",
+    family: "slots",
   },
   {
     id: "slots-fruit",
@@ -174,6 +182,8 @@ export const GAMES: GameMeta[] = [
     badge: "Хит",
     volatility: "Средняя",
     slotId: "fruit",
+    mechanics: "5 барабанов · 5 линий · wild и scatter",
+    family: "slots",
   },
   {
     id: "slots-diamond",
@@ -190,6 +200,8 @@ export const GAMES: GameMeta[] = [
     maxBet: 200000,
     volatility: "Высокая",
     slotId: "diamond",
+    mechanics: "5 барабанов · 7 линий · высокие множители",
+    family: "slots",
   },
   {
     id: "slots-neon",
@@ -207,6 +219,8 @@ export const GAMES: GameMeta[] = [
     badge: "Новое",
     volatility: "Средняя",
     slotId: "neon",
+    mechanics: "4 барабана · 6 линий · глитч-удвоение",
+    family: "slots",
   },
   {
     id: "slots-lucky777",
@@ -224,6 +238,8 @@ export const GAMES: GameMeta[] = [
     badge: "Эксклюзив",
     volatility: "Высокая",
     slotId: "lucky777",
+    mechanics: "3 барабана · 5 линий · джекпот за 777",
+    family: "slots",
   },
   {
     id: "slots-megaspin",
@@ -240,15 +256,89 @@ export const GAMES: GameMeta[] = [
     maxBet: 300000,
     volatility: "Высокая",
     slotId: "megaspin",
+    mechanics: "5 барабанов · 10 линий · wild на всех барабанах",
+    family: "slots",
   },
 ];
+
+/**
+ * Каталог = витрина режимов, а не список файлов.
+ *
+ * Шесть автоматов имеют один и тот же игровой цикл (ставка → вращение →
+ * выплата по линиям), поэтому в каталоге они объединены в одну категорию
+ * «Слоты». Эталоны группы (family) не дублируются в списке карточек: для
+ * группы существует отдельная точка входа /slots со сменой автомата внутри.
+ * Личная статистика, избранное и история по конкретным автоматам при этом
+ * остаются нетронутыми — ключи в сторе не меняются.
+ */
+const SLOT_GROUP_ENTRY: GameMeta = {
+  id: "slots",
+  name: "Slots",
+  nameRu: "Слоты",
+  tagline: "Шесть автоматов, одна механика",
+  description:
+    "Барабаны и линии выплат: выбирайте автомат по числу барабанов, линиям, особым символам и лимитам. Все автоматы используют один игровой цикл.",
+  category: "slots",
+  art: "slots",
+  accent: "indigo",
+  // RTP группы — по лучшему автомату в ней; у каждого автомата свой RTP
+  // вычислен движком слотов и проверен тестами.
+  rtp: 97.3,
+  minBet: 10,
+  maxBet: 300000,
+  badge: "Хит",
+  volatility: "Средняя",
+  mechanics: "6 автоматов: 3–5 барабанов, 3–10 линий",
+  family: "slots",
+};
+
+/** Карточки каталога: все режимы, но слоты представлены одним пунктом. */
+export const CATALOG_GAMES: GameMeta[] = [
+  ...GAMES.filter((g) => g.family !== "slots"),
+  SLOT_GROUP_ENTRY,
+];
+
+export const CATALOG_BY_ID: Record<string, GameMeta> = Object.fromEntries(
+  CATALOG_GAMES.map((g) => [g.id, g]),
+);
+
+/** Автоматы группы «Слоты» — для витрины /slots. */
+export const SLOT_GAMES: GameMeta[] = GAMES.filter((g) => g.family === "slots");
 
 export const GAMES_BY_ID: Record<string, GameMeta> = Object.fromEntries(
   GAMES.map((g) => [g.id, g]),
 );
 
-export const getGame = (id: string | undefined) =>
-  id ? GAMES_BY_ID[id] : undefined;
+/**
+ * Прежние идентификаторы игр. Колесо переработано в европейскую рулетку:
+ * старые ссылки `/game/wheel` продолжают открывать игру, а старые записи
+ * истории/статистики читаются по тому же правилу.
+ */
+export const GAME_ALIASES: Record<string, string> = {
+  wheel: "roulette",
+};
+
+/**
+ * Пункт каталога, к которому относится запись статистики.
+ * Все автоматы схлопываются в один режим «Слоты»: иначе «изучено игр»
+ * считало бы шесть почти одинаковых автоматов за шесть открытий.
+ */
+export function catalogIdOf(id: string): string {
+  if (id.startsWith("slots-") || id === "slots") return "slots";
+  return resolveGameId(id) ?? id;
+}
+
+/** Актуальный идентификатор для любого исторического. */
+export function resolveGameId(id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  return GAME_ALIASES[id] ?? id;
+}
+
+/** Игра по id с учётом алиасов (для истории и статистики). */
+export const getGame = (id: string | undefined) => {
+  const canonical = resolveGameId(id);
+  return canonical ? GAMES_BY_ID[canonical] : undefined;
+};
 
 export const CATEGORY_LABELS: Record<
   GameMeta["category"] | "all" | "favorites",

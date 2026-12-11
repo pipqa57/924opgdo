@@ -5,20 +5,36 @@
  * мутабельными ссылками, поэтому 60 FPS не вызывает ни одного ре-рендера
  * компонента. React получает только «тики» для цифры множителя (≈15 раз в
  * секунду), а не каждый кадр.
+ *
+ * Геометрия (камера, проекция, касательная, безопасная область) вынесена в
+ * `rocketGeometry.ts` — её проверяют чистые тесты без canvas.
  */
 
 import { flightDuration, floorMultiplier, multiplierAt } from "@/lib/crashMath";
+import {
+  curvePoints,
+  idleRocket,
+  initialCamera,
+  plotArea,
+  project,
+  safeShakePower,
+  sceneFrame,
+  updateCamera,
+  type Camera,
+  type Vec2,
+} from "./rocketGeometry";
 
 export type EnginePhase = "idle" | "flying" | "crashed" | "cashed";
 
 export interface EngineCallbacks {
   /** Множитель изменился (вызывается не чаще 15 раз в секунду). */
   onTick: (multiplier: number) => void;
-  /** Достигнут автовывод — компонент обязан немедленно рассчитать выплату. */
   /** Автовывод сработал: выплата считается по autoTarget, не по кадру. */
   onAutoCashout: () => void;
   /** Раунд завершился крашем. */
   onCrash: (crash: number) => void;
+  /** Сцена вернулась в idle (после показа результата). */
+  onIdle?: () => void;
 }
 
 interface Particle {
@@ -42,20 +58,20 @@ interface Star {
   phase: number;
 }
 
-interface Point {
-  x: number;
-  y: number;
-  m: number;
-  t: number;
-}
-
+/**
+ * Палитра сцены. Только роли цвета из DESIGN.md: рост — `win`,
+ * потеря — `loss`, монеты — `money`. Иллюстрация не выдумывает оттенки.
+ */
 const PALETTE = {
-  jade: "#00e58a",
-  jadeSoft: "#7bf0c0",
-  ruby: "#f43f5e",
-  rubySoft: "#fb7185",
-  gold: "#f2ce74",
+  win: "#22D07A",
+  winSoft: "#7BF0C0",
+  loss: "#FF4D61",
+  lossSoft: "#FB7185",
+  money: "#F5B83D",
 };
+
+/** Сколько раунд «висит» после краша, прежде чем вернуться в idle. */
+const CRASH_HOLD_MS = 2400;
 
 export class CrashEngine {
   private base: HTMLCanvasElement | null = null;
@@ -67,11 +83,9 @@ export class CrashEngine {
 
   private stars: Star[] = [];
   private particles: Particle[] = [];
-  private trail: Point[] = [];
 
   private phase: EnginePhase = "idle";
   private startTime = 0;
-  private endTime = 0;
   private crashValue = 2;
   private multiplier = 1;
   private autoTarget = 0;
@@ -82,15 +96,17 @@ export class CrashEngine {
   private shakePower = 0;
   private flashUntil = 0;
   private reducedMotion = false;
-  private accent = PALETTE.jade;
+  private accent = PALETTE.win;
 
-  /* динамическая камера: зависит только от времени и множителя, не от краша */
-  private camT = 6;
-  private camLnM = Math.log(2);
-  private rocketAngle = -Math.PI / 9;
+  private camera: Camera = initialCamera();
+  private rocketAngle = 0;
+  private rocketPos: Vec2 = { x: 0, y: 0 };
   /** Накопители спавна — отвязывают густоту частиц от FPS. */
   private emitAcc = 0;
-  private starAcc = 0;
+  private lastElapsed = 0;
+  private crashHoldTimer: ReturnType<typeof setTimeout> | null = null;
+  private canDraw = true;
+  private ro: ResizeObserver | null = null;
 
   constructor(private cb: EngineCallbacks) {}
 
@@ -103,7 +119,7 @@ export class CrashEngine {
     } catch {
       this.ctx = null;
     }
-    this.accent = accent || PALETTE.jade;
+    this.accent = accent || PALETTE.win;
     this.reducedMotion = reducedMotion;
     this.resize();
     this.seedStars();
@@ -114,13 +130,13 @@ export class CrashEngine {
   detach() {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.clearCrashTimer();
     this.ro?.disconnect();
     this.ro = null;
     this.ctx = null;
     this.base = null;
+    this.particles = [];
   }
-
-  private ro: ResizeObserver | null = null;
 
   private observeSize() {
     if (!this.base || typeof ResizeObserver === "undefined") return;
@@ -130,7 +146,7 @@ export class CrashEngine {
   }
 
   setAccent(color: string) {
-    this.accent = color || PALETTE.jade;
+    this.accent = color || PALETTE.win;
   }
 
   setReducedMotion(value: boolean) {
@@ -150,19 +166,19 @@ export class CrashEngine {
       try {
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       } catch {
-        /* окружение без полноценного base (SSR/jsdom) */
+        /* окружение без полноценного canvas (SSR/jsdom) */
       }
     }
+    // после resize ракета заново ограничивается безопасной областью
+    this.rocketPos = this.computeRocketPosition();
     this.seedStars();
-    if (this.phase === "idle") this.safeDraw();
+    this.safeDraw();
   }
 
   /**
-   * Отрисовка никогда не должна ронять раунд: в окружениях без base
+   * Отрисовка никогда не должна ронять раунд: в окружениях без canvas
    * (SSR, jsdom, старые браузеры) движок продолжает считать время и краш.
    */
-  private canDraw = true;
-
   private safeDraw(now = performance.now()) {
     if (!this.ctx || !this.canDraw) return;
     try {
@@ -174,37 +190,39 @@ export class CrashEngine {
 
   private seedStars() {
     const count = Math.round((this.width * this.height) / 9000);
-    this.stars = Array.from({ length: Math.min(140, Math.max(30, count)) }, () => ({
-      x: Math.random() * this.width,
-      y: Math.random() * this.height,
-      r: 0.3 + Math.random() * 1.25,
-      depth: 0.25 + Math.random() * 0.9,
-      twinkle: 0.4 + Math.random() * 2.4,
-      phase: Math.random() * Math.PI * 2,
-    }));
+    this.stars = Array.from(
+      { length: Math.min(140, Math.max(30, count)) },
+      () => ({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        r: 0.3 + Math.random() * 1.25,
+        depth: 0.25 + Math.random() * 0.9,
+        twinkle: 0.4 + Math.random() * 2.4,
+        phase: Math.random() * Math.PI * 2,
+      }),
+    );
   }
 
   /* ------------------------------------------------------------ round API */
 
-  /** Запуск раунда: crash — точка взрыва, всё остальное считается по кривой. */
   /**
    * @param startedAt метка в шкале performance.now(). Для восстановления
-   * раунда после перезагрузки передавайте performance.now() - прошедшее время:
+   * раунда после перезагрузки передайте performance.now() - прошедшее время:
    * performance.now() начинается заново при загрузке страницы.
    */
   launch(crash: number, startedAt = performance.now()) {
+    this.clearCrashTimer();
     this.phase = "flying";
     // Честная точка краша: 1.00× при мгновенном взрыве, без «минимальных 1.01»
     this.crashValue = Number.isFinite(crash) ? Math.max(1, crash) : 1;
     this.startTime = startedAt;
-    this.endTime = 0;
     this.multiplier = 1;
-    this.trail = [{ x: 0, y: this.height, m: 1, t: 0 }];
+    this.lastElapsed = 0;
     this.particles = [];
     this.flashUntil = 0;
-    this.camT = 6;
-    this.camLnM = Math.log(2);
-    this.rocketAngle = -Math.PI / 9;
+    this.camera = initialCamera();
+    this.rocketAngle = 0;
+    this.rocketPos = this.computeRocketPosition();
     this.emitAcc = 0;
     this.cb.onTick(1);
   }
@@ -226,17 +244,25 @@ export class CrashEngine {
 
   /** Игрок забрал выигрыш — раунд продолжается, но уже без ставки. */
   markCashed() {
+    if (this.phase !== "flying") return;
     this.phase = "cashed";
     this.spawnCoins();
   }
 
-  /** Возврат к свободному полю. */
+  /**
+   * Возврат к свободному полю. Ракета остаётся на стартовой площадке —
+   * пустого графика с одинокой иконкой больше нет.
+   */
   reset() {
+    this.clearCrashTimer();
     this.phase = "idle";
     this.multiplier = 1;
     this.crashValue = 2;
-    this.trail = [];
+    this.lastElapsed = 0;
     this.particles = [];
+    this.camera = initialCamera();
+    this.rocketAngle = 0;
+    this.rocketPos = this.computeRocketPosition();
     this.cb.onTick(1);
     this.safeDraw();
   }
@@ -249,13 +275,33 @@ export class CrashEngine {
     return this.phase;
   }
 
+  /** Текущее время полёта (для внешних таймеров и «двигателя»). */
+  get elapsedSeconds() {
+    return this.lastElapsed;
+  }
+
+  /**
+   * Геометрия сцены в текущем кадре. Публичный геттер нужен, чтобы
+   * компонент и тесты могли проверить, что ракета внутри поля.
+   */
+  get scene() {
+    return { rocket: this.rocketPos, angle: this.rocketAngle, phase: this.phase };
+  }
+
   /* ----------------------------------------------------------- simulation */
 
   /** Мягкая тряска экрана (мгновенная, без анимации в CSS). */
   shake(power = 14, ms = 520) {
     if (this.reducedMotion) return;
-    this.shakePower = power;
+    this.shakePower = safeShakePower(this.width, this.height, power);
     this.shakeUntil = performance.now() + ms;
+  }
+
+  private clearCrashTimer() {
+    if (this.crashHoldTimer !== null) {
+      clearTimeout(this.crashHoldTimer);
+      this.crashHoldTimer = null;
+    }
   }
 
   private spawnCoins() {
@@ -269,7 +315,7 @@ export class CrashEngine {
           life: 1,
           maxLife: 0.9 + Math.random() * 0.5,
           size: 2 + Math.random() * 3,
-          hue: 175 + Math.random() * 40,
+          hue: 42 + Math.random() * 8,
           kind: "coin",
         });
       }
@@ -279,7 +325,7 @@ export class CrashEngine {
 
   private spawnBurst() {
     if (!this.reducedMotion) {
-      const { x, y } = this.headPosition();
+      const { x, y } = this.rocketPos;
       for (let i = 0; i < 70; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 90 + Math.random() * 460;
@@ -300,20 +346,30 @@ export class CrashEngine {
     this.flashUntil = performance.now() + 220;
   }
 
+  /**
+   * Выхлоп в ЛОКАЛЬНОЙ системе ракеты: частицы уходят назад по корпусу,
+   * поэтому при наклоне они летят по оси сопла, а не горизонтально.
+   */
   private emitExhaust() {
     if (this.reducedMotion) return;
-    const { x, y } = this.headPosition();
+    const { x, y } = this.rocketPos;
+    const cos = Math.cos(this.rocketAngle);
+    const sin = Math.sin(this.rocketAngle);
+    const backX = -cos;
+    const backY = -sin;
     const count = this.multiplier > 6 ? 3 : 2;
     for (let i = 0; i < count; i++) {
+      const speed = 120 + Math.random() * 190;
+      const spread = (Math.random() - 0.5) * 70;
       this.particles.push({
-        x: x - 10 - Math.random() * 8,
-        y: y + (Math.random() - 0.5) * 8,
-        vx: -140 - Math.random() * 180,
-        vy: (Math.random() - 0.5) * 60 + 40,
+        x: x + backX * 13 + (Math.random() - 0.5) * 4,
+        y: y + backY * 13 + (Math.random() - 0.5) * 4,
+        vx: backX * speed - sin * spread,
+        vy: backY * speed + cos * spread,
         life: 1,
-        maxLife: 0.32 + Math.random() * 0.4,
+        maxLife: 0.3 + Math.random() * 0.4,
         size: 1.4 + Math.random() * 2.6,
-        hue: 160 + Math.random() * 36,
+        hue: 150 + Math.random() * 40,
         kind: "spark",
       });
     }
@@ -342,57 +398,32 @@ export class CrashEngine {
 
   /* ------------------------------------------------------------- geometry */
 
-  /** Доступная площадь графика с отступами под подписи осей. */
-  private plot() {
-    const padL = 52;
-    const padR = 26;
-    const padT = 26;
-    const padB = 34;
-    return {
-      x: padL,
-      y: padT,
-      w: Math.max(40, this.width - padL - padR),
-      h: Math.max(40, this.height - padT - padB),
-    };
-  }
-
-  private headPosition() {
-    const last = this.trail[this.trail.length - 1];
-    if (!last) return { x: this.plot().x, y: this.plot().y + this.plot().h };
-    return { x: last.x, y: last.y };
+  private computeRocketPosition(): Vec2 {
+    if (this.phase === "idle" || this.width <= 0 || this.height <= 0) {
+      return idleRocket(Math.max(1, this.width), Math.max(1, this.height));
+    }
+    const frame = sceneFrame({
+      width: this.width,
+      height: this.height,
+      camera: this.camera,
+      elapsed: this.lastElapsed,
+      value: this.multiplier,
+      crash: this.crashValue,
+      angleSmoothing: 1,
+    });
+    return frame.rocket;
   }
 
   /* ----------------------------------------------------------------- loop */
 
-  /**
-   * Камера графика. Не зависит от crashValue: по X — время полёта,
-   * по Y — логарифм множителя. Поэтому положение ракеты не выдаёт краш,
-   * а ощущение скорости одинаково для 1.2× и 100×.
-   */
-  private updateCamera(elapsed: number, value: number, dt: number) {
-    const targetT = Math.max(6, elapsed / 0.82);
-    const targetM = Math.max(2, value * 1.22);
-    const k = 1 - Math.exp(-dt / 0.18);
-    if (targetT > this.camT) this.camT += (targetT - this.camT) * k;
-    const targetLn = Math.log(targetM);
-    if (targetLn > this.camLnM) this.camLnM += (targetLn - this.camLnM) * k;
-  }
-
-  /** Проекция (время, множитель) → экран. */
-  private project(t: number, m: number): { x: number; y: number } {
-    const plot = this.plot();
-    const x = plot.x + (t / this.camT) * plot.w;
-    const frac = Math.log(Math.max(1, m)) / this.camLnM;
-    const y = plot.y + plot.h - Math.min(1.05, frac) * plot.h;
-    return { x, y };
-  }
-
   private advance(now: number) {
     if (this.phase !== "flying" && this.phase !== "cashed") return;
-    const dt = Math.min(0.05, Math.max(0, (now - (this.lastFrameAt || now)) / 1000));
+    const dt = Math.min(
+      0.05,
+      Math.max(0, (now - (this.lastFrameAt || now)) / 1000),
+    );
     const elapsed = Math.max(0, (now - this.startTime) / 1000);
-    const duration = this.flightDurationOf(this.crashValue);
-    this.endTime = duration;
+    const duration = flightDuration(this.crashValue);
 
     // раунд начался и завершился между кадрами: мгновенный взрыв на 1.00×
     if (duration <= 0) {
@@ -402,7 +433,7 @@ export class CrashEngine {
 
     // раунд уже истёк, пока страница была закрыта или перезагружена:
     // краш фиксируется сразу, без шанса «успеть» вывести на огромном множителе
-    if (elapsed >= duration && this.trail.length <= 1) {
+    if (elapsed >= duration && this.lastElapsed === 0) {
       this.crash(now);
       return;
     }
@@ -413,11 +444,20 @@ export class CrashEngine {
     this.multiplier = value;
     this.lastElapsed = elapsed;
 
-    this.updateCamera(elapsed, value, dt);
+    this.camera = this.cameraTarget(elapsed, value, dt);
 
-    const head = this.project(elapsed, value);
-    this.trail.push({ x: head.x, y: head.y, m: value, t: elapsed });
-    if (this.trail.length > 420) this.trail.splice(0, this.trail.length - 420);
+    const frame = sceneFrame({
+      width: this.width,
+      height: this.height,
+      camera: this.camera,
+      elapsed,
+      value,
+      crash: this.crashValue,
+      angleSmoothing: this.reducedMotion ? 1 : 0.2,
+      previousAngle: this.rocketAngle,
+    });
+    this.rocketPos = frame.rocket;
+    this.rocketAngle = frame.angle;
 
     // выхлоп по аккумулятору: одинаково на 60 и 144 Гц
     this.emitAcc += (this.multiplier > 6 ? 90 : 60) * dt;
@@ -446,28 +486,35 @@ export class CrashEngine {
     if (elapsed >= duration) this.crash(now);
   }
 
-  /** Текущее время полёта (для внешних таймеров и «двигателя»). */
-  get elapsedSeconds() {
-    return this.lastElapsed;
-  }
-
-  private lastElapsed = 0;
-
-  private flightDurationOf(crash: number) {
-    return flightDuration(crash);
+  private cameraTarget(elapsed: number, value: number, dt: number): Camera {
+    return updateCamera(this.camera, elapsed, value, dt);
   }
 
   private crash(now: number) {
+    if (this.phase === "crashed") return;
     this.phase = "crashed";
     this.multiplier = this.crashValue;
+    // ракета остаётся на последней точке графика
+    this.rocketPos = this.computeRocketPosition();
     this.spawnBurst();
     this.cb.onTick(floorMultiplier(this.crashValue));
     this.cb.onCrash(this.crashValue);
     this.shakeUntil = now + 260;
+    // Через паузу сцена возвращается к стартовой площадке с видимой ракетой.
+    this.clearCrashTimer();
+    this.crashHoldTimer = setTimeout(() => {
+      this.crashHoldTimer = null;
+      if (this.phase !== "crashed") return;
+      this.reset();
+      this.cb.onIdle?.();
+    }, CRASH_HOLD_MS);
   }
 
   private loop = (now: number) => {
-    const dt = Math.min(0.05, Math.max(0, (now - (this.lastFrameAt || now)) / 1000));
+    const dt = Math.min(
+      0.05,
+      Math.max(0, (now - (this.lastFrameAt || now)) / 1000),
+    );
     this.lastFrameAt = now;
 
     this.advance(now);
@@ -488,38 +535,50 @@ export class CrashEngine {
 
     ctx.clearRect(0, 0, w, h);
 
-    // фон: глубокий градиент + радиальное свечение в цвет акцента
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "rgba(9,12,18,0.96)");
-    bg.addColorStop(1, "rgba(4,6,10,0.99)");
+    bg.addColorStop(0, "rgba(11,14,20,0.98)");
+    bg.addColorStop(1, "rgba(6,8,13,0.99)");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    const glow = ctx.createRadialGradient(w * 0.18, h * 0.9, 0, w * 0.18, h * 0.9, h * 1.1);
-    glow.addColorStop(0, crashed ? "rgba(244,63,94,0.16)" : "rgba(0,229,138,0.13)");
+    const glow = ctx.createRadialGradient(
+      w * 0.18,
+      h * 0.9,
+      0,
+      w * 0.18,
+      h * 0.9,
+      h * 1.1,
+    );
+    glow.addColorStop(
+      0,
+      crashed ? "rgba(255,77,97,0.16)" : "rgba(34,208,122,0.12)",
+    );
     glow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
     this.drawStars(now, flying);
     this.drawGrid();
+    this.drawLaunchPad();
 
     const shake = now < this.shakeUntil && !this.reducedMotion ? this.shakePower : 0;
     ctx.save();
     if (shake) {
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      const amp = safeShakePower(w, h, shake);
+      ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
     }
 
-    if (this.trail.length > 1) this.drawTrail();
-    if (flying || crashed) this.drawRocket(flying);
+    if (flying || crashed) this.drawCurve();
+    // Ракета видна ВСЕГДА: и в idle на площадке, и в полёте, и после краша.
+    this.drawRocket();
     this.drawParticles();
     ctx.restore();
 
     if (now < this.flashUntil) {
       const left = (this.flashUntil - now) / 220;
       ctx.fillStyle = crashed
-        ? `rgba(244,63,94,${0.22 * Math.min(1, left)})`
-        : `rgba(0,229,138,${0.16 * Math.min(1, left)})`;
+        ? `rgba(255,77,97,${0.22 * Math.min(1, left)})`
+        : `rgba(34,208,122,${0.16 * Math.min(1, left)})`;
       ctx.fillRect(0, 0, w, h);
     }
   }
@@ -528,7 +587,10 @@ export class CrashEngine {
     const ctx = this.ctx!;
     // Скорость звёзд задаётся в px/с и умножается на dt — на 144 Гц поток
     // выглядит так же, как на 60 Гц.
-    const dt = Math.min(0.05, Math.max(0, (now - (this.lastFrameAt || now)) / 1000));
+    const dt = Math.min(
+      0.05,
+      Math.max(0, (now - (this.lastFrameAt || now)) / 1000),
+    );
     const speed = (flying && !this.reducedMotion ? 190 : 24) * dt;
     for (const s of this.stars) {
       s.x -= speed * s.depth;
@@ -536,7 +598,8 @@ export class CrashEngine {
         s.x = this.width + 2;
         s.y = Math.random() * this.height;
       }
-      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin((now / 900) * s.twinkle + s.phase));
+      const twinkle =
+        0.35 + 0.65 * Math.abs(Math.sin((now / 900) * s.twinkle + s.phase));
       ctx.globalAlpha = Math.min(0.85, twinkle * (0.35 + s.depth * 0.45));
       ctx.fillStyle = s.depth > 0.85 ? "#cfe9ff" : "#ffffff";
       ctx.beginPath();
@@ -544,7 +607,7 @@ export class CrashEngine {
       ctx.fill();
       if (flying && !this.reducedMotion && s.depth > 0.7) {
         ctx.globalAlpha *= 0.35;
-        ctx.strokeStyle = "#9be7c6";
+        ctx.strokeStyle = "rgba(123,240,192,0.8)";
         ctx.lineWidth = s.r * 0.8;
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
@@ -555,24 +618,25 @@ export class CrashEngine {
     ctx.globalAlpha = 1;
   }
 
-  /** Сетка и подписи осей из «человеческого» набора значений, не зависят от краша. */
+  /** Сетка и подписи осей из «человеческого» набора значений. */
   private drawGrid() {
     const ctx = this.ctx!;
-    const plot = this.plot();
-    const maxM = Math.exp(this.camLnM);
+    const plot = plotArea(this.width, this.height);
+    const maxM = Math.exp(this.camera.lnM);
     const ticks = [1, 1.5, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 5000]
       .filter((m) => m <= maxM * 1.001)
       .slice(-6);
 
     ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,0.055)";
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 7]);
-    ctx.font = "600 11px Inter, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.font = `600 ${this.width < 360 ? 10 : 11}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = "rgba(242,244,248,0.45)";
     ctx.textAlign = "left";
     ticks.forEach((m) => {
-      const y = plot.y + plot.h - (Math.log(m) / this.camLnM) * plot.h;
+      const y =
+        plot.y + plot.h - (Math.log(m) / this.camera.lnM) * plot.h;
       if (y < plot.y - 2 || y > plot.y + plot.h + 2) return;
       ctx.beginPath();
       ctx.moveTo(plot.x, y);
@@ -584,40 +648,66 @@ export class CrashEngine {
     });
 
     // вертикальная шкала времени: шаг 2/5/10 секунд
-    const step = this.camT <= 12 ? 2 : this.camT <= 30 ? 5 : 10;
+    const step = this.camera.t <= 12 ? 2 : this.camera.t <= 30 ? 5 : 10;
     ctx.textAlign = "center";
-    for (let t = step; t < this.camT; t += step) {
-      const x = plot.x + (t / this.camT) * plot.w;
+    for (let t = step; t < this.camera.t; t += step) {
+      const x = plot.x + (t / this.camera.t) * plot.w;
       ctx.beginPath();
       ctx.moveTo(x, plot.y);
       ctx.lineTo(x, plot.y + plot.h);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillText(`${t}с`, x, plot.y + plot.h + 20);
+      ctx.fillText(`${t}с`, x, plot.y + plot.h + 18);
       ctx.setLineDash([3, 7]);
     }
     ctx.restore();
   }
 
-  private drawTrail() {
+  /** Стартовая площадка: якорь, к которому привязана ракета в idle. */
+  private drawLaunchPad() {
+    const ctx = this.ctx!;
+    const plot = plotArea(this.width, this.height);
+    const x = plot.x;
+    const y = plot.y + plot.h;
+    ctx.save();
+    ctx.strokeStyle = "rgba(108,92,255,0.35)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 74, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(108,92,255,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 9, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private curve(): Vec2[] {
+    return curvePoints(
+      { camera: this.camera, plot: plotArea(this.width, this.height) },
+      this.lastElapsed,
+      this.crashValue,
+      200,
+    );
+  }
+
+  private drawCurve() {
     const ctx = this.ctx!;
     const crashed = this.phase === "crashed";
-    const plot = this.plot();
-
-    /* Кривая рисуется АНАЛИТИЧЕСКИ каждый кадр: N точек по формуле M(t).
-       Массив this.trail больше не обрезается и не теряет начало графика. */
-    const elapsed = Math.max(0.001, this.lastElapsed);
-    const N = 200;
-    const points: { x: number; y: number }[] = [];
-    for (let i = 0; i <= N; i++) {
-      const t = (elapsed * i) / N;
-      points.push(this.project(t, Math.min(multiplierAt(t), this.crashValue)));
-    }
+    const plot = plotArea(this.width, this.height);
+    const points = this.curve();
+    if (points.length < 2) return;
 
     ctx.save();
     const area = ctx.createLinearGradient(0, plot.y, 0, plot.y + plot.h);
-    area.addColorStop(0, crashed ? "rgba(244,63,94,0.30)" : "rgba(0,229,138,0.26)");
-    area.addColorStop(1, "rgba(0,229,138,0)");
+    area.addColorStop(
+      0,
+      crashed ? "rgba(255,77,97,0.28)" : "rgba(34,208,122,0.24)",
+    );
+    area.addColorStop(1, "rgba(34,208,122,0)");
     ctx.beginPath();
     const base = plot.y + plot.h;
     ctx.moveTo(points[0].x, base);
@@ -628,13 +718,15 @@ export class CrashEngine {
     ctx.fill();
 
     const stroke = ctx.createLinearGradient(plot.x, 0, plot.x + plot.w, 0);
-    stroke.addColorStop(0, crashed ? PALETTE.rubySoft : PALETTE.jadeSoft);
-    stroke.addColorStop(1, crashed ? PALETTE.ruby : this.accent);
+    stroke.addColorStop(0, crashed ? PALETTE.lossSoft : PALETTE.winSoft);
+    stroke.addColorStop(1, crashed ? PALETTE.loss : this.accent);
 
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.shadowColor = crashed ? "rgba(244,63,94,0.85)" : "rgba(0,229,138,0.85)";
-    ctx.shadowBlur = 16;
+    ctx.shadowColor = crashed
+      ? "rgba(255,77,97,0.8)"
+      : "rgba(34,208,122,0.8)";
+    ctx.shadowBlur = 14;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -642,81 +734,94 @@ export class CrashEngine {
     for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
     ctx.stroke();
     ctx.shadowBlur = 0;
-
-    // угол ракеты — по касательной к последнему отрезку кривой
-    const a = points[points.length - 2] ?? points[0];
-    const b = points[points.length - 1];
-    const angle = Math.atan2(b.y - a.y, Math.max(0.5, b.x - a.x));
-    this.rocketAngle += (angle - this.rocketAngle) * 0.15;
     ctx.restore();
   }
 
-  private drawRocket(flying: boolean) {
+  /**
+   * Ракета: корпус, крылья, нос и выхлоп рисуются в ОДНОЙ локальной системе
+   * координат (нос направлен по +X), а поворот применяется один раз ко всей
+   * группе. Поэтому ни один элемент не «отстаёт» от корпуса.
+   */
+  private drawRocket() {
     const ctx = this.ctx!;
-    const { x, y } = this.headPosition();
     const crashed = this.phase === "crashed";
-    const color = crashed ? PALETTE.ruby : this.accent;
+    const { x, y } = this.rocketPos;
+    const accent = crashed ? PALETTE.loss : this.accent;
 
     ctx.save();
     ctx.translate(x, y);
 
+    // световое пятно вокруг ракеты (без поворота — оно круглое)
     if (!crashed) {
-      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
-      halo.addColorStop(0, "rgba(0,229,138,0.42)");
-      halo.addColorStop(1, "rgba(0,229,138,0)");
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 44);
+      halo.addColorStop(0, "rgba(34,208,122,0.34)");
+      halo.addColorStop(1, "rgba(34,208,122,0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
       ctx.fill();
+    }
 
-      // длина пламени зависит от логарифма множителя, а не от случайности
+    // Дальше — одна группа: поворот применяется к корпусу И к пламени
+    ctx.rotate(this.rocketAngle);
+
+    if (!crashed) {
+      // выхлоп строится вдоль −X локальной системы, то есть ровно назад
       const heat = Math.min(1, Math.log(this.multiplier) / 3);
-      const flame = 12 + 26 * heat + Math.sin(performance.now() / 42) * 3;
-      const grad = ctx.createLinearGradient(-8, 0, -8 - flame, 0);
-      grad.addColorStop(0, "rgba(255,255,255,0.95)");
-      grad.addColorStop(0.4, "rgba(123,240,192,0.9)");
-      grad.addColorStop(1, "rgba(0,229,138,0)");
+      const wobble = this.reducedMotion ? 0 : Math.sin(performance.now() / 42) * 3;
+      const flame = 14 + 26 * heat + wobble;
+      const grad = ctx.createLinearGradient(-10, 0, -10 - flame, 0);
+      grad.addColorStop(0, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.35, "rgba(123,240,192,0.85)");
+      grad.addColorStop(1, "rgba(34,208,122,0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(-6, -5);
-      ctx.quadraticCurveTo(-8 - flame, 0, -6, 5);
+      ctx.moveTo(-10, -5);
+      ctx.quadraticCurveTo(-10 - flame, 0, -10, 5);
       ctx.closePath();
       ctx.fill();
     }
 
-    ctx.rotate(this.rocketAngle);
-    ctx.fillStyle = crashed ? "rgba(92,24,38,0.95)" : "#eaf7f2";
+    // корпус
+    ctx.fillStyle = crashed ? "rgba(92,24,38,0.95)" : "#EAF7F2";
     ctx.beginPath();
-    ctx.moveTo(14, 0);
-    ctx.quadraticCurveTo(4, -8, -8, -6);
-    ctx.lineTo(-8, 6);
-    ctx.quadraticCurveTo(4, 8, 14, 0);
+    ctx.moveTo(16, 0);
+    ctx.quadraticCurveTo(4, -8, -10, -6);
+    ctx.lineTo(-10, 6);
+    ctx.quadraticCurveTo(4, 8, 16, 0);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = color;
+    // крылья — тоже в локальной системе, симметрично относительно корпуса
+    ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.moveTo(-2, -6);
-    ctx.lineTo(-11, -13);
+    ctx.lineTo(-13, -13);
     ctx.lineTo(-8, -5);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
     ctx.moveTo(-2, 6);
-    ctx.lineTo(-11, 13);
+    ctx.lineTo(-13, 13);
     ctx.lineTo(-8, 5);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = crashed ? "#2a0c12" : "rgba(6,32,24,0.9)";
+    // сопло и иллюминатор
+    ctx.fillStyle = crashed ? "#2A0C12" : "rgba(6,32,24,0.9)";
     ctx.beginPath();
-    ctx.arc(4, 0, 2.6, 0, Math.PI * 2);
+    ctx.ellipse(-10, 0, 2.6, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.beginPath();
+    ctx.arc(5, 0, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
 
-    if (flying && !crashed) {
+    // пунктир до правого края — подсказка направления, без влияния на позицию
+    if (!crashed) {
       ctx.save();
-      ctx.strokeStyle = "rgba(123,240,192,0.18)";
+      ctx.strokeStyle = "rgba(123,240,192,0.14)";
       ctx.setLineDash([2, 6]);
       ctx.beginPath();
       ctx.moveTo(x, y);
@@ -733,14 +838,14 @@ export class CrashEngine {
       const alpha = Math.max(0, Math.min(1, p.life));
       if (p.kind === "smoke") {
         ctx.globalAlpha = alpha * 0.28;
-        ctx.fillStyle = "#7a8794";
+        ctx.fillStyle = "#7A8794";
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * (2.4 - p.life), 0, Math.PI * 2);
         ctx.fill();
       } else if (p.kind === "coin") {
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = `hsl(${p.hue} 90% 62%)`;
-        ctx.shadowColor = "rgba(242,206,116,0.8)";
+        ctx.fillStyle = `hsl(${p.hue} 92% 60%)`;
+        ctx.shadowColor = "rgba(245,184,61,0.8)";
         ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -757,12 +862,4 @@ export class CrashEngine {
     }
     ctx.restore();
   }
-
-
-}
-
-/** Безопасное время полёта без импорта (для проекции до старта). */
-function timeForCrashSafe(crash: number): number {
-  if (crash <= 1) return 0.24;
-  return Math.max(0.24, Math.pow(Math.log(crash) / 0.06, 1 / 1.28));
 }

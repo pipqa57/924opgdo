@@ -39,7 +39,7 @@
 Убрано на мобильном: hero на 420 px с двумя размытыми пятнами, 4 блока
 quick-stats, широкие ряды карточек, лента «живых выигрышей».
 
-## 3. Игры (Plinko, Rocket, Slots, Dice, Mines, Limbo, Keno, Wheel, BJ, Baccarat)
+## 3. Игры (Plinko, Rocket, Слоты, Dice, Mines, Limbo, Keno, Рулетка, BJ, Baccarat)
 
 - **GameShell**: вместо спагетти из бейджей — топ-бар `← | название+RTP | история | правила | ещё`;
   игра первой (`order-1`), **панель ставки сразу под ней** (`order-2`), история и

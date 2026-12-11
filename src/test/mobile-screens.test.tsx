@@ -14,6 +14,8 @@ import { ACHIEVEMENTS } from '@/data/achievements'
 const ROUTES: Array<[string, RegExp]> = [
   ['/', /Популярно сейчас/],
   ['/games', /Каталог игр/],
+  // Витрина слотов: одна категория, выбор автомата внутри.
+  ['/slots', /Слоты/],
   ['/favorites', /Избранное/],
   ['/wallet', /Кошелёк|Баланс/i],
   ['/history', /История игр/],
@@ -29,7 +31,7 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/game/mines', /Мин/],
   ['/game/limbo', /Лимбо/],
   ['/game/keno', /Кено/],
-  ['/game/wheel', /Колесо/i],
+  ['/game/wheel', /Рулетка/],
   ['/game/blackjack', /Блэкджек/],
   ['/game/baccarat', /Баккара/],
   ['/game/slots-classic', /Слот|Fruit|Фрукт/i],

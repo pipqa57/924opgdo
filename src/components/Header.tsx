@@ -23,7 +23,7 @@ import { Popover } from "./Popover";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { levelFromXp, ACHIEVEMENTS } from "@/data/achievements";
-import { GAMES } from "@/data/games";
+import { CATALOG_GAMES, SLOT_GAMES } from "@/data/games";
 import { GameArt } from "./GameArt";
 import { sfx } from "@/lib/sound";
 import { DepositModal } from "@/features/wallet/DepositModal";
@@ -81,14 +81,23 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     if (rewardsOpen || balanceOpen || avatarOpen) closeAll();
   }
 
+  /*
+   * Поиск идёт по каталогу, где слоты — один пункт. Название любого автомата
+   * тоже находит группу: иначе поиск «Fruit» не дал бы результата.
+   */
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return GAMES.slice(0, 6);
-    return GAMES.filter(
+    if (!q) return CATALOG_GAMES.slice(0, 6);
+    return CATALOG_GAMES.filter(
       (g) =>
         g.name.toLowerCase().includes(q) ||
         g.nameRu.toLowerCase().includes(q) ||
-        g.tagline.toLowerCase().includes(q),
+        g.tagline.toLowerCase().includes(q) ||
+        (g.family === "slots" &&
+          SLOT_GAMES.some(
+            (m) =>
+              m.name.toLowerCase().includes(q) || m.nameRu.toLowerCase().includes(q),
+          )),
     ).slice(0, 8);
   }, [query]);
 
@@ -587,7 +596,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                     onClick={() => {
                       setSearchOpen(false);
                       setQuery("");
-                      navigate(`/game/${g.id}`);
+                      navigate(g.id === "slots" ? "/slots" : `/game/${g.id}`);
                     }}
                     className="flex w-full items-center gap-3 rounded-sm px-2.5 py-2 text-left transition-colors hover:bg-raised"
                   >

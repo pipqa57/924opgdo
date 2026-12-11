@@ -12,7 +12,7 @@ import {
   Trophy,
   TrendingUp,
 } from "lucide-react";
-import { GAMES, GAMES_BY_ID } from "@/data/games";
+import { CATALOG_GAMES, GAMES, GAMES_BY_ID, SLOT_GAMES } from "@/data/games";
 import type { GameCategory, GameMeta } from "@/types";
 import { GameCard } from "@/components/GameCard";
 import { GameArt } from "@/components/GameArt";
@@ -61,7 +61,7 @@ export function HomePage() {
 
   const popular = useMemo(
     () =>
-      [...GAMES]
+      [...CATALOG_GAMES]
         .map((g) => ({
           g,
           score:
@@ -76,11 +76,13 @@ export function HomePage() {
   );
 
   const byCategory = useMemo(() => {
-    const pick = (fn: (g: GameMeta) => boolean) => GAMES.filter(fn);
+    const pick = (fn: (g: GameMeta) => boolean) => CATALOG_GAMES.filter(fn);
     return {
       originals: pick((g) => g.category === "originals"),
-      slots: pick((g) => g.category === "slots"),
+      // Слоты — один пункт: внутри шесть автоматов, а не шесть «игр».
+      slots: pick((g) => g.id === "slots"),
       table: pick((g) => g.category === "table"),
+      slotMachines: GAMES.filter((g) => g.family === "slots"),
     };
   }, []);
 
@@ -89,7 +91,7 @@ export function HomePage() {
 
   const filtered = useMemo(() => {
     if (category === "all") return popular.slice(0, 8);
-    return GAMES.filter((g) => g.category === category);
+    return CATALOG_GAMES.filter((g) => g.category === category);
   }, [category, popular]);
 
   const nextAchievement = ACHIEVEMENTS.find((a) => !achievements[a.id]);
@@ -264,13 +266,14 @@ export function HomePage() {
           />
           <GameRow
             title="Слоты"
-            subtitle="Барабаны, линии и бонусные игры"
+            subtitle={`${byCategory.slotMachines.length} автоматов · выберите автомат внутри`}
             icon={<Flame size={14} />}
             games={byCategory.slots}
+            href="/slots"
           />
           <GameRow
-            title="Столы"
-            subtitle="Блэкджек и баккара без таймера"
+            title="Настольные"
+            subtitle="Блэкджек и баккара — разные правила и решения"
             icon={<TrendingUp size={14} />}
             games={byCategory.table}
           />
@@ -450,11 +453,14 @@ function GameRow({
   subtitle,
   icon,
   games,
+  href = "/games",
 }: {
   title: string;
   subtitle: string;
   icon: React.ReactNode;
   games: GameMeta[];
+  /** Куда ведёт «Все» и куда ведёт карточка группы (например, /slots). */
+  href?: string;
 }) {
   if (games.length === 0) return null;
   return (
@@ -469,7 +475,7 @@ function GameRow({
         subtitle={subtitle}
         action={
           <Link
-            to="/games"
+            to={href}
             className="flex items-center gap-1 text-body-sm font-semibold text-text-3 hover:text-text-1"
           >
             Все <ChevronRight size={13} />
@@ -479,7 +485,7 @@ function GameRow({
       <div className="scrollbar-none -mx-1 mt-3 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
         {games.map((g) => (
           <div key={g.id} className="w-40 shrink-0 snap-start sm:w-48">
-            <GameCard game={g} size="sm" />
+            <GameCard game={g} size="sm" to={g.id === "slots" ? "/slots" : undefined} />
           </div>
         ))}
       </div>

@@ -7,6 +7,7 @@ import { Sidebar, MobileSidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
 import { HomePage } from "./pages/HomePage";
 import { GamesPage } from "./pages/GamesPage";
+import { SlotsLobby } from "./features/games/slots/SlotsLobby";
 import { FavoritesPage } from "./pages/FavoritesPage";
 import { WalletPage } from "./pages/WalletPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -87,6 +88,8 @@ export default function App() {
                 <Routes location={location}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/games" element={<GamesPage />} />
+                  {/* Витрина слотов: одна категория, выбор автомата внутри */}
+                  <Route path="/slots" element={<SlotsLobby />} />
                   <Route path="/favorites" element={<FavoritesPage />} />
                   <Route path="/game/:gameId" element={<GamePage />} />
                   <Route path="/wallet" element={<WalletPage />} />

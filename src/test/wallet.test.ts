@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { refundOpenPending, START_BALANCE, useStore } from "@/store/store";
+import {
+  refundOpenPending,
+  START_BALANCE,
+  STORE_VERSION,
+  useStore,
+} from "@/store/store";
 import { ACHIEVEMENTS } from "@/data/achievements";
 
 /** Сбрасываем прогресс и «выключаем» автонаграды достижений, чтобы проверять чистую арифметику. */
@@ -269,6 +274,7 @@ describe("виртуальный кошелёк", () => {
     expect(persisted.state.balance).toBe(snapshot.balance);
     expect(persisted.state.balance).toBe(start - 300);
     expect(persisted.state.pending).toBeUndefined();
-    expect(persisted.version).toBe(2);
+    // версия схемы поднята до 3 вместе с миграцией колесо → рулетка
+    expect(persisted.version).toBe(STORE_VERSION);
   });
 });

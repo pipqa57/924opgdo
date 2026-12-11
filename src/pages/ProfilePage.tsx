@@ -33,7 +33,7 @@ import {
   TIER_STYLE,
   totalXpForLevel,
 } from "@/data/achievements";
-import { GAMES, GAMES_BY_ID } from "@/data/games";
+import { GAMES, getGame } from "@/data/games";
 import { GameArt } from "@/components/GameArt";
 import { StatTile, Modal } from "@/components/ui";
 import { ACCENTS } from "@/lib/theme";
@@ -83,8 +83,11 @@ export function ProfilePage() {
   const topGames = useMemo(
     () =>
       Object.entries(stats.perGame)
-        .map(([id, s]) => ({ game: GAMES_BY_ID[id], ...s }))
-        .filter((x) => x.game)
+        .map(([id, s]) => ({ game: getGame(id), ...s }))
+        .filter(
+          (x): x is typeof x & { game: NonNullable<typeof x.game> } =>
+            Boolean(x.game),
+        )
         .sort((a, b) => b.plays - a.plays)
         .slice(0, 4),
     [stats.perGame],

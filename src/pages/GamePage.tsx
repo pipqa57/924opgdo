@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { GAMES_BY_ID } from "@/data/games";
+import { getGame, resolveGameId } from "@/data/games";
 import { NotFoundPage } from "./NotFoundPage";
 import { PlinkoGame } from "@/features/games/plinko/PlinkoGame";
 import { RocketGame } from "@/features/games/rocket/RocketGame";
@@ -7,7 +7,7 @@ import { DiceGame } from "@/features/games/dice/DiceGame";
 import { MinesGame } from "@/features/games/mines/MinesGame";
 import { LimboGame } from "@/features/games/limbo/LimboGame";
 import { KenoGame } from "@/features/games/keno/KenoGame";
-import { WheelGame } from "@/features/games/wheel/WheelGame";
+import { RouletteGame } from "@/features/games/roulette/RouletteGame";
 import { BaccaratGame } from "@/features/games/baccarat/BaccaratGame";
 import { BlackjackGame } from "@/features/games/blackjack/BlackjackGame";
 import { SlotGame } from "@/features/games/slots/SlotGame";
@@ -24,14 +24,19 @@ const REGISTRY: Record<string, () => JSX.Element> = {
   mines: MinesGame,
   limbo: LimboGame,
   keno: KenoGame,
-  wheel: WheelGame,
+  roulette: RouletteGame,
   baccarat: BaccaratGame,
   blackjack: BlackjackGame,
 };
 
+/**
+ * Маршрут игры. Прежние адреса (`/game/wheel`) разрешаются через таблицу
+ * алиасов из `data/games.ts`, поэтому старые ссылки и история работают.
+ */
 export function GamePage() {
   const { gameId } = useParams();
-  const meta = gameId ? GAMES_BY_ID[gameId] : undefined;
+  const canonical = resolveGameId(gameId);
+  const meta = getGame(gameId);
   if (!meta) return <NotFoundPage />;
   if (meta.slotId) return <SlotGame slotId={meta.slotId} />;
   const Component = REGISTRY[meta.id];

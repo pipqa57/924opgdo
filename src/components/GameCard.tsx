@@ -10,9 +10,12 @@ import { ACCENTS } from "@/lib/theme";
 export function GameCard({
   game,
   size = "md",
+  to,
 }: {
   game: GameMeta;
   size?: "sm" | "md" | "lg";
+  /** Переопределение ссылки: карточка группы «Слоты» ведёт на витрину. */
+  to?: string;
 }) {
   const favorites = useStore((s) => s.favorites);
   const compact = useStore((s) => s.settings.compact);
@@ -24,7 +27,7 @@ export function GameCard({
   return (
     <div className="group relative">
       <Link
-        to={`/game/${game.id}`}
+        to={to ?? `/game/${game.id}`}
         onClick={() => sfx.click()}
         className="card-hover block overflow-hidden rounded-2xl border border-line-strong bg-surface/60"
       >

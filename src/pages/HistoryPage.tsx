@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { AccountLayout, ACCOUNT_TABS } from "@/components/AccountLayout";
 import { useStore } from "@/store/store";
-import { GAMES, GAMES_BY_ID } from "@/data/games";
+import { GAMES, getGame } from "@/data/games";
 import {
   cn,
   formatCoins,
@@ -232,7 +232,7 @@ export function HistoryPage() {
             {/* мобильный список: карточки вместо горизонтальной таблицы */}
             <ul className="divide-y divide-white/[0.04] md:hidden">
               {filtered.slice(0, limit).map((b) => {
-                const game = GAMES_BY_ID[b.gameId];
+                const game = getGame(b.gameId);
                 const net = b.payout - b.stake;
                 return (
                   <li key={b.id}>
@@ -305,7 +305,7 @@ export function HistoryPage() {
                 </thead>
                 <tbody>
                   {filtered.slice(0, limit).map((b) => {
-                    const game = GAMES_BY_ID[b.gameId];
+                    const game = getGame(b.gameId);
                     return (
                       <tr
                         key={b.id}

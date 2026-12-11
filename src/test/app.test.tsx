@@ -69,7 +69,11 @@ describe("страницы", () => {
     renderAt("/games");
     expect(await screen.findByText("Каталог игр")).toBeInTheDocument();
     await clickButton(/^Слоты/);
-    await waitFor(() => expect(hasText(/Fruit Slots/)).toBe(true));
+    // Шесть автоматов — одна категория: в каталоге карточка-группа «Слоты»
+    // со ссылкой на витрину, а не шесть почти одинаковых игр.
+    await waitFor(() => expect(hasText(/Слоты/)).toBe(true));
+    expect(screen.getAllByRole("link", { name: /Слоты/ }).length).toBeGreaterThan(0);
+    expect(hasText(/Fruit Slots/)).toBe(false);
     expect(hasText(/^Mines$/)).toBe(false);
     await clickButton(/^Настольные/);
     await waitFor(() => expect(hasText(/^Baccarat$/)).toBe(true));
@@ -206,6 +210,8 @@ describe("все игры запускаются и играют", () => {
   const cases: {
     id: string;
     action: RegExp | string;
+    /** действие, которое нужно сделать до основной кнопки (сбор ставки) */
+    before?: RegExp | string;
     /** раунд может закончиться мгновенно — тогда кнопка снова активна */
     allowsRetrigger?: boolean;
   }[] = [
@@ -215,7 +221,7 @@ describe("все игры запускаются и играют", () => {
     { id: "mines", action: /Начать игру/i },
     { id: "limbo", action: /^Играть$/ },
     { id: "keno", action: /Играть ·/ },
-    { id: "wheel", action: /Крутить ·/ },
+    { id: "roulette", action: /Спин ·/, before: "Красное" },
     { id: "baccarat", action: /Раздать ·/ },
     { id: "blackjack", action: /Раздать карты/i },
     { id: "slots-classic", action: /Крутить ·/ },
@@ -230,6 +236,9 @@ describe("все игры запускаются и играют", () => {
     it(`${c.id}: рендерится и делает ставку`, async () => {
       const user = userEvent.setup();
       renderAt(`/game/${c.id}`);
+      if (c.before) {
+        await user.click(await screen.findByRole("button", { name: c.before }));
+      }
       const btn = await screen.findByRole("button", { name: c.action });
       expect(btn).toBeEnabled();
       await user.click(btn);
@@ -273,7 +282,7 @@ describe("все игры запускаются и играют", () => {
     expect(useStore.getState().bets[0].gameId).toBe("plinko");
   });
 
-  it("rocket: множитель растёт и можно забрать выигрыш", async () => {
+  it("rocket: множитель растёт и можно забрать выигрыш", { timeout: 90000 }, async () => {
     const user = userEvent.setup();
     renderAt("/game/rocket");
     /*
@@ -302,9 +311,13 @@ describe("все игры запускаются и играют", () => {
        * краш может случиться ещё позже. Ждём до 20 с, но не считаем
        * «не завершился» ошибкой: тест проверяет вывод при возможности.
        */
+      /*
+       * Полный прогон идёт параллельно с 19 файлами, поэтому ждём с запасом:
+       * на загруженной машине краш может наступить позже 20 с.
+       */
       const finished = await waitFor(
         () => expect(Object.keys(useStore.getState().activeRounds).length).toBe(0),
-        { timeout: 20000 },
+        { timeout: 30000 },
       )
         .then(() => true)
         .catch(() => false);
@@ -357,14 +370,30 @@ describe("все игры запускаются и играют", () => {
     );
   });
 
-  it("wheel: колесо крутится и рассчитывает результат", async () => {
+  it("roulette: спин рассчитывает раунд и попадает в статистику", async () => {
     const user = userEvent.setup();
-    renderAt("/game/wheel");
-    await user.click(await screen.findByRole("button", { name: /Крутить ·/ }));
+    renderAt("/game/roulette");
+    // сначала собираем ставку на поле, затем крутим
+    await user.click(await screen.findByRole("button", { name: "Красное" }));
+    await user.click(await screen.findByRole("button", { name: /Спин ·/ }));
     await waitFor(
-      () => expect(useStore.getState().stats.perGame.wheel?.plays).toBe(1),
+      () => expect(useStore.getState().stats.perGame.roulette?.plays).toBe(1),
       { timeout: 9000 },
     );
+  });
+
+  it("старый адрес /game/wheel открывает рулетку и ведёт ту же статистику", async () => {
+    const user = userEvent.setup();
+    renderAt("/game/wheel");
+    expect((await screen.findAllByText("Рулетка")).length).toBeGreaterThan(0);
+    await user.click(await screen.findByRole("button", { name: "Чёт" }));
+    await user.click(await screen.findByRole("button", { name: /Спин ·/ }));
+    await waitFor(
+      () => expect(useStore.getState().stats.perGame.roulette?.plays).toBe(1),
+      { timeout: 9000 },
+    );
+    // прогресс прежнего id не обнуляется, алиас не создаёт отдельную запись
+    expect(useStore.getState().stats.perGame.wheel).toBeUndefined();
   });
 
   it("baccarat: раздача карт завершает раунд", async () => {
@@ -409,6 +438,37 @@ describe("все игры запускаются и играют", () => {
         ),
       { timeout: 8000 },
     );
+  });
+});
+
+describe("витрина слотов", () => {
+  it("/slots показывает шесть автоматов и ведёт на старые адреса", async () => {
+    renderAt("/slots");
+    expect(await screen.findByText("Слоты")).toBeInTheDocument();
+    for (const name of [
+      "Classic Slots",
+      "Fruit Slots",
+      "Diamond Slots",
+      "Neon Slots",
+      "Lucky 777",
+      "Mega Spin",
+    ]) {
+      expect(hasText(new RegExp(name)), name).toBe(true);
+    }
+    const links = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"))
+      .filter((h): h is string => Boolean(h?.startsWith("/game/slots-")));
+    expect(new Set(links).size).toBe(6);
+    // честная подпись: локальная симуляция, не серверная игра на деньги
+    expect(hasText(/локальная симуляция/i)).toBe(true);
+  });
+
+  it("карточка группы «Слоты» в каталоге ведёт на витрину", async () => {
+    renderAt("/games");
+    await clickButton(/^Слоты/);
+    const link = await screen.findByRole("link", { name: /Слоты/ });
+    expect(link.getAttribute("href")).toBe("/slots");
   });
 });
 

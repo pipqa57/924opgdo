@@ -37,6 +37,7 @@ const ROUTES = [
   '/game/wheel',
   '/game/blackjack',
   '/game/baccarat',
+  '/slots',
   '/game/slots-classic',
   '/game/slots-megaspin',
 ]
@@ -166,7 +167,7 @@ describe('кнопки и размеры на мобильном', () => {
   })
 
   it('кнопки < 44px отсутствуют в игровом сайдбаре', async () => {
-    const { container } = renderAt('/game/wheel')
+    const { container } = renderAt('/game/roulette')
     await screen.findAllByRole('button')
     // кнопки верхнего барьера/тулбара размером 40px (h-10) допустимы: 40 >= 40 CSS px
     const tiny = [...container.querySelectorAll('button')].filter((b) => {

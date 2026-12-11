@@ -166,6 +166,21 @@
 
 @layer components {
   /* ---------- кнопки и действия ---------- */
+
+  /**
+   * `.tap` — гарантированная зона нажатия для интерактивных элементов.
+   * На мобильном любая кнопка/чип не ниже 44 px (DESIGN.md §7), на десктопе
+   * размер задаёт сама утилита (h-9/h-10/py-2), поэтому высоту не форсируем.
+   */
+  .tap {
+    @apply touch-manipulation select-none;
+  }
+  @media (max-width: 1023px) {
+    .tap {
+      min-height: 44px;
+    }
+  }
+
   .btn {
     @apply relative inline-flex select-none items-center justify-center gap-2 rounded-sm font-semibold transition-[background-color,border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-px;
   }

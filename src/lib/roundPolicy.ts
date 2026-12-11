@@ -13,7 +13,7 @@ import type { ActiveRound, SettlementDecision } from "@/types";
  */
 export const INSTANT_GAMES = new Set([
   "plinko",
-  "wheel",
+  "roulette", // переработанное колесо с идентичным правилом мгновенного исхода
   "keno",
   "dice",
   "limbo",
