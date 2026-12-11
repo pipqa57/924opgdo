@@ -5,7 +5,8 @@ import { BetPanel, Field, useStakeBounds } from "../BetPanel";
 import { GAMES_BY_ID } from "@/data/games";
 import { FaucetCard } from "@/features/wallet/FaucetCard";
 import { useStore } from "@/store/store";
-import { crashPoint, randomHex } from "@/lib/rng";
+import { randomHex } from "@/lib/rng";
+import { crashFromSeeds, fairMessage, hmacSha256, sha256 } from "@/lib/fair";
 import { cn, formatCoins, formatMultiplier } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 import { ACCENTS } from "@/lib/theme";
@@ -17,15 +18,40 @@ import {
   surviveChance,
   timeForMultiplier,
 } from "@/lib/crashMath";
-import { Rocket as RocketIcon, HandCoins, Zap, ShieldAlert, Timer } from "lucide-react";
+import {
+  Rocket as RocketIcon,
+  HandCoins,
+  Zap,
+  ShieldAlert,
+  Timer,
+  Bomb,
+  Clock3,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { StatusBar } from "@/components/ui/StatusBar";
 
 type Phase = "idle" | "flying" | "crashed" | "cashed";
+
+/** Раскрываемые данные раунда для проверки честности. */
+interface RoundMeta {
+  serverSeed: string;
+  serverHash: string;
+  clientSeed: string;
+  nonce: number;
+  crash: number;
+  hash: string;
+}
 
 interface RoundHistory {
   id: string;
   crash: number;
   hash: string;
   at: string;
+  /** Сиды раунда: раскрываются после краша для проверки честности. */
+  serverSeed?: string;
+  serverHash?: string;
+  clientSeed?: string;
+  nonce?: number;
 }
 
 const HISTORY_KEY = "lumen.rocket.history";
@@ -115,7 +141,7 @@ export function RocketGame() {
   phaseRef.current = phase;
   autoTargetRef.current = autoCashout;
 
-  const accentHex = ACCENTS[accent]?.hex ?? ACCENTS.jade.hex;
+  const accentHex = ACCENTS[accent]?.hex ?? ACCENTS.indigo.hex;
 
   const persistHistory = useCallback((entry: RoundHistory) => {
     setHistory((prev) => {
@@ -156,11 +182,16 @@ export function RocketGame() {
       }
       betRef.current = null;
       saveRound(null);
+      const meta = roundMetaRef.current;
       persistHistory({
         id: randomHex(6),
         crash: floorMultiplier(crash),
-        hash: randomHex(16),
+        hash: meta?.hash ?? randomHex(16),
         at: new Date().toISOString(),
+        serverSeed: meta?.serverSeed,
+        serverHash: meta?.serverHash,
+        clientSeed: meta?.clientSeed,
+        nonce: meta?.nonce,
       });
       window.setTimeout(() => {
         if (phaseRef.current !== "crashed") return;
@@ -267,6 +298,28 @@ export function RocketGame() {
 
   /* ------------------------------------------------------- жизненный цикл */
 
+  /**
+   * Следующий раунд по схеме provably fair: serverSeed генерируется сейчас,
+   * его хеш показывается до ставки, nonce растёт на 1, clientSeed задаёт игрок.
+   * Краш-точка вычисляется из HMAC (async), поэтому «Запустить» ждёт пару мс.
+   */
+  const prepareRound = useCallback(async () => {
+    const settings = useStore.getState().settings;
+    const serverSeed = randomHex(32);
+    const serverHash = await sha256(serverSeed);
+    const clientSeed = settings.clientSeed || "lumen";
+    const nonce = (settings.nonce ?? 0) + 1;
+    const crash = await crashFromSeeds(serverSeed, clientSeed, nonce);
+    const hash = await hmacSha256(serverSeed, fairMessage(clientSeed, nonce));
+    useStore.getState().updateSettings({ nonce });
+    setPendingRound({ serverSeed, serverHash, clientSeed, nonce, crash, hash });
+    return { serverSeed, serverHash, clientSeed, nonce, crash, hash };
+  }, []);
+
+  const [pendingRound, setPendingRound] = useState<RoundMeta | null>(null);
+  const pendingRoundRef = useRef<typeof pendingRound>(null);
+  pendingRoundRef.current = pendingRound;
+
   const launch = () => {
     if (phase === "crashed") return;
     if (phase === "flying" || phase === "cashed") {
@@ -293,37 +346,67 @@ export function RocketGame() {
       sfx.error();
       return;
     }
-    const res = startBet(game.id, safeStake);
-    if (!res.ok || !res.betId) return;
+    // 1) сиды и краш-точка считаются ДО списания ставки
+    const round = pendingRoundRef.current ?? null;
+    const start = (roundNow: NonNullable<typeof pendingRound>) => {
+      const res = startBet(game.id, safeStake, {
+        kind: "interactive",
+        resume: {
+          serverSeed: roundNow.serverSeed,
+          clientSeed: roundNow.clientSeed,
+          nonce: roundNow.nonce,
+          startedAt: Date.now(),
+        },
+      });
+      if (!res.ok || !res.betId) return;
 
-    updateSettings({ autoCashoutRocket: autoCashout > 1 ? autoCashout : null });
-    const crash = crashPoint(0.03);
-    const target = autoCashout > 1 ? autoCashout : 0;
-    betRef.current = { betId: res.betId, stake: safeStake, target, crash };
-    betStartPerfRef.current = performance.now();
-    cashedRef.current = false;
-    saveRound({
-      betId: res.betId,
-      stake: safeStake,
-      crash,
-      startedAt: Date.now(),
-      target,
-    });
+      updateSettings({ autoCashoutRocket: autoCashout > 1 ? autoCashout : null });
+      const crash = roundNow.crash;
+      const target = autoCashout > 1 ? autoCashout : 0;
+      betRef.current = { betId: res.betId, stake: safeStake, target, crash };
+      betStartPerfRef.current = performance.now();
+      cashedRef.current = false;
+      roundMetaRef.current = roundNow;
+      setRoundMeta(roundNow);
+      saveRound({
+        betId: res.betId,
+        stake: safeStake,
+        crash,
+        startedAt: Date.now(),
+        target,
+      });
 
-    setCrashAt(null);
-    setLastWin(null);
-    setCashedValue(null);
-    setPhase("flying");
-    setMultiplier(1);
-    sfx.bet();
-    sfx.whoosh();
+      setCrashAt(null);
+      setLastWin(null);
+      setCashedValue(null);
+      setPhase("flying");
+      setMultiplier(1);
+      sfx.bet();
+      sfx.whoosh();
 
-    const engine = engineRef.current;
-    if (engine) {
-      engine.setAutoTarget(target);
-      engine.launch(crash);
+      const engine = engineRef.current;
+      if (engine) {
+        engine.setAutoTarget(target);
+        engine.launch(crash);
+      }
+    };
+
+    if (round) {
+      setPendingRound(null);
+      start(round);
+      return;
     }
+    void prepareRound().then(start);
   };
+
+  const roundMetaRef = useRef<RoundMeta | null>(null);
+  const [roundMeta, setRoundMeta] = useState<RoundMeta | null>(null);
+
+  /** Готовим раунд заранее: serverHash виден игроку до ставки. */
+  useEffect(() => {
+    void prepareRound();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = () => {
     if (phase === "flying" && betRef.current) cashOut(false);
@@ -343,15 +426,15 @@ export function RocketGame() {
   };
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const base = canvasRef.current;
+    if (!base) return;
     const engine = new CrashEngine({
       onTick: (m) => callbacksRef.current.onTick(m),
       onAutoCashout: () => callbacksRef.current.onAutoCashout(),
       onCrash: (crash) => callbacksRef.current.onCrash(crash),
     });
     engineRef.current = engine;
-    engine.attach(canvas, accentHex, reducedMotion);
+    engine.attach(base, accentHex, reducedMotion);
 
     // восстановление сохранённого раунда
     let raw: string | null = null;
@@ -465,63 +548,58 @@ export function RocketGame() {
   const targetEta = cashoutTarget ? timeForMultiplier(cashoutTarget) : null;
   const historyChips = history.slice(0, 22);
 
+  /**
+   * Основное действие раунда. Правило ролей:
+   *   idle → primary (запуск),
+   *   flying → success (забрать), пока есть что забирать,
+   *   статусы — StatusBar, а не «мёртвая» яркая кнопка.
+   */
   const mainButton = (() => {
     if (phase === "flying" && betRef.current) {
-      const canCash = potential > 0;
       return (
-        <button
-          type="button"
-          disabled={!canCash}
+        <Button
+          variant="success"
+          size="lg"
+          fullWidth
+          primaryAction
           onClick={() => settleRound()}
           aria-label="Забрать выигрыш"
-          className="btn-gold tap w-full py-3.5 text-[15px] tabular-nums active:scale-95"
+          leftIcon={<HandCoins size={18} />}
+          className="tap tabular-nums"
         >
-          <HandCoins size={18} /> Забрать {formatCoins(potential)}
-        </button>
+          Забрать {formatCoins(potential)}
+        </Button>
       );
     }
-    if (phase === "flying") {
+    if (phase === "idle") {
       return (
-        <button
-          type="button"
-          disabled
-          className="btn-primary tap w-full py-3.5 text-[15px] opacity-60"
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          primaryAction
+          onClick={launch}
+          disabled={stake > balance || stake < min}
+          leftIcon={<RocketIcon size={18} />}
+          className="tap"
         >
-          Ракета в полёте · смотрите
-        </button>
+          Запустить ракету
+        </Button>
       );
     }
-    if (phase === "cashed") {
-      return (
-        <button
-          type="button"
-          disabled
-          className="btn-primary tap w-full py-3.5 text-[15px]"
-        >
-          Выигрыш забран
-        </button>
-      );
-    }
-    if (phase === "crashed") {
-      return (
-        <button
-          type="button"
-          disabled
-          className="btn-primary tap w-full py-3.5 text-[15px]"
-        >
-          Взрыв · новый раунд…
-        </button>
-      );
-    }
+    const status = (() => {
+      if (phase === "flying") return "Ракета в полёте — игра идёт";
+      if (phase === "cashed") return "Выигрыш забран — готовим новый раунд";
+      if (phase === "crashed") return `Взрыв на ${formatMultiplier(multiplier)} · новый раунд`;
+      return "Готовим раунд";
+    })();
     return (
-      <button
-        type="button"
-        onClick={launch}
-        disabled={stake > balance || stake < min}
-        className="btn-primary tap w-full py-3.5 text-[15px] active:scale-95"
+      <StatusBar
+        tone={phase === "crashed" ? "loss" : phase === "cashed" ? "win" : "brand"}
+        icon={phase === "crashed" ? <Bomb size={16} /> : <Clock3 size={16} />}
       >
-        <RocketIcon size={18} /> Запустить ракету
-      </button>
+        {status}
+      </StatusBar>
     );
   })();
 
@@ -531,7 +609,7 @@ export function RocketGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {historyChips.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               История появится после первого раунда
             </span>
           )}
@@ -542,12 +620,12 @@ export function RocketGame() {
               animate={{ opacity: 1, scale: 1 }}
               title={`Хеш раунда: ${h.hash}`}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 h.crash >= 10
-                  ? "border-gold-400/40 bg-gold-400/12 text-gold-300 shadow-[0_0_12px_-4px_rgba(242,206,116,0.6)]"
+                  ? "border-money/40 bg-money/12 text-money shadow-[0_0_12px_-4px_rgba(242,206,116,0.6)]"
                   : h.crash >= 2
-                    ? "border-jade-400/25 bg-jade-400/10 text-jade-300"
-                    : "border-ruby-400/20 bg-ruby-500/[0.07] text-ruby-400/80",
+                    ? "border-win/25 bg-win/10 text-win"
+                    : "border-loss/20 bg-loss/[0.07] text-loss/80",
               )}
             >
               {formatMultiplier(h.crash)}
@@ -568,8 +646,8 @@ export function RocketGame() {
             Заберите выигрыш до взрыва. Автовывод сработает автоматически на
             выбранном множителе, а пробел запускает раунд и забирает выигрыш.
           </p>
-          <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3 text-[11.5px] text-white/45">
-            <p className="mb-1 font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3 text-body-sm text-text-2">
+            <p className="mb-1 font-bold uppercase tracking-wider text-text-3">
               Честность
             </p>
             Каждый раунд имеет уникальный 128-битный хеш, который выводится под
@@ -598,7 +676,7 @@ export function RocketGame() {
                   <button
                     type="button"
                     onClick={() => setAutoCashout(0)}
-                    className="text-[10.5px] font-semibold text-white/35 hover:text-white"
+                    className="text-caption font-semibold text-text-3 hover:text-text-1"
                   >
                     сброс
                   </button>
@@ -627,10 +705,10 @@ export function RocketGame() {
                     type="button"
                     onClick={() => setAutoCashout(v)}
                     className={cn(
-                      "shrink-0 rounded-lg border px-2 text-[11px] font-bold tabular-nums",
+                      "shrink-0 rounded-lg border px-2 text-caption font-bold tabular-nums",
                       autoCashout === v
-                        ? "border-accent/45 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-brand/45 bg-brand/12 text-brand"
+                        : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                     )}
                   >
                     {v}×
@@ -644,7 +722,7 @@ export function RocketGame() {
 
           <div className="surface p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+              <span className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
                 <Zap size={12} /> Шанс дожить
               </span>
             </div>
@@ -652,12 +730,12 @@ export function RocketGame() {
               {[1.5, 2, 5, 10, 25, 100].map((m) => (
                 <div
                   key={m}
-                  className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5"
+                  className="rounded-lg border border-line-strong bg-overlay px-2 py-1.5"
                 >
-                  <p className="num text-[11.5px] font-bold text-white/75">
+                  <p className="num text-body-sm font-bold text-text-1">
                     {m}×
                   </p>
-                  <p className="num text-[10px] text-white/30">
+                  <p className="num text-caption text-text-3">
                     {(surviveChance(m) * 100).toFixed(1)}%
                   </p>
                 </div>
@@ -671,12 +749,12 @@ export function RocketGame() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="surface border border-jade-400/25 p-4"
+                className="surface border border-win/25 p-4"
               >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-jade-300">
+                <p className="text-caption font-bold uppercase tracking-wider text-win">
                   Забрано {cashedValue ? `на ${formatMultiplier(cashedValue)}` : ""}
                 </p>
-                <p className="num mt-1 font-display text-2xl font-extrabold text-jade-300">
+                <p className="num mt-1 font-display text-2xl font-extrabold text-win">
                   +{formatCoins(lastWin)}
                 </p>
               </motion.div>
@@ -687,7 +765,7 @@ export function RocketGame() {
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-xl border border-white/[0.06] bg-black/40 p-2 transition-shadow duration-300 sm:p-3",
+          "relative overflow-hidden rounded-xl border border-line-strong bg-black/40 p-2 transition-shadow duration-300 sm:p-3",
           phase === "flying" && "shadow-[0_0_50px_-18px_rgba(0,229,138,0.55)]",
           phase === "crashed" && "shadow-[0_0_50px_-18px_rgba(244,63,94,0.65)]",
         )}
@@ -710,21 +788,21 @@ export function RocketGame() {
           <div>
             <div
               className={cn(
-                "num font-display text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[56px]",
+                "num font-display text-display font-extrabold leading-none tracking-tight tabular-nums sm:text-display",
                 phase === "crashed"
-                  ? "text-ruby-400"
+                  ? "text-loss"
                   : phase === "cashed"
-                    ? "text-jade-300"
+                    ? "text-win"
                     : phase === "flying"
-                      ? "multiplier-live text-white"
-                      : "text-white/80",
+                      ? "multiplier-live text-text-1"
+                      : "text-text-1",
               )}
             >
               {formatMultiplier(
                 phase === "crashed" ? (crashAt ?? multiplier) : multiplier,
               )}
             </div>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/30">
+            <p className="mt-1 text-caption font-semibold uppercase tracking-[0.18em] text-text-3">
               {phase === "flying"
                 ? "Ракета в полёте"
                 : phase === "crashed"
@@ -741,10 +819,10 @@ export function RocketGame() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="flex items-center gap-1.5 rounded-lg border border-jade-400/25 bg-jade-500/10 px-2.5 py-1.5"
+                  className="flex items-center gap-1.5 rounded-lg border border-win/25 bg-win/10 px-2.5 py-1.5"
                 >
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade-400" />
-                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-jade-300">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-win" />
+                  <span className="text-caption font-bold uppercase tracking-wider text-win">
                     Live
                   </span>
                 </motion.div>
@@ -778,15 +856,15 @@ export function RocketGame() {
                     transition={{ duration: 3, repeat: Infinity }}
                     className="mx-auto mb-3"
                   >
-                    <RocketIcon size={48} className="text-accent opacity-60" />
+                    <RocketIcon size={48} className="text-brand opacity-60" />
                   </motion.div>
-                  <p className="font-display text-sm font-bold text-white/60">
+                  <p className="font-display text-sm font-bold text-text-2">
                     Готовы к запуску?
                   </p>
-                  <p className="mt-1 text-xs text-white/30">
+                  <p className="mt-1 text-xs text-text-3">
                     Сделайте ставку и запустите ракету
                   </p>
-                  <p className="mt-2 hidden text-[10px] uppercase tracking-[0.18em] text-white/20 sm:block">
+                  <p className="mt-2 hidden text-caption uppercase tracking-[0.18em] text-text-3 sm:block">
                     пробел — ставка и вывод
                   </p>
                 </div>
@@ -809,10 +887,10 @@ export function RocketGame() {
                 type="button"
                 onClick={() => setAutoCashout(q)}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-[10.5px] font-bold tabular-nums transition-colors",
+                  "rounded-md border px-2 py-1 text-caption font-bold tabular-nums transition-colors",
                   autoCashout === q
-                    ? "border-accent/45 bg-accent/12 text-accent"
-                    : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                    ? "border-brand/45 bg-brand/12 text-brand"
+                    : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                 )}
               >
                 Авто {q}×
@@ -846,11 +924,11 @@ export function RocketGame() {
               exit={{ opacity: 0, scale: 1.12 }}
               className="pointer-events-none absolute inset-0 grid place-items-center"
             >
-              <div className="rounded-2xl border border-ruby-400/40 bg-ruby-950/40 px-6 py-4 backdrop-blur-sm">
-                <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-ruby-400">
+              <div className="rounded-2xl border border-loss/40 bg-loss/40 px-6 py-4 backdrop-blur-sm">
+                <p className="text-center text-caption font-bold uppercase tracking-[0.2em] text-loss">
                   Краш
                 </p>
-                <p className="num mt-1 text-center font-display text-4xl font-extrabold text-ruby-400">
+                <p className="num mt-1 text-center font-display text-4xl font-extrabold text-loss">
                   {formatMultiplier(crashAt ?? multiplier)}
                 </p>
               </div>
@@ -864,9 +942,9 @@ export function RocketGame() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 rounded-xl border border-jade-400/40 bg-jade-500/15 px-4 py-2 backdrop-blur-sm"
+              className="pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 rounded-xl border border-win/40 bg-win/15 px-4 py-2 backdrop-blur-sm"
             >
-              <p className="num text-center font-display text-sm font-extrabold text-jade-200">
+              <p className="num text-center font-display text-sm font-extrabold text-win">
                 Вы забрали на {formatMultiplier(cashedValue)}
               </p>
             </motion.div>

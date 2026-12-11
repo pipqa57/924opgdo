@@ -33,8 +33,8 @@ export function FaucetCard({ className }: { className?: string }) {
       className={cn(
         "relative overflow-hidden rounded-2xl border p-4 transition-colors",
         ready
-          ? "border-accent/35 bg-gradient-to-br from-accent/[0.12] via-ink-850/80 to-ink-900/80"
-          : "border-white/[0.06] bg-white/[0.02]",
+          ? "border-brand/35 bg-gradient-to-br from-brand/[0.12] via-surface/80 to-surface/80"
+          : "border-line-strong bg-overlay",
         className,
       )}
     >
@@ -42,16 +42,16 @@ export function FaucetCard({ className }: { className?: string }) {
         <span
           className={cn(
             "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-            ready ? "bg-accent/15 text-accent" : "bg-white/[0.05] text-white/35",
+            ready ? "bg-brand/15 text-brand" : "bg-overlay text-text-3",
           )}
         >
           {ready ? <Droplets size={19} /> : <Gift size={19} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[13.5px] font-extrabold text-white">
+          <p className="font-display text-body font-extrabold text-text-1">
             Кран спасения
           </p>
-          <p className="mt-0.5 text-[11px] leading-snug text-white/40">
+          <p className="mt-0.5 text-caption leading-snug text-text-3">
             {eligible
               ? "Получите 500 монет, когда баланс почти на нуле"
               : `Доступен при балансе до 1 000 монет (сейчас ${formatCoins(balance)})`}
@@ -73,7 +73,7 @@ export function FaucetCard({ className }: { className?: string }) {
         }}
         className={cn(
           "mt-3 w-full active:scale-95",
-          ready ? "btn-primary tap py-2.5 text-[13px]" : "btn-soft tap py-2.5 text-[13px]",
+          ready ? "btn-brand tap py-2.5 text-body" : "btn-quiet tap py-2.5 text-body",
         )}
       >
         {ready

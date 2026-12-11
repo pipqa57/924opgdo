@@ -2,32 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Дизайн-токены LUMEN.
+ * Цвет несёт ровно один смысл:
+ *   brand  — действие и навигация,
+ *   win    — только победа и «Забрать»,
+ *   loss   — только поражение и опасные действия,
+ *   money  — только монеты, бонусы, награды,
+ *   info   — нейтральные подсказки и мульти-шаги.
+ */
 :root {
   color-scheme: dark;
-  /* премиальная палитра: графит + изумруд */
-  --bg: #101210;
-  --surface: #191d1a;
-  --surface-2: #222722;
-  --accent: #00e58a;
-  --accent-strong: #00c97a;
-  --accent-deep: #009d61;
-  --accent-rgb: 0 229 138;
-  --gold: #f2ce74;
-  --gold-rgb: 242 206 116;
-  --orchid: #a78bfa;
-  --radius: 18px;
+
+  --bg-base-rgb: 11 14 20; /* #0B0E14 */
+  --bg-surface-rgb: 18 23 34; /* #121722 */
+  --bg-raised-rgb: 24 30 43; /* #181E2B */
+  --bg-overlay-rgb: 31 38 54; /* #1F2636 */
+
+  --line-subtle-rgb: 35 42 58; /* #232A3A */
+  --line-strong-rgb: 47 56 80; /* #2F3850 */
+
+  --text-1-rgb: 242 244 248; /* #F2F4F8 */
+  --text-2-rgb: 167 176 195; /* #A7B0C3 */
+  --text-3-rgb: 124 135 156; /* #7C879C */
+
+  --brand-rgb: 108 92 255; /* #6C5CFF */
+  --brand-hover-rgb: 125 110 255;
+  --brand-press-rgb: 90 75 234;
+
+  --win-rgb: 34 208 122; /* #22D07A */
+  --loss-rgb: 255 77 97; /* #FF4D61 */
+  --money-rgb: 245 184 61; /* #F5B83D */
+  --info-rgb: 76 195 255; /* #4CC3FF */
+
+  /* Дубли hex для canvas/SVG, где rgb-переменные неудобны */
+  --bg-base: #0b0e14;
+  --bg-surface: #121722;
+  --bg-raised: #181e2b;
+  --line-subtle: #232a3a;
+  --line-strong: #2f3850;
+  --text-1: #f2f4f8;
+  --text-2: #a7b0c3;
+  --text-3: #7c879c;
+  --brand: #6c5cff;
+  --win: #22d07a;
+  --loss: #ff4d61;
+  --money: #f5b83d;
+  --info: #4cc3ff;
+
+  --tabbar-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 @layer base {
   * {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   html,
   body,
   #root {
     min-height: 100%;
   }
-  /* высота приложения без «прыжков» при появлении адресной строки на мобильном */
   #root {
     min-height: 100dvh;
   }
@@ -37,37 +74,30 @@
   }
   body {
     margin: 0;
-    background-color: var(--bg);
-    color: #e8efec;
+    background-color: var(--bg-base);
+    color: var(--text-1);
     font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    font-size: 14px;
+    line-height: 20px;
+    font-feature-settings: 'cv02', 'cv03', 'cv04';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
+  /* Один слой фона: база + мягкое свечение бренда сверху */
   body::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -2;
-    background:
-      radial-gradient(1000px 620px at 12% -8%, rgba(var(--accent-rgb), 0.14), transparent 62%),
-      radial-gradient(900px 600px at 96% 2%, rgba(167, 139, 250, 0.11), transparent 60%),
-      radial-gradient(1200px 800px at 50% 108%, rgba(242, 206, 116, 0.05), transparent 60%),
-      var(--bg);
-    pointer-events: none;
-  }
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
     z-index: -1;
-    opacity: 0.035;
     pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    background:
+      radial-gradient(900px 480px at 50% -12%, rgb(var(--brand-rgb) / 0.16), transparent 70%),
+      var(--bg-base);
   }
   ::selection {
-    background: rgba(var(--accent-rgb), 0.28);
+    background: rgb(var(--brand-rgb) / 0.32);
+    color: var(--text-1);
   }
   h1,
   h2,
@@ -75,6 +105,8 @@
   h4 {
     font-family: Manrope, Inter, system-ui, sans-serif;
     letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--text-1);
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -84,12 +116,9 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2a332c;
+    background: var(--line-strong);
     border-radius: 999px;
-    border: 2px solid var(--bg);
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #2e403a;
+    border: 2px solid var(--bg-base);
   }
   input[type='range'] {
     -webkit-appearance: none;
@@ -99,12 +128,16 @@
   input[type='range']::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent-strong), rgba(var(--accent-rgb), 0.18));
+    background: linear-gradient(
+      90deg,
+      rgb(var(--brand-rgb)),
+      rgb(var(--brand-rgb) / 0.22)
+    );
   }
   input[type='range']::-moz-range-track {
     height: 6px;
     border-radius: 999px;
-    background: rgba(var(--accent-rgb), 0.2);
+    background: rgb(var(--brand-rgb) / 0.24);
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -112,208 +145,140 @@
     width: 20px;
     margin-top: -7px;
     border-radius: 999px;
-    background: #eafff6;
-    border: 3px solid var(--accent-deep);
-    box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.16), 0 4px 12px rgba(0, 0, 0, 0.5);
+    background: #ffffff;
+    border: 3px solid rgb(var(--brand-rgb));
+    box-shadow: 0 0 0 4px rgb(var(--brand-rgb) / 0.16);
     cursor: grab;
-    transition: transform 0.15s ease;
-  }
-  input[type='range']::-webkit-slider-thumb:active {
-    transform: scale(1.12);
-    cursor: grabbing;
   }
   input[type='range']::-moz-range-thumb {
     height: 16px;
     width: 16px;
     border-radius: 999px;
-    background: #eafff6;
-    border: 3px solid var(--accent-deep);
+    background: #ffffff;
+    border: 3px solid rgb(var(--brand-rgb));
     cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb) / 0.8);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .surface {
-    @apply rounded-2xl border border-white/[0.06] bg-ink-800/70 backdrop-blur-xl;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+  /* ---------- кнопки и действия ---------- */
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-sm font-semibold transition-[background-color,border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-px;
+  }
+  .btn-brand {
+    @apply btn bg-brand text-white hover:bg-[rgb(var(--brand-hover-rgb))] active:bg-[rgb(var(--brand-press-rgb))];
+    box-shadow: 0 0 0 1px rgb(var(--brand-rgb) / 0.5), 0 10px 26px -14px rgb(var(--brand-rgb) / 0.9);
+  }
+  .btn-win {
+    @apply btn border border-win/40 bg-win/15 text-win hover:bg-win/20;
+    box-shadow: 0 0 0 1px rgb(var(--win-rgb) / 0.22), 0 10px 26px -16px rgb(var(--win-rgb) / 0.8);
+  }
+  .btn-line {
+    @apply btn border border-line-strong bg-raised text-text-1 hover:bg-overlay;
+  }
+  .btn-quiet {
+    @apply btn bg-raised text-text-2 hover:bg-overlay hover:text-text-1;
+  }
+  .btn-loss {
+    @apply btn border border-loss/40 bg-loss/10 text-loss hover:bg-loss/20;
+  }
+
+  /* ---------- общие поверхности ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-raised px-2.5 py-1 text-caption font-semibold text-text-2;
   }
   .surface-2 {
-    @apply rounded-xl border border-white/[0.05] bg-ink-850/80;
+    @apply rounded-sm border border-line-subtle bg-raised;
   }
   .card-hover {
-    @apply transition-all duration-300;
+    @apply transition-[border-color,transform] duration-200 hover:border-line-strong;
   }
-  .card-hover:hover {
-    @apply border-white/[0.12];
-    transform: translateY(-4px);
-    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.16), 0 26px 50px -30px rgba(0, 0, 0, 1),
-      0 0 70px -40px rgba(var(--accent-rgb), 0.7);
-  }
-  .btn {
-    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40;
-  }
-  .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.995);
-  }
-  .btn-primary {
-    @apply btn text-[#04120c];
-    background: linear-gradient(180deg, #4ade9f 0%, var(--accent-strong) 55%, var(--accent-deep) 100%);
-    box-shadow: 0 10px 26px -12px rgba(var(--accent-rgb), 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  }
-  .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.06);
-    box-shadow: 0 12px 32px -10px rgba(var(--accent-rgb), 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  }
-  .btn-gold {
-    @apply btn text-[#1a1204];
-    background: linear-gradient(180deg, #fbe6a8 0%, #e5b44c 60%, #c69333 100%);
-    box-shadow: 0 10px 26px -12px rgba(229, 180, 76, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  }
-  .btn-ghost {
-    @apply btn border border-white/[0.08] bg-white/[0.035] text-white/85 hover:border-white/20 hover:bg-white/[0.07] hover:text-white;
-  }
-  .btn-soft {
-    @apply btn bg-white/[0.06] text-white/80 hover:bg-white/[0.1] hover:text-white;
-  }
-  .btn-danger {
-    @apply btn text-white;
-    background: linear-gradient(180deg, #fb7185, #e11d48);
-    box-shadow: 0 10px 26px -12px rgba(244, 63, 94, 0.7);
-  }
-  .input {
-    @apply w-full rounded-xl border border-white/[0.08] bg-black/30 px-3.5 py-2.5 text-sm text-white outline-none transition-all placeholder:text-white/25;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
-  }
-  .input:focus {
-    border-color: rgba(var(--accent-rgb), 0.6);
-    background-color: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(var(--accent-rgb), 0.12);
-  }
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-white/60;
-  }
-  .label {
-    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/35;
-  }
-  .stat-value {
-    @apply font-display text-xl font-bold tracking-tight text-white;
-    font-variant-numeric: tabular-nums;
-  }
-  .divider {
-    @apply h-px w-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent;
-  }
-  .balance-chip {
-    @apply flex items-center gap-2 rounded-xl border border-white/[0.08] bg-black/30 py-1.5 pl-2 pr-3 transition-colors;
-  }
-  .balance-chip:hover {
-    border-color: rgba(var(--accent-rgb), 0.4);
-  }
-  .accent-text {
-    color: var(--accent);
-  }
-  .accent-bg {
-    background-color: var(--accent);
-  }
-  .accent-ring:focus-visible {
-    outline: 2px solid rgba(var(--accent-rgb), 0.6);
-    outline-offset: 2px;
-  }
-  .glow-dot {
-    background: var(--accent);
-    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.9);
-  }
-  .glass-row {
-    @apply flex items-center justify-between gap-3 border-b border-white/[0.04] px-4 py-3 last:border-0 hover:bg-white/[0.02];
-  }
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
-  .text-gradient-jade {
-    background: linear-gradient(120deg, #B9FFE3 0%, #00E58A 45%, #009D61 100%);
+  .text-gradient-brand {
+    background: linear-gradient(92deg, rgb(var(--brand-rgb)), rgb(var(--info-rgb)));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-  }
-  .text-gradient-gold {
-    background: linear-gradient(120deg, #fff3c4 0%, #f2ce74 45%, #c69333 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .scrollbar-none {
-    scrollbar-width: none;
-  }
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
   }
 }
 
-/* ---------- game-specific helpers ---------- */
+/* ---------- игровые поверхности ---------- */
+
+/* Сцена: сплошной фон и разреженная сетка, без шумной подложки */
+.game-stage {
+  position: relative;
+  background-color: var(--bg-base);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Свечение поля ракетки: только на десктопе, чтобы не грузить mobile */
+.crash-aura {
+  position: absolute;
+  inset: -30% -10% auto;
+  height: 70%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--brand-rgb) / 0.28),
+    transparent 70%
+  );
+  opacity: var(--aura, 0.15);
+  filter: blur(24px);
+  transition: opacity 0.25s linear;
+}
+
+.crash-aura[data-crashed='true'] {
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--loss-rgb) / 0.34),
+    transparent 70%
+  );
+}
+
+.multiplier-live {
+  text-shadow: 0 0 24px rgb(var(--brand-rgb) / 0.45);
+}
+
+.mines-tile {
+  background: rgb(var(--bg-raised-rgb));
+  border: 1px solid rgb(var(--line-subtle-rgb));
+}
+
+.mines-tile[data-state='open'] {
+  border-color: rgb(var(--win-rgb) / 0.45);
+  background: rgb(var(--win-rgb) / 0.1);
+}
+
+.mines-tile[data-state='mine'] {
+  border-color: rgb(var(--loss-rgb) / 0.6);
+  background: rgb(var(--loss-rgb) / 0.16);
+}
+
+.card-face {
+  background: linear-gradient(160deg, #f4f6fb 0%, #dfe4ef 100%);
+  color: #10131b;
+}
+
+.card-back {
+  background: linear-gradient(140deg, rgb(var(--brand-rgb)) 0%, rgb(var(--brand-press-rgb)) 100%);
+  color: #ffffff;
+}
 
 .reel-blur {
   filter: blur(0.6px);
 }
 
 .slot-symbol {
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 4px 18px rgb(0 0 0 / 0.55);
 }
 
-.card-face {
-  background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
-    linear-gradient(160deg, #fdfefe 0%, #dfe8e4 100%);
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
-}
-
-.card-back {
-  background:
-    radial-gradient(90% 90% at 30% 20%, rgba(52, 211, 153, 0.35), transparent 60%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 6px, transparent 6px 12px),
-    linear-gradient(160deg, #14251f 0%, #0a1512 100%);
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.mines-tile {
-  background: linear-gradient(160deg, #1a2621 0%, #111a17 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 16px -12px #000;
-}
-.mines-tile:hover:not(:disabled) {
-  border-color: rgba(var(--accent-rgb), 0.5);
-}
-
-.keno-cell {
-  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-.keno-cell:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-
-.wheel-pointer {
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
-}
-
-.shine {
-  position: relative;
-  overflow: hidden;
-}
-.shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.18) 45%, transparent 70%);
-  transform: translateX(-120%);
-  transition: transform 0.9s ease;
-  pointer-events: none;
-}
-.shine:hover::after {
-  transform: translateX(120%);
-}
-
-.pill-active {
-  background: rgba(var(--accent-rgb), 0.14);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.3);
-}
+/* ---------- доступность ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -322,283 +287,25 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-[data-motion='reduced'] * {
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
   animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
 
-/* ---------- мобильная оболочка: safe areas и нижняя навигация ---------- */
-
-:root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  /* высота нижней панели навигации без системной области */
-  --tabbar-h: 60px;
-  --tabbar-total: calc(var(--tabbar-h) + var(--safe-bottom));
-}
-
-@supports not (padding: env(safe-area-inset-bottom)) {
-  :root {
-    --safe-top: 0px;
-    --safe-bottom: 0px;
-  }
-}
-
-/* место под фиксированную панель, чтобы она не перекрывала контент */
+/* Мобильный таб-бар: резервируем высоту под фиксированную панель */
 .pb-tabbar {
-  padding-bottom: calc(var(--tabbar-total) + 16px);
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 8px);
 }
 
-.pt-safe {
-  padding-top: var(--safe-top);
-}
-
-/* панель: фон уходит под системную область, контент — нет */
-.tabbar {
-  padding-bottom: var(--safe-bottom);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-}
-
-/* карточка нижней панели для «таблетки» */
-.tab-pill {
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-.tab-pill:active {
-  transform: scale(0.94);
-}
-
-/* все интерактивные элементы на мобильном — минимум 44px по высоте */
-@media (max-width: 1023px) {
-  .tap {
-    min-height: 44px;
-  }
-  /* iOS: поля не «зумят» при фокусе, если шрифт >= 16px */
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-  select {
-    font-size: 15px !important;
-  }
-}
-
-/* карточки на мобильном: поверхность #191D1A, без тяжёлых теней */
-@media (max-width: 1023px) {
-  .surface {
-    background-color: var(--surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
-  }
-  .surface-2 {
-    background-color: var(--surface-2);
-  }
-  .card-hover:hover {
-    transform: none;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.035) inset;
-  }
-}
-
-/* горизонтальная прокрутка запрещена на уровне документа */
-html,
-body {
-  overflow-x: clip;
-  max-width: 100%;
-}
-
-/* отключённые кнопки не должны ловить нажатия (защита от двойного тапа) */
-button:disabled {
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-pill,
-  .btn {
-    transition: none;
-  }
-}
-
-/* ---------- мобильный слой: премиальность и тактильность ---------- */
-
-/* фон приложения: мягкие световые пятна фиксированного размера, без «шума» */
-.app-bg {
-  background:
-    radial-gradient(120% 60% at 50% -10%, rgba(0, 229, 138, 0.1), transparent 60%),
-    radial-gradient(90% 50% at 100% 0%, rgba(167, 139, 250, 0.07), transparent 55%),
-    var(--bg);
-}
-
-@media (max-width: 1023px) {
-  /* нажатие: мгновенная отдача, без «залипания» */
-  .tap,
-  .btn,
-  .tab-pill {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  .tap:active,
-  .btn:active {
-    transform: scale(0.977);
-    filter: brightness(0.94);
-  }
-  .tap:active {
-    transition-duration: 60ms;
-  }
-
-  /* премиальные поверхности: тонкая световая кромка сверху и мягкая тень */
-  .surface,
-  .premium {
-    border-color: rgba(255, 255, 255, 0.07);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-      0 10px 26px -18px rgba(0, 0, 0, 0.9);
-  }
-
-  /* игровая сцена: чуть глубже фон, чтобы графика читалась как «экран» */
-  .game-stage {
-    background:
-      radial-gradient(90% 70% at 50% 0%, rgba(0, 229, 138, 0.07), transparent 62%),
-      #12160F;
-  }
-
-  /* нижняя панель: очень тонкая кромка и подсветка активного таба */
-  .tabbar {
-    border-top-color: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.95);
-  }
-  .tabbar::before {
-    content: "";
-    position: absolute;
-    inset: -1px 0 auto 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(0, 229, 138, 0.28),
-      transparent
-    );
-  }
-
-  /* основные кнопки: акцентный градиент + мягкое свечение, крупный текст */
-  .btn-primary {
-    background-image: linear-gradient(180deg, #00e58a 0%, #00c97a 100%);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-      0 8px 22px -12px rgba(0, 229, 138, 0.55);
-    letter-spacing: 0.01em;
-  }
-  .btn-primary:active {
-    background-image: linear-gradient(180deg, #00d47f 0%, #00b56d 100%);
-  }
-
-  /* заголовки экранов: чуть плотнее и с оптическим выравниванием */
-  h1 {
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
-
-  /* длинные числа в панелях не должны ломать строку */
-  .num {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-  }
-
-  /* прокручиваемые полосы фильтров: правильный «край» и отзывчивость */
-  .scrollbar-none {
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-    overscroll-behavior-x: contain;
-  }
-
-  /* модалки-листы: плавный подъём, без прыжка при открытии */
-  .sheet {
-    animation: sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translateY(14px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* ---------- crash / live feed polish ---------- */
-
-/* свечение поля ракетки, усиливающееся синхронно с множителем */
-.crash-aura {
-  position: absolute;
-  inset: -40% -10% auto;
-  height: 80%;
-  pointer-events: none;
-  background: radial-gradient(closest-side, rgba(0, 229, 138, 0.35), transparent 70%);
-  opacity: var(--aura, 0.15);
-  filter: blur(24px);
-  transition: opacity 0.25s linear;
-}
-
-.crash-aura[data-crashed='true'] {
-  background: radial-gradient(closest-side, rgba(244, 63, 94, 0.4), transparent 70%);
-}
-
-/* множитель: мягкое «дыхание» в полёте */
-.multiplier-live {
-  text-shadow: 0 0 24px rgba(0, 229, 138, 0.35), 0 0 4px rgba(255, 255, 255, 0.12);
-}
-
-/* скелетон: shimmer вместо пустых прямоугольников */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.045);
-}
-
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.09) 45%,
-    transparent 70%
-  );
-  background-size: 220% 100%;
-  animation: skeleton-sweep 1.5s ease-in-out infinite;
-}
-
-@keyframes skeleton-sweep {
-  0% {
-    background-position: 160% 0;
-  }
-  100% {
-    background-position: -60% 0;
-  }
-}
-
-/* «холодный» тикер не должен мигать чаще, чем обновляется лента */
-.live-row {
-  will-change: transform, opacity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton::after {
-    animation: none;
-  }
-  .crash-aura {
-    transition: none;
+@media (min-width: 1024px) {
+  .pb-tabbar {
+    padding-bottom: 24px;
   }
 }

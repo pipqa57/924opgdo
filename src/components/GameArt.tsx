@@ -1,11 +1,22 @@
 import type { GameArtKind, AccentKey } from "@/types";
+import { ART } from "@/lib/palette";
 
+/**
+ * Оттенок обложки: только насыщенность ≤ 35 %, чтобы каталог не выглядел
+ * «конфетти». Сам цвет не несёт смысла — смысл у ролей brand/win/loss/money.
+ */
 const ACCENT_HEX: Record<AccentKey, string> = {
-  jade: "#00E58A",
-  gold: "#F2CE74",
-  orchid: "#A78BFA",
-  ruby: "#FB7185",
-  sky: "#38BDF8",
+  indigo: ART.violet,
+  azure: ART.cyan,
+  fuchsia: ART.fuchsia,
+  lime: ART.lime,
+};
+
+const SATURATION: Record<AccentKey, number> = {
+  indigo: 1,
+  azure: 1,
+  fuchsia: 1,
+  lime: 1,
 };
 
 interface ArtProps {
@@ -17,7 +28,8 @@ interface ArtProps {
 
 /** Уникальные векторные иллюстрации для каждой игры — без внешних ассетов. */
 export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
-  const c = ACCENT_HEX[accent];
+  const c = ACCENT_HEX[accent] ?? ACCENT_HEX.indigo;
+  void SATURATION[accent];
   const id = `ga-${kind}-${accent}-${seed}`;
   return (
     <svg
@@ -30,15 +42,15 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
         <radialGradient id={`${id}-bg`} cx="50%" cy="18%" r="90%">
           <stop offset="0%" stopColor={c} stopOpacity="0.34" />
           <stop offset="52%" stopColor={c} stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#060908" stopOpacity="0.96" />
+          <stop offset="100%" stopColor={ART.inkSoft} stopOpacity="0.96" />
         </radialGradient>
         <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={c} stopOpacity="0.95" />
           <stop offset="100%" stopColor={c} stopOpacity="0.15" />
         </linearGradient>
         <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FBE6A8" />
-          <stop offset="100%" stopColor="#C69333" />
+          <stop offset="0%" stopColor={ART.gold} />
+          <stop offset="100%" stopColor={ART.goldDeep} />
         </linearGradient>
         <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" result="b" />
@@ -123,7 +135,7 @@ function Body({
                   textAnchor="middle"
                   fontSize="12"
                   fontWeight="700"
-                  fill="#fff"
+                  fill={ART.white}
                   opacity="0.85"
                 >
                   {m}
@@ -142,7 +154,7 @@ function Body({
             cx={200 + (s % 3) * 12 - 12}
             cy="132"
             r="4"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.9"
           />
           <path
@@ -164,7 +176,7 @@ function Body({
               cx={((i * 97) % 380) + 10}
               cy={((i * 53) % 150) + 18}
               r={(i % 3) + 0.8}
-              fill="#fff"
+              fill={ART.white}
               opacity={0.12 + (i % 4) * 0.1}
             />
           ))}
@@ -183,7 +195,7 @@ function Body({
           <g transform="translate(292 60) rotate(24) scale(1.15)">
             <path
               d="M0 -34 C12 -22 16 -6 16 10 L-16 10 C-16 -6 -12 -22 0 -34 Z"
-              fill="#E9F6F1"
+              fill={ART.cardPaper}
             />
             <path
               d="M0 -34 C6 -26 10 -16 11 -6 L-11 -6 C-10 -16 -6 -26 0 -34 Z"
@@ -193,7 +205,7 @@ function Body({
               cx="0"
               cy="-2"
               r="6"
-              fill="#0B1411"
+              fill={ART.wellDark}
               stroke={c}
               strokeWidth="2"
             />
@@ -201,17 +213,17 @@ function Body({
             <path d="M16 2 L27 18 L16 14 Z" fill={c} opacity="0.9" />
             <path
               d="M-9 14 Q0 46 9 14 Z"
-              fill="#F2CE74"
+              fill={ART.gold}
               filter={`url(#${id}-glow)`}
             />
-            <path d="M-4 14 Q0 32 4 14 Z" fill="#fff" opacity="0.85" />
+            <path d="M-4 14 Q0 32 4 14 Z" fill={ART.white} opacity="0.85" />
           </g>
           <text
             x="36"
             y="74"
             fontSize="44"
             fontWeight="800"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.9"
             fontFamily="Manrope,sans-serif"
           >
@@ -222,7 +234,7 @@ function Body({
             y="96"
             fontSize="12"
             fontWeight="600"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.4"
           >
             МНОЖИТЕЛЬ РАСТЁТ
@@ -235,7 +247,7 @@ function Body({
         <g>
           <g transform="translate(112 66) rotate(-12)">
             <rect width="76" height="76" rx="18" fill={`url(#${id}-gold)`} />
-            <g fill="#2A1E08">
+            <g fill={ART.goldInk}>
               <circle cx="19" cy="19" r="5.5" />
               <circle cx="57" cy="19" r="5.5" />
               <circle cx="38" cy="38" r="5.5" />
@@ -248,7 +260,7 @@ function Body({
               width="76"
               height="76"
               rx="18"
-              fill="#16211D"
+              fill={ART.inkDeep}
               stroke={c}
               strokeWidth="2"
             />
@@ -312,11 +324,11 @@ function Body({
                       cx={104 + col * 40 + 17}
                       cy={30 + row * 38 + 16}
                       r="7"
-                      fill="#F43F5E"
+                      fill={ART.rose}
                     />
                     <path
                       d={`M${104 + col * 40 + 17} ${30 + row * 38 + 9} v-5`}
-                      stroke="#F43F5E"
+                      stroke={ART.rose}
                       strokeWidth="2.5"
                       strokeLinecap="round"
                     />
@@ -331,7 +343,7 @@ function Body({
             textAnchor="middle"
             fontSize="26"
             fontWeight="800"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.9"
           >
             1.85×
@@ -341,7 +353,7 @@ function Body({
             y="90"
             textAnchor="middle"
             fontSize="10"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.4"
           >
             СЛЕД. ЯЧЕЙКА
@@ -352,7 +364,7 @@ function Body({
     case "limbo":
       return (
         <g>
-          <g stroke="#fff" strokeOpacity="0.07">
+          <g stroke={ART.white} strokeOpacity="0.07">
             {[0, 1, 2, 3].map((i) => (
               <path key={i} d={`M40 ${60 + i * 40} H360`} />
             ))}
@@ -376,7 +388,7 @@ function Body({
             y="52"
             fontSize="34"
             fontWeight="800"
-            fill="#fff"
+            fill={ART.white}
             fontFamily="Manrope,sans-serif"
           >
             18.46×
@@ -385,7 +397,7 @@ function Body({
             x="44"
             y="72"
             fontSize="10"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.4"
             letterSpacing="2"
           >
@@ -431,7 +443,7 @@ function Body({
                   textAnchor="middle"
                   fontSize="13"
                   fontWeight="700"
-                  fill={isDrawn && isPicked ? "#04120C" : "#fff"}
+                  fill={isDrawn && isPicked ? ART.inkSoft : ART.white}
                   opacity={isDrawn || isPicked ? 1 : 0.55}
                 >
                   {n}
@@ -451,7 +463,7 @@ function Body({
           <g transform="translate(200 120)">
             <circle
               r="94"
-              fill="#0B1210"
+              fill={ART.well}
               stroke="rgba(255,255,255,0.12)"
               strokeWidth="2"
             />
@@ -463,22 +475,22 @@ function Body({
               const y0 = Math.sin(a0) * r;
               const x1 = Math.cos(a1) * r;
               const y1 = Math.sin(a1) * r;
-              const fill = i % 4 === 0 ? "#F2CE74" : colors[i % 2];
+              const fill = i % 4 === 0 ? ART.gold : colors[i % 2];
               return (
                 <path
                   key={i}
                   d={`M0 0 L${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1} Z`}
                   fill={fill}
                   opacity={i % 4 === 0 ? 0.9 : 1}
-                  stroke="#060908"
+                  stroke={ART.nearBlack}
                   strokeWidth="1.5"
                 />
               );
             })}
-            <circle r="26" fill="#0B1210" stroke={c} strokeWidth="2" />
+            <circle r="26" fill={ART.well} stroke={c} strokeWidth="2" />
             <circle r="8" fill={c} />
             <g transform="rotate(18)">
-              <path d="M-11 -100 L0 -84 L11 -100 Z" fill="#fff" />
+              <path d="M-11 -100 L0 -84 L11 -100 Z" fill={ART.white} />
             </g>
           </g>
         </g>
@@ -495,7 +507,7 @@ function Body({
             width="244"
             height="150"
             rx="22"
-            fill="#0A100E"
+            fill={ART.inkSoft}
             stroke="rgba(255,255,255,0.1)"
             strokeWidth="2"
           />
@@ -516,7 +528,7 @@ function Body({
                 textAnchor="middle"
                 fontSize="46"
                 fontWeight="800"
-                fill={i === 1 ? "#F2CE74" : c}
+                fill={i === 1 ? ART.gold : c}
                 filter={`url(#${id}-glow)`}
                 fontFamily="Manrope,sans-serif"
               >
@@ -539,7 +551,7 @@ function Body({
                 y="196"
                 textAnchor="middle"
                 fontSize="16"
-                fill="#fff"
+                fill={ART.white}
                 opacity={i === 2 ? 0.75 : 0.25}
                 fontWeight="700"
               >
@@ -562,14 +574,14 @@ function Body({
               height="112"
               rx="11"
               className="card-face"
-              fill="#F3F8F6"
+              fill={ART.paper}
             />
             <text
               x="14"
               y="30"
               fontSize="20"
               fontWeight="800"
-              style={{ fill: "#16211D" }}
+              style={{ fill: ART.inkDeep }}
             >
               A
             </text>
@@ -577,7 +589,7 @@ function Body({
               x="24"
               y="52"
               fontSize="24"
-              style={{ fill: isBj ? "#0f766e" : "#b91c1c" }}
+              style={{ fill: isBj ? ART.cardTeal : ART.cardRed }}
             >
               ♠
             </text>
@@ -588,18 +600,18 @@ function Body({
               height="112"
               rx="11"
               className="card-face"
-              fill="#F3F8F6"
+              fill={ART.paper}
             />
             <text
               x="14"
               y="30"
               fontSize="20"
               fontWeight="800"
-              style={{ fill: "#16211D" }}
+              style={{ fill: ART.inkDeep }}
             >
               K
             </text>
-            <text x="24" y="52" fontSize="24" style={{ fill: "#b91c1c" }}>
+            <text x="24" y="52" fontSize="24" style={{ fill: ART.cardRed }}>
               ♥
             </text>
           </g>
@@ -620,7 +632,7 @@ function Body({
               textAnchor="middle"
               fontSize="24"
               fontWeight="800"
-              fill="#00E58A"
+              fill={ART.green}
               opacity="0.7"
             >
               L
@@ -631,7 +643,7 @@ function Body({
             y="206"
             fontSize="13"
             fontWeight="700"
-            fill="#fff"
+            fill={ART.white}
             opacity="0.5"
             letterSpacing="1.5"
           >

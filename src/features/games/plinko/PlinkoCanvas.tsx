@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ART } from "@/lib/palette";
 
 export interface FallingBall {
   id: string;
@@ -16,12 +17,13 @@ interface Props {
   accent: string;
 }
 
+/** Корзины: деньги — жёлтый, риск — красный. Цвета из палитры иллюстраций. */
 const BUCKET_COLORS = [
-  ["#F2CE74", "#C69333"],
-  ["#FB7185", "#9F1239"],
+  [ART.gold, ART.goldDeep],
+  [ART.rose, ART.roseDeep],
 ];
 
-/** Доска Plinko на canvas: штырьки, шары, корзины с множителями. */
+/** Доска Plinko на base: штырьки, шары, корзины с множителями. */
 export function PlinkoCanvas({
   rows,
   buckets,
@@ -41,10 +43,10 @@ export function PlinkoCanvas({
   }, [balls]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const base = canvasRef.current;
     const wrap = wrapRef.current;
-    if (!canvas || !wrap) return;
-    const ctx = canvas.getContext("2d");
+    if (!base || !wrap) return;
+    const ctx = base.getContext("2d");
     if (!ctx) return;
 
     let raf = 0;
@@ -56,10 +58,10 @@ export function PlinkoCanvas({
       const w = Math.max(240, Math.floor(rect.width));
       const h = Math.max(240, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
+      base.width = w * dpr;
+      base.height = h * dpr;
+      base.style.width = `${w}px`;
+      base.style.height = `${h}px`;
       geomRef.current = { w, h };
     };
 
@@ -131,7 +133,7 @@ export function PlinkoCanvas({
           ? BUCKET_COLORS[0]
           : isLow
             ? BUCKET_COLORS[1]
-            : ["#2A3832", "#17211D"];
+            : [ART.slate, ART.slateDeep];
         const bg = ctx.createLinearGradient(0, y, 0, y + bucketH);
         bg.addColorStop(0, `${base[0]}${isHigh || isLow ? "38" : "30"}`);
         bg.addColorStop(1, `${base[1]}${isHigh || isLow ? "18" : "12"}`);
@@ -168,7 +170,7 @@ export function PlinkoCanvas({
         ctx.fillStyle = isHigh
           ? base[0]
           : isLow
-            ? "#FDA4AF"
+            ? ART.roseSoft
             : "rgba(255,255,255,0.55)";
         ctx.font = `700 ${Math.max(8, Math.min(11, bucketW * 0.36))}px Inter, sans-serif`;
         ctx.textAlign = "center";
@@ -225,9 +227,9 @@ export function PlinkoCanvas({
           x + 6,
           y - bounce + 6,
         );
-        ballGrad.addColorStop(0, "#EAFFF6");
+        ballGrad.addColorStop(0, ART.mint);
         ballGrad.addColorStop(0.5, accent);
-        ballGrad.addColorStop(1, "#007A4B");
+        ballGrad.addColorStop(1, ART.forest);
         ctx.fillStyle = ballGrad;
         ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.5)";

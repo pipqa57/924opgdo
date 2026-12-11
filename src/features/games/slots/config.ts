@@ -51,7 +51,7 @@ export const CLASSIC: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#0d1a16] via-[#0a1411] to-[#060b09]",
-    frame: "border-gold-400/25",
+    frame: "border-money/25",
     accent: "#F2CE74",
     reelBg: "bg-[#0b1512]",
     cabinet: "bg-gradient-to-b from-[#132720] to-[#0a1210]",
@@ -139,7 +139,7 @@ export const FRUIT: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#25120f] via-[#170c0a] to-[#0b0606]",
-    frame: "border-ruby-400/25",
+    frame: "border-loss/25",
     accent: "#FB7185",
     reelBg: "bg-[#160d0b]",
     cabinet: "bg-gradient-to-b from-[#2a1411] to-[#120907]",
@@ -241,7 +241,7 @@ export const DIAMOND: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#0a1a24] via-[#08131a] to-[#04090c]",
-    frame: "border-sky-400/25",
+    frame: "border-info/25",
     accent: "#38BDF8",
     reelBg: "bg-[#08151c]",
     cabinet: "bg-gradient-to-b from-[#0e2330] to-[#061016]",
@@ -337,7 +337,7 @@ export const NEON: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#1a0f2e] via-[#120a20] to-[#07040d]",
-    frame: "border-orchid-400/30",
+    frame: "border-brand/30",
     accent: "#A78BFA",
     reelBg: "bg-[#0f0819]",
     cabinet: "bg-gradient-to-b from-[#221334] to-[#0c0616]",
@@ -430,7 +430,7 @@ export const LUCKY777: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#241a06] via-[#160f04] to-[#0b0802]",
-    frame: "border-gold-400/35",
+    frame: "border-money/35",
     accent: "#F2CE74",
     reelBg: "bg-[#151004]",
     cabinet: "bg-gradient-to-b from-[#2c2109] to-[#120d03]",
@@ -529,7 +529,7 @@ export const MEGASPIN: SlotConfig = {
   lineCostFactor: 1,
   theme: {
     bg: "from-[#0b1c17] via-[#081410] to-[#040a08]",
-    frame: "border-jade-400/30",
+    frame: "border-win/30",
     accent: "#00E58A",
     reelBg: "bg-[#071310]",
     cabinet: "bg-gradient-to-b from-[#10241e] to-[#06100d]",

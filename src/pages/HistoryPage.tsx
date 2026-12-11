@@ -100,10 +100,10 @@ export function HistoryPage() {
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <ScrollText size={22} className="text-accent" /> История игр
+          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
+            <ScrollText size={22} className="text-brand" /> История игр
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="mt-1 text-body-sm text-text-3">
             {bets.length} сохранённых раундов · результаты не удаляются
           </p>
         </div>
@@ -111,7 +111,7 @@ export function HistoryPage() {
           <div className="relative flex-1 sm:flex-none">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-3"
             />
             <input
               type="search"
@@ -122,14 +122,14 @@ export function HistoryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Поиск по игре"
-              className="input h-11 w-full pl-9 text-[14px] sm:h-9 sm:w-40 sm:pl-8 sm:text-[12px]"
+              className="input h-11 w-full pl-9 text-body sm:h-9 sm:w-40 sm:pl-8 sm:text-body-sm"
             />
           </div>
           <button
             type="button"
             onClick={exportCsv}
             disabled={filtered.length === 0}
-            className="btn-ghost h-11 shrink-0 px-3 text-[13px] sm:h-9 sm:py-1 sm:text-[12px]"
+            className="btn-line h-11 shrink-0 px-3 text-body sm:h-9 sm:py-1 sm:text-body-sm"
           >
             <Download size={15} /> CSV
           </button>
@@ -153,10 +153,10 @@ export function HistoryPage() {
             type="button"
             onClick={() => setGameFilter("all")}
             className={cn(
-              "tap shrink-0 rounded-lg border px-3 py-2 text-[12.5px] font-semibold",
+              "tap shrink-0 rounded-lg border px-3 py-2 text-body-sm font-semibold",
               gameFilter === "all"
-                ? "border-white/20 bg-white/[0.08] text-white"
-                : "border-white/[0.06] text-white/40",
+                ? "border-line-strong bg-overlay text-text-1"
+                : "border-line-strong text-text-3",
             )}
           >
             Все игры
@@ -167,10 +167,10 @@ export function HistoryPage() {
               type="button"
               onClick={() => setGameFilter(g.id)}
               className={cn(
-                "tap shrink-0 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors",
+                "tap shrink-0 rounded-lg border px-3 py-2 text-body-sm font-semibold transition-colors",
                 gameFilter === g.id
-                  ? "border-accent/40 bg-accent/10 text-accent"
-                  : "border-white/[0.06] text-white/40 hover:text-white",
+                  ? "border-brand/40 bg-brand/10 text-brand"
+                  : "border-line-strong text-text-3 hover:text-text-1",
               )}
             >
               {g.name}
@@ -184,34 +184,34 @@ export function HistoryPage() {
           {
             label: "Раундов",
             value: formatCoins(filtered.length),
-            tone: "text-white",
+            tone: "text-text-1",
           },
           {
             label: "Побед",
             value: formatCoins(totals.wins),
-            tone: "text-jade-300",
+            tone: "text-win",
           },
           {
             label: "Ничьи",
             value: formatCoins(totals.pushes),
-            tone: "text-gold-300",
+            tone: "text-money",
           },
           {
             label: "Оборот",
             value: formatCoins(totals.wagered, { compact: true }),
-            tone: "text-white",
+            tone: "text-text-1",
           },
           {
             label: "Итог",
             value: formatSigned(totals.net),
-            tone: totals.net >= 0 ? "text-jade-300" : "text-ruby-400",
+            tone: totals.net >= 0 ? "text-win" : "text-loss",
           },
         ].map((s) => (
           <div key={s.label} className="surface-2 px-3 py-2">
-            <p className="text-[10px] uppercase tracking-wider text-white/30">
+            <p className="text-caption uppercase tracking-wider text-text-3">
               {s.label}
             </p>
-            <p className={cn("num font-display text-[15px] font-bold", s.tone)}>
+            <p className={cn("num font-display text-body font-bold", s.tone)}>
               {s.value}
             </p>
           </div>
@@ -225,7 +225,7 @@ export function HistoryPage() {
             title="История пуста"
             hint="Все завершённые раунды сохраняются здесь автоматически"
             action={
-              <Link to="/games" className="btn-primary py-2 text-[12px]">
+              <Link to="/games" className="btn-brand py-2 text-body-sm">
                 Начать играть
               </Link>
             }
@@ -241,10 +241,10 @@ export function HistoryPage() {
                   <li key={b.id}>
                     <Link
                       to={`/game/${b.gameId}`}
-                      className="flex min-h-[64px] items-center gap-3 px-3 py-2.5 active:bg-white/[0.03]"
+                      className="flex min-h-[64px] items-center gap-3 px-3 py-2.5 active:bg-overlay"
                     >
                       {game ? (
-                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/[0.08]">
+                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line-strong">
                           <GameArt
                             kind={game.art}
                             accent={game.accent}
@@ -253,25 +253,25 @@ export function HistoryPage() {
                           />
                         </span>
                       ) : (
-                        <span className="h-10 w-10 shrink-0 rounded-lg bg-white/[0.05]" />
+                        <span className="h-10 w-10 shrink-0 rounded-lg bg-overlay" />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold text-white/85">
+                        <span className="block truncate text-body font-semibold text-text-1">
                           {b.gameName}
                         </span>
-                        <span className="num block text-[11px] text-white/35">
+                        <span className="num block text-caption text-text-3">
                           {formatCoins(b.stake)} · {formatMultiplier(b.multiplier)} ·{" "}
                           {formatDate(b.createdAt, { time: true })}
                         </span>
                       </span>
                       <span
                         className={cn(
-                          "num shrink-0 text-right text-[13.5px] font-bold",
+                          "num shrink-0 text-right text-body font-bold",
                           net > 0
-                            ? "text-jade-300"
+                            ? "text-win"
                             : net === 0
-                              ? "text-gold-300"
-                              : "text-white/45",
+                              ? "text-money"
+                              : "text-text-2",
                         )}
                       >
                         {net > 0
@@ -287,9 +287,9 @@ export function HistoryPage() {
             </ul>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] text-left text-[12px]">
+              <table className="w-full min-w-[640px] text-left text-body-sm">
                 <thead>
-                  <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-wider text-white/30">
+                  <tr className="border-b border-line-strong text-caption uppercase tracking-wider text-text-3">
                     <th className="px-4 py-2 font-semibold">Игра</th>
                     <th className="px-3 py-2 text-right font-semibold">
                       Ставка
@@ -312,7 +312,7 @@ export function HistoryPage() {
                     return (
                       <tr
                         key={b.id}
-                        className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]"
+                        className="border-b border-line-strong last:border-0 hover:bg-overlay"
                       >
                         <td className="px-4 py-2.5">
                           <Link
@@ -320,7 +320,7 @@ export function HistoryPage() {
                             className="flex items-center gap-2.5"
                           >
                             {game ? (
-                              <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-white/[0.08]">
+                              <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-line-strong">
                                 <GameArt
                                   kind={game.art}
                                   accent={game.accent}
@@ -330,11 +330,11 @@ export function HistoryPage() {
                               </span>
                             ) : null}
                             <span>
-                              <span className="block font-semibold text-white/80">
+                              <span className="block font-semibold text-text-1">
                                 {b.gameName}
                               </span>
                               {b.meta && (
-                                <span className="block text-[11px] sm:text-[9.5px] text-white/25">
+                                <span className="block text-caption sm:text-caption text-text-3">
                                   {Object.entries(b.meta)
                                     .slice(0, 3)
                                     .map(([k, v]) => `${k}: ${v}`)
@@ -344,28 +344,28 @@ export function HistoryPage() {
                             </span>
                           </Link>
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-white/60">
+                        <td className="num px-3 py-2.5 text-right text-text-2">
                           {formatCoins(b.stake)}
                         </td>
                         <td
                           className={cn(
                             "num px-3 py-2.5 text-right font-semibold",
-                            b.won ? "text-gold-300" : "text-white/35",
+                            b.won ? "text-money" : "text-text-3",
                           )}
                         >
                           {formatMultiplier(b.multiplier)}
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-white/60">
+                        <td className="num px-3 py-2.5 text-right text-text-2">
                           {formatCoins(b.payout)}
                         </td>
                         <td
                           className={cn(
                             "num px-3 py-2.5 text-right font-bold",
                             outcomeOf(b) === "win"
-                              ? "text-jade-300"
+                              ? "text-win"
                               : outcomeOf(b) === "push"
-                                ? "text-gold-300"
-                                : "text-ruby-400",
+                                ? "text-money"
+                                : "text-loss",
                           )}
                         >
                           <span className="inline-flex items-center gap-1">
@@ -379,7 +379,7 @@ export function HistoryPage() {
                             {formatSigned(b.payout - b.stake)}
                           </span>
                         </td>
-                        <td className="num px-4 py-2.5 text-right text-[10.5px] text-white/30">
+                        <td className="num px-4 py-2.5 text-right text-caption text-text-3">
                           {formatDate(b.createdAt, { time: true })}
                         </td>
                       </tr>
@@ -392,7 +392,7 @@ export function HistoryPage() {
               <button
                 type="button"
                 onClick={() => setLimit((l) => l + 40)}
-                className="tap w-full border-t border-white/[0.05] py-3.5 text-[13px] font-semibold text-white/50 active:bg-white/[0.04]"
+                className="tap w-full border-t border-line-strong py-3.5 text-body font-semibold text-text-2 active:bg-overlay"
               >
                 Показать ещё ({filtered.length - limit})
               </button>
@@ -401,9 +401,9 @@ export function HistoryPage() {
         )}
       </div>
 
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-        <Info size={14} className="mt-0.5 shrink-0 text-white/25" />
-        <p className="text-[11px] leading-relaxed text-white/35">
+      <div className="mt-3 flex items-start gap-2 rounded-xl border border-line-strong bg-overlay p-3">
+        <Info size={14} className="mt-0.5 shrink-0 text-text-3" />
+        <p className="text-caption leading-relaxed text-text-3">
           Хранится до 600 последних раундов в локальном хранилище браузера.
           Ничья (возврат ставки в Blackjack/Baccarat, 1.00× в Plinko) не
           считается поражением и не сбрасывает серию побед.

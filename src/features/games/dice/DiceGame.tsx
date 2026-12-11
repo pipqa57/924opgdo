@@ -114,10 +114,10 @@ export function DiceGame() {
   };
 
   const gradientBar = (
-    <div className="relative mt-3 h-14 overflow-hidden rounded-xl border border-white/[0.07] bg-black/40">
+    <div className="relative mt-3 h-14 overflow-hidden rounded-xl border border-line-strong bg-black/40">
       {/* заливка выигрышной зоны */}
       <div
-        className="absolute inset-y-0 bg-gradient-to-b from-jade-500/30 to-jade-700/20"
+        className="absolute inset-y-0 bg-gradient-to-b from-win/30 to-win/20"
         style={
           mode === "under"
             ? { left: 0, width: `${target}%` }
@@ -128,28 +128,28 @@ export function DiceGame() {
       {Array.from({ length: 11 }).map((_, i) => (
         <div
           key={i}
-          className="absolute inset-y-0 w-px bg-white/10"
+          className="absolute inset-y-0 w-px bg-overlay"
           style={{ left: `${i * 10}%` }}
         />
       ))}
       {/* линия цели */}
       <div
-        className="absolute inset-y-0 w-0.5 bg-white/70"
+        className="absolute inset-y-0 w-0.5 bg-overlay"
         style={{ left: `${target}%` }}
       >
-        <div className="absolute -top-0.5 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-white/80" />
+        <div className="absolute -top-0.5 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-overlay" />
       </div>
       {/* текущее значение */}
       <motion.div
-        className="absolute inset-y-0 w-[3px] bg-gold-400 shadow-[0_0_12px_rgba(242,206,116,0.9)]"
+        className="absolute inset-y-0 w-[3px] bg-money shadow-[0_0_12px_rgba(242,206,116,0.9)]"
         style={{ left: `calc(${value}% - 1.5px)` }}
         animate={{ opacity: rolling ? 1 : 1 }}
       >
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-gold-400 px-1.5 py-0.5 text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-money px-1.5 py-0.5 text-caption sm:text-caption font-black text-money">
           {value.toFixed(2)}
         </div>
       </motion.div>
-      <div className="absolute inset-x-0 bottom-1 flex justify-between px-2 text-[11px] sm:text-[9px] font-semibold text-white/25">
+      <div className="absolute inset-x-0 bottom-1 flex justify-between px-2 text-caption sm:text-caption font-semibold text-text-3">
         <span>0</span>
         <span>25</span>
         <span>50</span>
@@ -165,7 +165,7 @@ export function DiceGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {history.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               История бросков появится здесь
             </span>
           )}
@@ -173,10 +173,10 @@ export function DiceGame() {
             <span
               key={h.id}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 h.win
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/40",
+                  ? "border-win/30 bg-win/10 text-win"
+                  : "border-line-strong bg-overlay text-text-3",
               )}
             >
               {h.value.toFixed(2)}
@@ -207,19 +207,19 @@ export function DiceGame() {
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Множитель
                     </p>
-                    <p className="num text-[13px] font-bold text-accent">
+                    <p className="num text-body font-bold text-brand">
                       {formatMultiplier(multiplier)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Потенциал
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-body font-bold text-money">
                       {formatCoins(potential)}
                     </p>
                   </div>
@@ -228,7 +228,7 @@ export function DiceGame() {
                   type="button"
                   onClick={roll}
                   disabled={rolling}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                 >
                   {rolling ? (
                     "Бросок…"
@@ -257,7 +257,7 @@ export function DiceGame() {
             <Field
               label="Порог"
               right={
-                <span className="num text-[12px] font-bold text-white/70">
+                <span className="num text-body-sm font-bold text-text-2">
                   {target.toFixed(2)}
                 </span>
               }
@@ -286,28 +286,28 @@ export function DiceGame() {
                 <button
                   type="button"
                   onClick={flip}
-                  className="btn-soft h-9 shrink-0 px-2.5 text-[11px]"
+                  className="btn-quiet h-9 shrink-0 px-2.5 text-caption"
                   title="Инвертировать"
                 >
                   ⇄
                 </button>
               </div>
             </Field>
-            <div className="grid grid-cols-2 gap-2 text-[11.5px]">
-              <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5">
+            <div className="grid grid-cols-2 gap-2 text-body-sm">
+              <div className="flex items-center gap-1.5 rounded-lg border border-line-strong bg-overlay px-2 py-1.5">
                 {mode === "under" ? (
-                  <TrendingDown size={13} className="text-jade-400" />
+                  <TrendingDown size={13} className="text-win" />
                 ) : (
-                  <TrendingUp size={13} className="text-jade-400" />
+                  <TrendingUp size={13} className="text-win" />
                 )}
-                <span className="text-white/35">Шанс</span>
-                <span className="num ml-auto font-bold text-white/75">
+                <span className="text-text-3">Шанс</span>
+                <span className="num ml-auto font-bold text-text-1">
                   {winChance.toFixed(2)}%
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5">
-                <span className="text-white/35">RTP</span>
-                <span className="num ml-auto font-bold text-white/75">99%</span>
+              <div className="flex items-center gap-1.5 rounded-lg border border-line-strong bg-overlay px-2 py-1.5">
+                <span className="text-text-3">RTP</span>
+                <span className="num ml-auto font-bold text-text-1">99%</span>
               </div>
             </div>
           </BetPanel>
@@ -320,14 +320,14 @@ export function DiceGame() {
                 exit={{ opacity: 0 }}
                 className={cn(
                   "surface border p-4",
-                  last.win ? "border-jade-400/25" : "border-white/[0.06]",
+                  last.win ? "border-win/25" : "border-line-strong",
                 )}
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={cn(
-                      "text-[12px] font-bold",
-                      last.win ? "text-jade-300" : "text-white/50",
+                      "text-body-sm font-bold",
+                      last.win ? "text-win" : "text-text-2",
                     )}
                   >
                     {last.win ? "Победа" : "Поражение"}
@@ -335,7 +335,7 @@ export function DiceGame() {
                   <span
                     className={cn(
                       "num font-display text-lg font-extrabold",
-                      last.win ? "text-jade-300" : "text-white/40",
+                      last.win ? "text-win" : "text-text-3",
                     )}
                   >
                     {last.win
@@ -343,7 +343,7 @@ export function DiceGame() {
                       : `−${formatCoins(stake)}`}
                   </span>
                 </div>
-                <p className="num mt-1 text-[11px] text-white/30">
+                <p className="num mt-1 text-caption text-text-3">
                   Выпало {last.value.toFixed(2)} ·{" "}
                   {last.mode === "under" ? "меньше" : "больше"}{" "}
                   {last.target.toFixed(2)}
@@ -357,31 +357,31 @@ export function DiceGame() {
       <div className="flex min-h-[360px] flex-col justify-center px-1 py-4 sm:px-4">
         <div className="mb-1 flex items-end justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-text-3">
               Результат
             </p>
             <div
               className={cn(
-                "num font-display text-[52px] font-extrabold leading-none tracking-tight sm:text-[64px]",
+                "num font-display text-display font-extrabold leading-none tracking-tight sm:text-display",
                 rolling
-                  ? "text-white/80"
+                  ? "text-text-1"
                   : last
                     ? last.win
-                      ? "text-jade-300"
-                      : "text-ruby-400"
-                    : "text-white/20",
+                      ? "text-win"
+                      : "text-loss"
+                    : "text-text-3",
               )}
             >
               {value.toFixed(2)}
             </div>
           </div>
           <div className="mb-2 text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-white/25">
+            <p className="text-caption font-semibold uppercase tracking-wider text-text-3">
               {mode === "under"
                 ? `меньше ${target.toFixed(2)}`
                 : `больше ${target.toFixed(2)}`}
             </p>
-            <p className="num mt-0.5 text-[13px] font-bold text-white/60">
+            <p className="num mt-0.5 text-body font-bold text-text-2">
               {formatMultiplier(multiplier)} · шанс {winChance.toFixed(1)}%
             </p>
           </div>
@@ -397,22 +397,22 @@ export function DiceGame() {
           ].map((s) => (
             <div
               key={s.label}
-              className="rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2"
+              className="rounded-xl border border-line-strong bg-black/30 px-3 py-2"
             >
-              <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <p className="text-caption uppercase tracking-wider text-text-3">
                 {s.label}
               </p>
-              <p className="num text-[13px] font-bold text-white/85">
+              <p className="num text-body font-bold text-text-1">
                 {s.value}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2 text-[11px] text-white/35">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-line-strong bg-black/30 px-3 py-2 text-caption text-text-3">
           <span>
             Макс. выигрыш:{" "}
-            <span className="num font-bold text-white/70">
+            <span className="num font-bold text-text-2">
               {formatCoins(Math.min(stake * 49.5, max * 49.5))}
             </span>
           </span>

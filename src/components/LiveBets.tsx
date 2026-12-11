@@ -13,10 +13,10 @@ export function useLiveBets() {
 }
 
 function hueFor(multiplier: number) {
-  if (multiplier >= 10) return "text-gold-300";
-  if (multiplier >= 3) return "text-jade-300";
-  if (multiplier > 0) return "text-white/60";
-  return "text-ruby-400/80";
+  if (multiplier >= 10) return "text-money";
+  if (multiplier >= 3) return "text-win";
+  if (multiplier > 0) return "text-text-2";
+  return "text-loss/80";
 }
 
 /**
@@ -41,10 +41,10 @@ export function LiveBetsTicker() {
   const current = recent[index % recent.length];
 
   return (
-    <div className="hidden border-b border-white/[0.04] bg-black/25 lg:block">
-      <div className="mx-auto flex h-9 max-w-[1500px] items-center gap-3 px-5 text-[11.5px]">
-        <span className="flex shrink-0 items-center gap-1.5 font-bold uppercase tracking-[0.16em] text-white/30">
-          <Activity size={12} className="text-accent" /> Live
+    <div className="hidden border-b border-line-strong bg-black/25 lg:block">
+      <div className="mx-auto flex h-9 max-w-[1500px] items-center gap-3 px-5 text-body-sm">
+        <span className="flex shrink-0 items-center gap-1.5 font-bold uppercase tracking-[0.16em] text-text-3">
+          <Activity size={12} className="text-brand" /> Live
         </span>
         <div className="relative h-full flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
@@ -56,22 +56,22 @@ export function LiveBetsTicker() {
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="flex h-full items-center gap-2"
             >
-              <span className="text-base leading-none">{current.avatar}</span>
+              <span className="text-title leading-none" aria-hidden="true">{current.avatar}</span>
               <span
                 className={cn(
                   "max-w-[140px] truncate font-semibold",
-                  current.kind === "you" ? "text-accent" : "text-white/75",
+                  current.kind === "you" ? "text-brand" : "text-text-1",
                 )}
               >
                 {current.kind === "you" ? "Вы" : current.player}
               </span>
-              <span className="text-white/25">поймал</span>
+              <span className="text-text-3">поймал</span>
               <span className={cn("num font-bold", hueFor(current.multiplier))}>
                 {current.multiplier.toFixed(2)}×
               </span>
-              <span className="text-white/25">в</span>
-              <span className="truncate text-white/55">{current.gameName}</span>
-              <span className="num ml-1 flex items-center gap-1 font-bold text-jade-300">
+              <span className="text-text-3">в</span>
+              <span className="truncate text-text-2">{current.gameName}</span>
+              <span className="num ml-1 flex items-center gap-1 font-bold text-win">
                 <Flame size={11} /> +{formatCoins(current.payout)} L
               </span>
             </motion.div>
@@ -83,7 +83,7 @@ export function LiveBetsTicker() {
               key={b.id}
               className={cn(
                 "h-1.5 w-1.5 rounded-full transition-colors",
-                i === index % recent.length ? "bg-accent" : "bg-white/15",
+                i === index % recent.length ? "bg-brand" : "bg-overlay",
               )}
             />
           ))}
@@ -113,17 +113,17 @@ export function LiveBetsPanel({
   return (
     <div className={cn("surface overflow-hidden", className)}>
       {showHeader && (
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-line-strong px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
             </span>
-            <h3 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-white/55">
+            <h3 className="text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
               Live ставки
             </h3>
           </div>
-          <span className="num text-[10.5px] font-semibold text-white/25">
+          <span className="num text-caption font-semibold text-text-3">
             {bets.length} событий
           </span>
         </div>
@@ -141,43 +141,43 @@ export function LiveBetsPanel({
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  "flex items-center gap-2.5 border-b border-white/[0.04] px-3.5 py-2 last:border-0",
-                  isNew && "bg-accent/[0.06]",
+                  "flex items-center gap-2.5 border-b border-line-strong px-3.5 py-2 last:border-0",
+                  isNew && "bg-brand/[0.06]",
                 )}
               >
                 <span
                   className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[15px]",
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-body",
                     bet.kind === "you"
-                      ? "bg-accent/15 ring-1 ring-accent/40"
-                      : "bg-white/[0.05]",
+                      ? "bg-brand/15 ring-1 ring-brand/40"
+                      : "bg-overlay",
                   )}
                 >
                   {bet.avatar}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-[12px] font-bold text-white/80">
+                  <p className="flex items-center gap-1.5 truncate text-body-sm font-bold text-text-1">
                     <span className="truncate">
                       {bet.kind === "you" ? profile.nickname : bet.player}
                     </span>
                     {bet.kind === "you" && (
-                      <span className="rounded bg-accent/20 px-1 text-[9px] font-black uppercase tracking-wider text-accent">
+                      <span className="rounded bg-brand/20 px-1 text-caption font-black uppercase tracking-wider text-brand">
                         вы
                       </span>
                     )}
                   </p>
-                  <p className="truncate text-[10.5px] text-white/30">
+                  <p className="truncate text-caption text-text-3">
                     {bet.gameName} · {formatCoins(bet.amount)} L
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className={cn("num text-[12.5px] font-extrabold", hueFor(bet.multiplier))}>
+                  <p className={cn("num text-body-sm font-extrabold", hueFor(bet.multiplier))}>
                     {bet.won ? `${bet.multiplier.toFixed(2)}×` : "проигрыш"}
                   </p>
                   <p
                     className={cn(
-                      "num text-[10.5px] font-semibold",
-                      bet.won ? "text-jade-300/75" : "text-ruby-400/60",
+                      "num text-caption font-semibold",
+                      bet.won ? "text-win/75" : "text-loss/60",
                     )}
                   >
                     {bet.won ? `+${formatCoins(bet.payout)}` : `−${formatCoins(bet.amount)}`}

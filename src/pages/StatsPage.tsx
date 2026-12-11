@@ -27,15 +27,19 @@ import { StatTile, EmptyState, Segmented } from "@/components/ui";
 import { ACCENTS } from "@/lib/theme";
 import { Link } from "react-router-dom";
 
+/**
+ * Цвета рядов статистики берём из ролей: график не должен придумывать
+ * собственные оттенки, иначе он разваливает смысл палитры.
+ */
 const ACCENT_COLORS = [
-  "#00E58A",
-  "#F2CE74",
-  "#A78BFA",
-  "#FB7185",
-  "#38BDF8",
-  "#4ADE80",
-  "#FBBF24",
-  "#C084FC",
+  "rgb(var(--brand-rgb))",
+  "rgb(var(--win-rgb))",
+  "rgb(var(--info-rgb))",
+  "rgb(var(--money-rgb))",
+  "rgb(var(--loss-rgb))",
+  "rgb(var(--text-2-rgb))",
+  "rgb(var(--brand-hover-rgb))",
+  "rgb(var(--win-rgb))",
 ];
 
 export function StatsPage() {
@@ -137,10 +141,10 @@ export function StatsPage() {
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <BarChart3 size={22} className="text-accent" /> Статистика
+          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
+            <BarChart3 size={22} className="text-brand" /> Статистика
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="mt-1 text-body-sm text-text-3">
             Аналитика ваших виртуальных сессий
           </p>
         </div>
@@ -212,19 +216,19 @@ export function StatsPage() {
           <section className="surface p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-[14px] font-bold text-white">
+                <h2 className="font-display text-body font-bold text-text-1">
                   Кумулятивный баланс
                 </h2>
-                <p className="text-[11px] text-white/30">
+                <p className="text-caption text-text-3">
                   Изменение чистого результата по дням
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[10.5px]">
+              <div className="flex items-center gap-3 text-caption">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-4 rounded-full accent-bg" /> Итог
+                  <span className="h-2 w-4 rounded-full bg-brand" /> Итог
                 </span>
-                <span className="flex items-center gap-1.5 text-white/40">
-                  <span className="h-2 w-4 rounded-full bg-gold-400/70" />{" "}
+                <span className="flex items-center gap-1.5 text-text-3">
+                  <span className="h-2 w-4 rounded-full bg-money/70" />{" "}
                   Оборот
                 </span>
               </div>
@@ -235,7 +239,7 @@ export function StatsPage() {
                 title="Пока нет данных"
                 hint="Сыграйте несколько раундов — график построится автоматически"
                 action={
-                  <Link to="/games" className="btn-primary py-2 text-[12px]">
+                  <Link to="/games" className="btn-brand py-2 text-body-sm">
                     Перейти к играм
                   </Link>
                 }
@@ -255,7 +259,7 @@ export function StatsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-body font-bold text-text-1">
                 Оборот и выплаты
               </h2>
               <BarChart
@@ -264,22 +268,22 @@ export function StatsPage() {
                 formatValue={(v) => formatSigned(v)}
               />
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-1.5">
-                  <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
+                <div className="rounded-lg border border-line-strong bg-overlay px-2.5 py-1.5">
+                  <p className="text-caption sm:text-caption uppercase tracking-wider text-text-3">
                     Оборот за период
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/80">
+                  <p className="num text-body-sm font-bold text-text-1">
                     {formatCoins(
                       daily.reduce((a, d) => a + d.wagered, 0),
                       { compact: true },
                     )}
                   </p>
                 </div>
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-1.5">
-                  <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
+                <div className="rounded-lg border border-line-strong bg-overlay px-2.5 py-1.5">
+                  <p className="text-caption sm:text-caption uppercase tracking-wider text-text-3">
                     Выигрыш за период
                   </p>
-                  <p className="num text-[12.5px] font-bold text-jade-300">
+                  <p className="num text-body-sm font-bold text-win">
                     {formatCoins(
                       daily.reduce((a, d) => a + d.won, 0),
                       { compact: true },
@@ -290,7 +294,7 @@ export function StatsPage() {
             </section>
 
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-body font-bold text-text-1">
                 Активность по часам
               </h2>
               {bets.length === 0 ? (
@@ -305,7 +309,7 @@ export function StatsPage() {
                     data={byHour.filter((_, i) => i % 2 === 0)}
                     height={160}
                   />
-                  <p className="mt-3 text-center text-[10.5px] text-white/25">
+                  <p className="mt-3 text-center text-caption text-text-3">
                     Количество раундов по часам суток
                   </p>
                 </>
@@ -314,8 +318,8 @@ export function StatsPage() {
           </div>
 
           <section className="surface overflow-hidden">
-            <header className="border-b border-white/[0.05] px-4 py-3">
-              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="border-b border-line-strong px-4 py-3">
+              <h2 className="font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
                 По играм
               </h2>
             </header>
@@ -327,9 +331,9 @@ export function StatsPage() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-[12px]">
+                <table className="w-full min-w-[520px] text-left text-body-sm">
                   <thead>
-                    <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-wider text-white/30">
+                    <tr className="border-b border-line-strong text-caption uppercase tracking-wider text-text-3">
                       <th className="px-4 py-2 font-semibold">Игра</th>
                       <th className="px-3 py-2 text-right font-semibold">
                         Игр
@@ -352,14 +356,14 @@ export function StatsPage() {
                     {perGame.map((g) => (
                       <tr
                         key={g.id}
-                        className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]"
+                        className="border-b border-line-strong last:border-0 hover:bg-overlay"
                       >
                         <td className="px-4 py-2.5">
                           <Link
                             to={`/game/${g.id}`}
                             className="flex items-center gap-2.5"
                           >
-                            <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-white/[0.08]">
+                            <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-line-strong">
                               <GameArt
                                 kind={g.game!.art}
                                 accent={g.game!.accent}
@@ -367,27 +371,27 @@ export function StatsPage() {
                                 className="h-full w-full"
                               />
                             </span>
-                            <span className="font-semibold text-white/80">
+                            <span className="font-semibold text-text-1">
                               {g.game!.name}
                             </span>
                           </Link>
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-white/60">
+                        <td className="num px-3 py-2.5 text-right text-text-2">
                           {g.plays}
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-jade-300/80">
+                        <td className="num px-3 py-2.5 text-right text-win/80">
                           {g.wins}
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-white/60">
+                        <td className="num px-3 py-2.5 text-right text-text-2">
                           {formatCoins(g.wagered, { compact: true })}
                         </td>
-                        <td className="num px-3 py-2.5 text-right text-white/60">
+                        <td className="num px-3 py-2.5 text-right text-text-2">
                           {formatCoins(g.won, { compact: true })}
                         </td>
                         <td
                           className={cn(
                             "num px-4 py-2.5 text-right font-bold",
-                            g.net >= 0 ? "text-jade-300" : "text-ruby-400",
+                            g.net >= 0 ? "text-win" : "text-loss",
                           )}
                         >
                           {formatSigned(g.net)}
@@ -403,7 +407,7 @@ export function StatsPage() {
 
         <div className="space-y-4">
           <section className="surface p-4">
-            <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+            <h2 className="mb-3 font-display text-body font-bold text-text-1">
               Распределение игр
             </h2>
             {donut.length === 0 ? (
@@ -419,8 +423,8 @@ export function StatsPage() {
           </section>
 
           <section className="surface p-4">
-            <h2 className="mb-3 flex items-center gap-2 font-display text-[14px] font-bold text-white">
-              <Flame size={14} className="text-gold-400" /> Рекорды
+            <h2 className="mb-3 flex items-center gap-2 font-display text-body font-bold text-text-1">
+              <Flame size={14} className="text-money" /> Рекорды
             </h2>
             <div className="space-y-2">
               {[
@@ -453,11 +457,11 @@ export function StatsPage() {
               ].map((r) => (
                 <div
                   key={r.label}
-                  className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-2"
+                  className="flex items-center gap-2.5 rounded-lg border border-line-strong bg-overlay px-2.5 py-2"
                 >
-                  <r.icon size={13} className="text-white/30" />
-                  <span className="text-[11.5px] text-white/40">{r.label}</span>
-                  <span className="num ml-auto text-[12px] font-bold text-white/80">
+                  <r.icon size={13} className="text-text-3" />
+                  <span className="text-body-sm text-text-3">{r.label}</span>
+                  <span className="num ml-auto text-body-sm font-bold text-text-1">
                     {r.value}
                   </span>
                 </div>
@@ -467,8 +471,8 @@ export function StatsPage() {
 
           {biggestBets.length > 0 && (
             <section className="surface overflow-hidden">
-              <header className="border-b border-white/[0.05] px-4 py-3">
-                <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">
+              <header className="border-b border-line-strong px-4 py-3">
+                <h2 className="font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
                   Лучшие множители
                 </h2>
               </header>
@@ -479,17 +483,17 @@ export function StatsPage() {
                     className="flex items-center justify-between px-4 py-2"
                   >
                     <div>
-                      <p className="text-[11.5px] font-semibold text-white/70">
+                      <p className="text-body-sm font-semibold text-text-2">
                         {b.gameName}
                       </p>
-                      <p className="text-[11px] sm:text-[9.5px] text-white/25">
+                      <p className="text-caption sm:text-caption text-text-3">
                         {formatDate(b.createdAt, { time: true })}
                       </p>
                     </div>
                     <span
                       className={cn(
-                        "num text-[12px] font-bold",
-                        b.won ? "text-gold-300" : "text-white/30",
+                        "num text-body-sm font-bold",
+                        b.won ? "text-money" : "text-text-3",
                       )}
                     >
                       {formatMultiplier(b.multiplier)}

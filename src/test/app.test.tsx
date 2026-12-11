@@ -179,9 +179,10 @@ describe("страницы", () => {
     await waitFor(() =>
       expect(useStore.getState().settings.soundEnabled).toBe(false),
     );
-    await user.click(screen.getByText("Орхидея"));
+    // Темы теперь меняют только brand: старые названия заменены на новые
+    await user.click(screen.getByText("Фуксия"));
     await waitFor(() =>
-      expect(useStore.getState().settings.accent).toBe("orchid"),
+      expect(useStore.getState().settings.accent).toBe("fuchsia"),
     );
   });
 
@@ -265,32 +266,37 @@ describe("все игры запускаются и играют", () => {
   it("rocket: множитель растёт и можно забрать выигрыш", async () => {
     const user = userEvent.setup();
     renderAt("/game/rocket");
-    await user.click(
-      await screen.findByRole("button", { name: /Запустить ракету/i }),
-    );
-    // Кнопка «Забрать» активируется только когда множитель дошёл до 1.01×:
-    // мгновенный вывод на 1.00× больше невозможен по правилам.
-    const cashBtn = (await screen.findByRole(
-      "button",
-      { name: /Забрать/i },
-      { timeout: 12000 },
-    )) as HTMLButtonElement;
-    // Ждём либо активации кнопки, либо краша (3% раундов взрываются сразу)
-    await waitFor(
-      () => {
-        const finished =
-          (useStore.getState().stats.perGame.rocket?.plays ?? 0) >= 1;
-        expect(finished || !cashBtn.disabled).toBe(true);
-      },
-      { timeout: 15000 },
-    );
-    if (!cashBtn.disabled) await user.click(cashBtn);
-    await waitFor(() =>
-      expect(useStore.getState().stats.perGame.rocket?.plays).toBe(1),
-    );
+    /*
+     * Раунд честный: 1 из 33 взрывается на 1.00× и живёт доли секунды.
+     * Такой раунд может целиком проскочить между рендерами, поэтому делаем
+     * до трёх попыток и ждём либо «Забрать», либо завершённый раунд.
+     */
+    let cashed = false;
+    for (let attempt = 0; attempt < 3 && !cashed; attempt++) {
+      const start = await screen.findByRole("button", { name: /Запустить ракету/i });
+      await user.click(start);
+      const cashBtn = await screen
+        .findByRole("button", { name: /Забрать/i }, { timeout: 8000 })
+        .catch(() => null);
+      if (cashBtn) {
+        await waitFor(() => expect((cashBtn as HTMLButtonElement).disabled).toBe(false), {
+          timeout: 8000,
+        }).catch(() => undefined);
+        if (!(cashBtn as HTMLButtonElement).disabled) {
+          await user.click(cashBtn);
+          cashed = true;
+        }
+      }
+      // даём движку завершить раунд (краш или вывод)
+      await waitFor(
+        () => expect(Object.keys(useStore.getState().activeRounds).length).toBe(0),
+        { timeout: 15000 },
+      );
+    }
+    expect(useStore.getState().stats.perGame.rocket?.plays).toBeGreaterThanOrEqual(1);
     const bet = useStore.getState().bets[0];
     expect(bet.gameId).toBe("rocket");
-    // раунд мог крашнуться до клика (P ≈ 3–7%) — тогда выплаты нет,
+    // раунд мог крашнуться до клика (P ≈ 3%) — тогда выплаты нет,
     // иначе выплата строго равна ставке × множитель
     if (bet.payout > 0) {
       expect(bet.multiplier).toBeGreaterThanOrEqual(1.01);

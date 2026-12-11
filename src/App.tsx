@@ -174,8 +174,8 @@ export default function App() {
               </Routes>
             </AnimatePresence>
           </main>
-          <footer className="border-t border-white/[0.05] px-4 py-6 sm:px-6">
-            <div className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-2 text-[11px] text-white/25 sm:flex-row">
+          <footer className="border-t border-line-strong px-4 py-6 sm:px-6">
+            <div className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-2 text-caption text-text-3 sm:flex-row">
               <p>
                 © {new Date().getFullYear()} LUMEN Virtual Casino ·
                 Демонстрационный симулятор · 18+

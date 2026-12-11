@@ -73,18 +73,18 @@ export function GamesPage() {
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3 sm:mt-4">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-[21px] font-extrabold tracking-tight text-white sm:text-3xl">
-            <LayoutGrid size={20} className="text-accent sm:hidden" />
-            <LayoutGrid size={22} className="hidden text-accent sm:block" /> Каталог игр
+          <h1 className="flex items-center gap-2 font-display text-h3 font-extrabold tracking-tight text-text-1 sm:text-3xl">
+            <LayoutGrid size={20} className="text-brand sm:hidden" />
+            <LayoutGrid size={22} className="hidden text-brand sm:block" /> Каталог игр
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-white/35 sm:mt-1 sm:text-[12.5px]">
+          <p className="mt-0.5 text-body-sm text-text-3 sm:mt-1 sm:text-body-sm">
             {GAMES.length} рабочих режимов · ничего не заблокировано
           </p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-3"
           />
           <input
             type="search"
@@ -102,7 +102,7 @@ export function GamesPage() {
               type="button"
               aria-label="Очистить"
               onClick={() => setQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-white/30 hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-text-3 hover:text-text-1"
             >
               <X size={14} />
             </button>
@@ -121,14 +121,14 @@ export function GamesPage() {
                 setOnlyFav(false);
               }}
               className={cn(
-                "tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] sm:py-1.5 sm:text-[12.5px]",
+                "tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-body font-semibold transition-all active:scale-[0.98] sm:py-1.5 sm:text-body-sm",
                 category === c.key
-                  ? "border-accent/40 bg-accent/10 text-accent"
-                  : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:border-white/15 hover:text-white",
+                  ? "border-brand/40 bg-brand/10 text-brand"
+                  : "border-line-strong bg-overlay text-text-2 hover:border-line-strong hover:text-text-1",
               )}
             >
               {CATEGORY_LABELS[c.key]}
-              <span className="num rounded bg-black/30 px-1 text-[10px] opacity-70">
+              <span className="num rounded bg-black/30 px-1 text-caption opacity-70">
                 {c.count}
               </span>
             </button>
@@ -140,33 +140,33 @@ export function GamesPage() {
             type="button"
             onClick={() => setOnlyFav((v) => !v)}
             className={cn(
-              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-all sm:h-auto sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-[12px]",
+              "tap flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-body font-semibold transition-all sm:h-auto sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-body-sm",
               onlyFav
-                ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-400"
-                : "border-white/[0.07] bg-white/[0.02] text-white/45 hover:text-white",
+                ? "border-loss/40 bg-loss/10 text-loss"
+                : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
             )}
           >
             <Heart size={13} fill={onlyFav ? "currentColor" : "none"} />{" "}
             Избранное
           </button>
-          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 sm:h-auto sm:flex-none sm:px-2">
-            <SlidersHorizontal size={13} className="shrink-0 text-white/25" />
+          <div className="relative flex h-11 flex-1 items-center gap-1.5 rounded-lg border border-line-strong bg-overlay px-2.5 sm:h-auto sm:flex-none sm:px-2">
+            <SlidersHorizontal size={13} className="shrink-0 text-text-3" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="w-full cursor-pointer bg-transparent py-1.5 text-[13px] font-semibold text-white/60 outline-none sm:w-auto sm:text-[12px]"
+              className="w-full cursor-pointer bg-transparent py-1.5 text-body font-semibold text-text-2 outline-none sm:w-auto sm:text-body-sm"
               aria-label="Сортировка"
             >
-              <option className="bg-ink-800" value="popular">
+              <option className="bg-surface" value="popular">
                 По популярности
               </option>
-              <option className="bg-ink-800" value="name">
+              <option className="bg-surface" value="name">
                 По названию
               </option>
-              <option className="bg-ink-800" value="rtp">
+              <option className="bg-surface" value="rtp">
                 По RTP
               </option>
-              <option className="bg-ink-800" value="new">
+              <option className="bg-surface" value="new">
                 Новинки
               </option>
             </select>
@@ -175,12 +175,12 @@ export function GamesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] py-16 text-center">
-          <LayoutGrid size={28} className="mb-3 text-white/15" />
-          <p className="text-sm font-semibold text-white/60">
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong py-16 text-center">
+          <LayoutGrid size={28} className="mb-3 text-text-3" />
+          <p className="text-sm font-semibold text-text-2">
             Ничего не найдено
           </p>
-          <p className="mt-1 text-xs text-white/30">
+          <p className="mt-1 text-xs text-text-3">
             Попробуйте изменить фильтры или поисковый запрос
           </p>
         </div>

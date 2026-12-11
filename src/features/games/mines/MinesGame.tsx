@@ -209,7 +209,7 @@ export function MinesGame() {
                   type="button"
                   onClick={cashOut}
                   disabled={opened.length === 0}
-                  className="btn-gold w-full py-3.5 text-[15px]"
+                  className="btn-win w-full py-3.5 text-body"
                 >
                   <HandCoins size={17} /> Забрать {formatCoins(cashValue)}
                 </button>
@@ -218,7 +218,7 @@ export function MinesGame() {
                   type="button"
                   onClick={start}
                   disabled={stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                 >
                   {cashedOut !== null || exploded !== null ? (
                     <>
@@ -236,7 +236,7 @@ export function MinesGame() {
             <Field
               label="Количество мин"
               right={
-                <span className="num text-[11px] font-bold text-ruby-400">
+                <span className="num text-caption font-bold text-loss">
                   {mines}
                 </span>
               }
@@ -263,10 +263,10 @@ export function MinesGame() {
                       sfx.click();
                     }}
                     className={cn(
-                      "num rounded-md border py-1 text-[10.5px] font-bold disabled:opacity-40",
+                      "num rounded-md border py-1 text-caption font-bold disabled:opacity-40",
                       mines === m
-                        ? "border-ruby-400/45 bg-ruby-500/12 text-ruby-400"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-loss/45 bg-loss/12 text-loss"
+                        : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                     )}
                   >
                     {m}
@@ -276,19 +276,19 @@ export function MinesGame() {
             </Field>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                <p className="text-caption uppercase tracking-wider text-text-3">
                   Текущий
                 </p>
-                <p className="num text-[13px] font-bold text-accent">
+                <p className="num text-body font-bold text-brand">
                   {formatMultiplier(currentMultiplier)}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+              <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                <p className="text-caption uppercase tracking-wider text-text-3">
                   Следующий
                 </p>
-                <p className="num text-[13px] font-bold text-gold-300">
+                <p className="num text-body font-bold text-money">
                   {formatMultiplier(nextMultiplier)}
                 </p>
               </div>
@@ -296,27 +296,27 @@ export function MinesGame() {
           </BetPanel>
 
           <div className="surface p-4">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Ставка</span>
-              <span className="num font-bold text-white/80">
+            <div className="flex items-center justify-between text-body-sm">
+              <span className="text-text-3">Ставка</span>
+              <span className="num font-bold text-text-1">
                 {formatCoins(stake)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">К выплате</span>
-              <span className="num font-bold text-jade-300">
+            <div className="mt-1.5 flex items-center justify-between text-body-sm">
+              <span className="text-text-3">К выплате</span>
+              <span className="num font-bold text-win">
                 {formatCoins(cashValue)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Безопасных клеток</span>
-              <span className="num font-bold text-white/80">
+            <div className="mt-1.5 flex items-center justify-between text-body-sm">
+              <span className="text-text-3">Безопасных клеток</span>
+              <span className="num font-bold text-text-1">
                 {Math.max(0, safeLeft)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[12px]">
-              <span className="text-white/35">Открыто</span>
-              <span className="num font-bold text-white/80">
+            <div className="mt-1.5 flex items-center justify-between text-body-sm">
+              <span className="text-text-3">Открыто</span>
+              <span className="num font-bold text-text-1">
                 {opened.length}
               </span>
             </div>
@@ -327,20 +327,20 @@ export function MinesGame() {
       <div className="mx-auto max-w-[520px] px-0 py-2">
         <div className="mb-3 flex items-center justify-between px-1">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-text-3">
               Множитель
             </p>
-            <p className="num font-display text-3xl font-extrabold text-accent">
+            <p className="num font-display text-3xl font-extrabold text-brand">
               {formatMultiplier(
                 opened.length ? currentMultiplier : shownMultiplier,
               )}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-text-3">
               Выплата
             </p>
-            <p className="num font-display text-3xl font-extrabold text-gold-300">
+            <p className="num font-display text-3xl font-extrabold text-money">
               {formatCoins(opened.length ? cashValue : shownCash)}
             </p>
           </div>
@@ -367,12 +367,12 @@ export function MinesGame() {
                 className={cn(
                   "mines-tile relative grid aspect-square place-items-center rounded-xl border text-xl transition-colors",
                   showGem
-                    ? "border-jade-400/45 bg-gradient-to-br from-jade-500/25 to-jade-700/15"
+                    ? "border-win/45 bg-gradient-to-br from-win/25 to-win/15"
                     : showMine
                       ? isExploded
-                        ? "border-ruby-400/60 bg-gradient-to-br from-ruby-500/40 to-ruby-700/25"
-                        : "border-ruby-400/25 bg-ruby-500/10"
-                      : "border-white/[0.08] text-white/15",
+                        ? "border-loss/60 bg-gradient-to-br from-loss/40 to-loss/25"
+                        : "border-loss/25 bg-loss/10"
+                      : "border-line-strong text-text-3",
                   active && !isOpened && "cursor-pointer",
                 )}
                 aria-label={`Клетка ${i + 1}`}
@@ -392,7 +392,7 @@ export function MinesGame() {
                     >
                       <Gem
                         size={26}
-                        className="text-jade-300 drop-shadow-[0_0_10px_rgba(0,229,138,0.6)]"
+                        className="text-win drop-shadow-[0_0_10px_rgba(0,229,138,0.6)]"
                       />
                     </motion.span>
                   )}
@@ -411,7 +411,7 @@ export function MinesGame() {
                       <Bomb
                         size={26}
                         className={
-                          isExploded ? "text-ruby-300" : "text-ruby-400/70"
+                          isExploded ? "text-loss" : "text-loss/70"
                         }
                       />
                     </motion.span>
@@ -419,7 +419,7 @@ export function MinesGame() {
                   {!showGem && !showMine && (
                     <motion.span
                       key="closed"
-                      className="text-[11px] font-bold text-white/15"
+                      className="text-caption font-bold text-text-3"
                     >
                       {i + 1}
                     </motion.span>
@@ -430,8 +430,8 @@ export function MinesGame() {
           })}
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2">
-          <span className="text-[11px] text-white/35">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-line-strong bg-black/30 px-3 py-2">
+          <span className="text-caption text-text-3">
             {active
               ? `Открыто ${opened.length} · следующая клетка даст ${formatMultiplier(nextMultiplier)}`
               : cashedOut !== null
@@ -440,7 +440,7 @@ export function MinesGame() {
                   ? "Мина сработала"
                   : "Выберите количество мин и начните игру"}
           </span>
-          <span className="num text-[11px] font-bold text-white/50">
+          <span className="num text-caption font-bold text-text-2">
             {formatMultiplier(currentMultiplier)}
           </span>
         </div>

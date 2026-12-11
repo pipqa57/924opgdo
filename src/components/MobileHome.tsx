@@ -70,23 +70,23 @@ export function MobileHome() {
   return (
     <div className="px-3 pb-4 pt-3">
       {/* БАЛАНС + ПОПОЛНЕНИЕ */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-panel p-4">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
+      <section className="relative overflow-hidden rounded-2xl border border-line-strong bg-surface p-4">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-brand/20 blur-3xl" />
         <div className="relative flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">
+            <p className="text-caption font-semibold uppercase tracking-[0.14em] text-text-3">
               Баланс
             </p>
-            <p className="num mt-1 flex items-center gap-1.5 font-display text-[27px] font-extrabold leading-none tracking-tight text-white">
+            <p className="num mt-1 flex items-center gap-1.5 font-display text-body font-extrabold leading-none tracking-tight text-text-1">
               <span className="truncate">
                 {hideBalance ? '••••••' : formatCoins(balance)}
               </span>
-              <span className="shrink-0 text-[13px] font-bold text-white/30">L</span>
+              <span className="shrink-0 text-body font-bold text-text-3">L</span>
             </p>
             <button
               type="button"
               onClick={() => updateSettings({ hideBalance: !hideBalance })}
-              className="-ml-1 mt-2 flex items-center gap-1 rounded-lg px-1 py-1 text-[11px] font-semibold text-white/35"
+              className="-ml-1 mt-2 flex items-center gap-1 rounded-lg px-1 py-1 text-caption font-semibold text-text-3"
               aria-label={hideBalance ? 'Показать баланс' : 'Скрыть баланс'}
             >
               {hideBalance ? <EyeOff size={12} /> : <Eye size={12} />}
@@ -100,22 +100,22 @@ export function MobileHome() {
               sfx.chip()
               setDepositOpen(true)
             }}
-            className="btn-primary tap shrink-0 px-4 text-[13.5px]"
+            className="btn-brand tap shrink-0 px-4 text-body"
           >
             <Plus size={17} strokeWidth={2.6} />
             Пополнить
           </button>
         </div>
 
-        <div className="relative mt-3 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2">
-          <Trophy size={14} className="shrink-0 text-gold-400" />
-          <span className="text-[12px] font-semibold text-white/60">Уровень {level.level}</span>
-          <span className="ml-auto num text-[11px] text-white/35">
+        <div className="relative mt-3 flex items-center gap-3 rounded-xl border border-line-strong bg-black/20 px-3 py-2">
+          <Trophy size={14} className="shrink-0 text-money" />
+          <span className="text-body-sm font-semibold text-text-2">Уровень {level.level}</span>
+          <span className="ml-auto num text-caption text-text-3">
             {Math.round(level.progress * 100)}%
           </span>
           <Link
             to="/achievements"
-            className="flex items-center gap-0.5 text-[12px] font-semibold text-accent"
+            className="flex items-center gap-0.5 text-body-sm font-semibold text-brand"
           >
             Награды <ChevronRight size={13} />
           </Link>
@@ -133,18 +133,18 @@ export function MobileHome() {
         className={cn(
           'tap mt-2.5 flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors',
           canClaim
-            ? 'border-gold-400/30 bg-gold-400/[0.09]'
-            : 'border-white/[0.06] bg-panel',
+            ? 'border-money/30 bg-money/[0.09]'
+            : 'border-line-strong bg-surface',
         )}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold-400/30 bg-gold-400/10 text-lg">
-          <Gift size={19} className="text-gold-300" />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-money/30 bg-money/10 text-lg">
+          <Gift size={19} className="text-money" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-bold text-white">
+          <span className="block text-body font-bold text-text-1">
             {canClaim ? 'Ежедневный бонус' : 'Бонус получен'}
           </span>
-          <span className="block truncate text-[11.5px] text-white/40">
+          <span className="block truncate text-body-sm text-text-3">
             {canClaim
               ? `${formatCoins(dailyReward)} монет · серия ${daily.streak + 1} дн.`
               : `Серия ${daily.streak} дн. · возвращайтесь завтра`}
@@ -152,8 +152,8 @@ export function MobileHome() {
         </span>
         <span
           className={cn(
-            'shrink-0 rounded-xl px-3 py-2 text-[12px] font-bold',
-            canClaim ? 'bg-gold-grad text-[#1a1204]' : 'bg-white/[0.06] text-white/35',
+            'shrink-0 rounded-xl px-3 py-2 text-body-sm font-bold',
+            canClaim ? 'bg-money/15 text-money' : 'bg-overlay text-text-3',
           )}
         >
           {canClaim ? 'Забрать' : 'Завтра'}
@@ -178,9 +178,9 @@ export function MobileHome() {
           <Link
             key={a.to}
             to={a.to}
-            className="tap flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-panel py-2.5 text-[11.5px] font-semibold text-white/65"
+            className="tap flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface py-2.5 text-body-sm font-semibold text-text-2"
           >
-            <a.icon size={17} className="text-accent" />
+            <a.icon size={17} className="text-brand" />
             {a.label}
           </Link>
         ))}
@@ -195,7 +195,7 @@ export function MobileHome() {
       </div>
       <Link
         to="/games"
-        className="tap mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-panel py-3 text-[13px] font-semibold text-white/60"
+        className="tap mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface py-3 text-body font-semibold text-text-2"
       >
         Открыть каталог · {GAMES.length} игр <ArrowRight size={15} />
       </Link>
@@ -204,28 +204,28 @@ export function MobileHome() {
       {lastBets.length > 0 && (
         <>
           <HeaderRow title="Последние раунды" icon={<History size={14} />} to="/history" />
-          <div className="mt-2.5 overflow-hidden rounded-2xl border border-white/[0.06] bg-panel">
+          <div className="mt-2.5 overflow-hidden rounded-2xl border border-line-strong bg-surface">
             {lastBets.map((b) => {
               const game = GAMES_BY_ID[b.gameId]
               return (
                 <Link
                   key={b.id}
                   to={`/game/${b.gameId}`}
-                  className="flex min-h-[52px] items-center gap-3 border-b border-white/[0.04] px-3 last:border-0"
+                  className="flex min-h-[52px] items-center gap-3 border-b border-line-strong px-3 last:border-0"
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[0.05] text-[13px]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-overlay text-body">
                     {game ? game.name.slice(0, 1) : '•'}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-white/80">
+                    <span className="block truncate text-body-sm font-semibold text-text-1">
                       {game?.nameRu ?? b.gameId}
                     </span>
-                    <span className="block text-[10.5px] text-white/30">{timeAgo(b.createdAt)}</span>
+                    <span className="block text-caption text-text-3">{timeAgo(b.createdAt)}</span>
                   </span>
                   <span
                     className={cn(
-                      'num shrink-0 text-[12.5px] font-bold',
-                      b.payout > b.stake ? 'text-jade-300' : 'text-white/40',
+                      'num shrink-0 text-body-sm font-bold',
+                      b.payout > b.stake ? 'text-win' : 'text-text-3',
                     )}
                   >
                     {b.payout > b.stake ? `+${formatCoins(b.payout - b.stake)}` : `−${formatCoins(b.stake)}`}
@@ -252,40 +252,40 @@ export function MobileHome() {
       {/* ДОСТИЖЕНИЯ (компактно) */}
       <Link
         to="/achievements"
-        className="tap mt-3 flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-panel px-3 py-3"
+        className="tap mt-3 flex items-center gap-3 rounded-2xl border border-line-strong bg-surface px-3 py-3"
       >
-        <Trophy size={18} className="shrink-0 text-gold-400" />
+        <Trophy size={18} className="shrink-0 text-money" />
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-bold text-white">Достижения</p>
-          <p className="truncate text-[11px] text-white/35">
+          <p className="text-body-sm font-bold text-text-1">Достижения</p>
+          <p className="truncate text-caption text-text-3">
             {Object.keys(achievements).length} из {ACHIEVEMENTS.length} · награды за прогресс
           </p>
         </div>
-        <ChevronRight size={16} className="shrink-0 text-white/25" />
+        <ChevronRight size={16} className="shrink-0 text-text-3" />
       </Link>
 
       <Link
         to="/stats"
-        className="tap mt-2 flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-panel px-3 py-3"
+        className="tap mt-2 flex items-center gap-3 rounded-2xl border border-line-strong bg-surface px-3 py-3"
       >
         <motion.span
           initial={{ scale: 0.9 }}
           animate={{ scale: 1 }}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand"
         >
           <Flame size={15} />
         </motion.span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-bold text-white">Статистика</p>
-          <p className="truncate text-[11px] text-white/35">
+          <p className="text-body-sm font-bold text-text-1">Статистика</p>
+          <p className="truncate text-caption text-text-3">
             {formatCoins(stats.gamesPlayed, { compact: true })} игр · лучший{' '}
             {formatMultiplier(stats.biggestMultiplier)}
           </p>
         </div>
-        <ChevronRight size={16} className="shrink-0 text-white/25" />
+        <ChevronRight size={16} className="shrink-0 text-text-3" />
       </Link>
 
-      <p className="mt-4 px-1 text-center text-[10.5px] leading-relaxed text-white/20">
+      <p className="mt-4 px-1 text-center text-caption leading-relaxed text-text-3">
         Виртуальная валюта без стоимости · реальные платежи и вывод отсутствуют · 18+
       </p>
 
@@ -297,11 +297,11 @@ export function MobileHome() {
 function HeaderRow({ title, icon, to }: { title: string; icon: React.ReactNode; to: string }) {
   return (
     <div className="mt-5 flex items-center justify-between">
-      <h2 className="flex items-center gap-1.5 font-display text-[13.5px] font-bold text-white">
-        <span className="text-accent">{icon}</span>
+      <h2 className="flex items-center gap-1.5 font-display text-body font-bold text-text-1">
+        <span className="text-brand">{icon}</span>
         {title}
       </h2>
-      <Link to={to} className="flex items-center gap-0.5 text-[12px] font-semibold text-white/40">
+      <Link to={to} className="flex items-center gap-0.5 text-body-sm font-semibold text-text-3">
         Все <ChevronRight size={14} />
       </Link>
     </div>

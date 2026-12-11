@@ -58,8 +58,8 @@ export function AnimatedBalance({
     <span
       className={cn(
         "num inline-block transition-colors duration-300",
-        pulse === "up" && "text-jade-300",
-        pulse === "down" && "text-ruby-400",
+        pulse === "up" && "text-win",
+        pulse === "down" && "text-loss",
         className,
       )}
       aria-live="polite"

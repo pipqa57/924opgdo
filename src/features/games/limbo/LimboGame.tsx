@@ -122,7 +122,7 @@ export function LimboGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {history.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               Пока нет раундов
             </span>
           )}
@@ -130,10 +130,10 @@ export function LimboGame() {
             <span
               key={h.id}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 h.win
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/40",
+                  ? "border-win/30 bg-win/10 text-win"
+                  : "border-line-strong bg-overlay text-text-3",
               )}
             >
               {formatMultiplier(h.result)}
@@ -164,19 +164,19 @@ export function LimboGame() {
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Шанс победы
                     </p>
-                    <p className="num text-[13px] font-bold text-jade-300">
+                    <p className="num text-body font-bold text-win">
                       {winChance.toFixed(2)}%
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Потенциал
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-body font-bold text-money">
                       {formatCoins(potential)}
                     </p>
                   </div>
@@ -185,7 +185,7 @@ export function LimboGame() {
                   type="button"
                   onClick={play}
                   disabled={rolling || stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                 >
                   {rolling ? (
                     "Крутим…"
@@ -217,7 +217,7 @@ export function LimboGame() {
                     applyTarget(Number(targetInput.replace(",", ".")) || 2)
                   }
                 />
-                <span className="grid shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 text-[12px] font-bold text-white/50">
+                <span className="grid shrink-0 place-items-center rounded-lg border border-line-strong bg-overlay px-3 text-body-sm font-bold text-text-2">
                   ×
                 </span>
               </div>
@@ -228,10 +228,10 @@ export function LimboGame() {
                     type="button"
                     onClick={() => applyTarget(v)}
                     className={cn(
-                      "rounded-lg border py-1.5 text-[11px] font-bold",
+                      "rounded-lg border py-1.5 text-caption font-bold",
                       target === v
-                        ? "border-accent/45 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-brand/45 bg-brand/12 text-brand"
+                        : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                     )}
                   >
                     {v}×
@@ -245,10 +245,10 @@ export function LimboGame() {
                     type="button"
                     onClick={() => applyTarget(v)}
                     className={cn(
-                      "num rounded-lg border py-1.5 text-[11px] font-bold",
+                      "num rounded-lg border py-1.5 text-caption font-bold",
                       target === v
-                        ? "border-gold-400/45 bg-gold-400/12 text-gold-300"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-money/45 bg-money/12 text-money"
+                        : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                     )}
                   >
                     {v}×
@@ -259,10 +259,10 @@ export function LimboGame() {
           </BetPanel>
 
           <div className="surface p-4">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+            <p className="mb-2 flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
               <Target size={12} /> Математика раунда
             </p>
-            <div className="space-y-1.5 text-[12px]">
+            <div className="space-y-1.5 text-body-sm">
               {[
                 ["Шанс победы", `${winChance.toFixed(2)}%`],
                 ["Выплата при победе", `${formatCoins(potential)} ×`],
@@ -270,8 +270,8 @@ export function LimboGame() {
                 ["Макс. множитель", "100 000×"],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between">
-                  <span className="text-white/35">{k}</span>
-                  <span className="num font-semibold text-white/70">{v}</span>
+                  <span className="text-text-3">{k}</span>
+                  <span className="num font-semibold text-text-2">{v}</span>
                 </div>
               ))}
             </div>
@@ -281,11 +281,11 @@ export function LimboGame() {
     >
       <div className="relative flex min-h-[380px] flex-col items-center justify-center px-4 py-6">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute left-1/2 top-1/2 h-full max-h-[420px] w-full max-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
-          <div className="absolute left-1/2 top-1/2 h-full max-h-[280px] w-full max-w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
+          <div className="absolute left-1/2 top-1/2 h-full max-h-[420px] w-full max-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-strong" />
+          <div className="absolute left-1/2 top-1/2 h-full max-h-[280px] w-full max-w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-strong" />
         </div>
 
-        <p className="relative mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/30">
+        <p className="relative mb-3 flex items-center gap-1.5 text-caption font-bold uppercase tracking-[0.2em] text-text-3">
           <TrendingUp size={12} /> Результат раунда
         </p>
 
@@ -306,14 +306,14 @@ export function LimboGame() {
               exit={{ opacity: 0, y: -18, scale: 0.94 }}
               transition={{ duration: 0.2 }}
               className={cn(
-                "num font-display text-[54px] font-extrabold tracking-tighter sm:text-[76px]",
+                "num font-display text-body font-extrabold tracking-tighter sm:text-body",
                 result === null
-                  ? "text-white/15"
+                  ? "text-text-3"
                   : rolling
-                    ? "text-white"
+                    ? "text-text-1"
                     : recentPayout && recentPayout > 0
-                      ? "text-jade-300"
-                      : "text-ruby-400",
+                      ? "text-win"
+                      : "text-loss",
               )}
               style={
                 result !== null && !rolling
@@ -334,13 +334,13 @@ export function LimboGame() {
         <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2">
           <span className="chip">
             Цель:{" "}
-            <span className="num ml-1 font-bold text-white/70">
+            <span className="num ml-1 font-bold text-text-2">
               {formatMultiplier(target)}
             </span>
           </span>
           <span className="chip">
             Ставка:{" "}
-            <span className="num ml-1 font-bold text-white/70">
+            <span className="num ml-1 font-bold text-text-2">
               {formatCoins(stake)}
             </span>
           </span>
@@ -349,8 +349,8 @@ export function LimboGame() {
               className={cn(
                 "chip",
                 recentPayout && recentPayout > 0
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                  : "border-ruby-400/25 bg-ruby-500/10 text-ruby-400",
+                  ? "border-win/30 bg-win/10 text-win"
+                  : "border-loss/25 bg-loss/10 text-loss",
               )}
             >
               {recentPayout && recentPayout > 0
@@ -361,28 +361,28 @@ export function LimboGame() {
         </div>
 
         <div className="relative mt-6 w-full max-w-sm">
-          <div className="mb-1 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-white/25">
+          <div className="mb-1 flex justify-between text-caption font-semibold uppercase tracking-wider text-text-3">
             <span>1.00×</span>
             <span>
               {formatMultiplier(Math.max(10, Math.min(1000, target * 2)))}
             </span>
           </div>
-          <div className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-overlay">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-jade-500 to-jade-300"
+              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-win to-win"
               style={{
                 width: `${Math.min(100, (target / Math.max(10, target * 2)) * 100)}%`,
               }}
             />
             <div
-              className="absolute inset-y-0 w-0.5 bg-white/70"
+              className="absolute inset-y-0 w-0.5 bg-overlay"
               style={{
                 left: `${Math.min(100, (target / Math.max(10, target * 2)) * 100)}%`,
               }}
             />
           </div>
-          <p className="mt-1.5 flex items-center justify-between text-[10px] text-white/25">
-            <span className="text-jade-300/80">белая метка — цель</span>
+          <p className="mt-1.5 flex items-center justify-between text-caption text-text-3">
+            <span className="text-win/80">белая метка — цель</span>
             <span>макс {formatCoins(max)}</span>
           </p>
         </div>

@@ -26,14 +26,14 @@ export function PlayingCard({
         animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
         transition={{ delay, type: "spring", stiffness: 260, damping: 24 }}
         className={cn(
-          "card-back relative shrink-0 rounded-lg border border-white/15",
+          "card-back relative shrink-0 rounded-lg border border-line-strong",
           w,
           h,
         )}
       >
-        <div className="absolute inset-1 rounded-md border border-white/10" />
+        <div className="absolute inset-1 rounded-md border border-line-subtle" />
         <div className="absolute inset-0 grid place-items-center">
-          <span className="font-display text-lg font-extrabold text-jade-400/50">
+          <span className="font-display text-lg font-extrabold text-win/50">
             L
           </span>
         </div>
@@ -58,36 +58,36 @@ export function PlayingCard({
       <div
         className={cn(
           "absolute left-1.5 top-1 leading-none",
-          red ? "text-[#c81e3a]" : "text-[#16211d]",
+          red ? "text-[color:var(--loss)]" : "text-[color:var(--bg-base)]",
         )}
       >
-        <div className={cn("font-bold", small ? "text-[13px]" : "text-[15px]")}>
+        <div className={cn("font-bold", small ? "text-body" : "text-body")}>
           {card.rank}
         </div>
-        <div className={cn(small ? "text-[11px]" : "text-[13px]")}>
+        <div className={cn(small ? "text-caption" : "text-body")}>
           {card.suit}
         </div>
       </div>
       <div
         className={cn(
           "absolute inset-0 grid place-items-center",
-          red ? "text-[#c81e3a]" : "text-[#16211d]",
+          red ? "text-[color:var(--loss)]" : "text-[color:var(--bg-base)]",
         )}
       >
-        <span className={small ? "text-[24px]" : "text-[30px]"}>
+        <span className={small ? "text-h2" : "text-h1"}>
           {card.suit}
         </span>
       </div>
       <div
         className={cn(
           "absolute bottom-1 right-1.5 rotate-180 leading-none",
-          red ? "text-[#c81e3a]" : "text-[#16211d]",
+          red ? "text-[color:var(--loss)]" : "text-[color:var(--bg-base)]",
         )}
       >
-        <div className={cn("font-bold", small ? "text-[13px]" : "text-[15px]")}>
+        <div className={cn("font-bold", small ? "text-body" : "text-body")}>
           {card.rank}
         </div>
-        <div className={cn(small ? "text-[11px]" : "text-[13px]")}>
+        <div className={cn(small ? "text-caption" : "text-body")}>
           {card.suit}
         </div>
       </div>

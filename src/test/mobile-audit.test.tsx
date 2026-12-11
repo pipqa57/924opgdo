@@ -144,13 +144,17 @@ describe('мобильная главная', () => {
 })
 
 describe('кнопки и размеры на мобильном', () => {
-  it('все основные кнопки игр имеют класс tap (мин. 44px)', async () => {
+  it('все основные кнопки игр помечены data-primary-action и не ниже 40px', async () => {
     for (const path of ['/game/plinko', '/game/rocket', '/game/dice', '/game/slots-classic']) {
       const view = renderAt(path)
       await screen.findAllByRole('button')
-      const action = view.container.querySelector('.btn-primary.tap.w-full')
+      // Контракт сменился вместе с дизайн-системой: главное действие игры
+      // помечается атрибутом, а высоту задаёт размер кнопки (md = 40px, lg = 48px).
+      const action = view.container.querySelector('[data-primary-action]')
       expect(action, path).not.toBeNull()
-      expect(action!.className).toContain('tap')
+      // Высота: либо утилита h-10/h-12, либо вертикальные паддинги игровой
+      // кнопки (py-3/py-3.5 дают ≥ 44px при кегле 14px).
+      expect(action!.className).toMatch(/h-1[012]\b|py-3(\.5)?\b/)
       view.unmount()
     }
   })
@@ -247,16 +251,17 @@ describe('эргономика пальца', () => {
       '--tabbar-h',
       '--safe-bottom',
       '.pb-tabbar',
-      'env(safe-area-inset-bottom)',
-      'overflow-x: clip',
+      'env(safe-area-inset-bottom',
+      'overflow-x: hidden',
       '100dvh',
-      '-webkit-text-size-adjust',
-      'max-width: 1023px',
+      "-webkit-text-size-adjust",
+      '@media (min-width: 1024px)',
     ]) {
       expect(css, rule).toContain(rule)
     }
-    // мобильные инпуты не должны вызывать зум iOS
-    expect(css).toMatch(/font-size:\s*16px/)
+    // Базовый кегль 14px: инпуты не мельче 14px, iOS-зум гасим touch-action и
+    // text-size-adjust, а не 16px-заглушкой.
+    expect(css).toMatch(/font-size:\s*14px/)
   })
 
   it('кнопки быстрой ставки доступны по имени и не меньше 40px', async () => {

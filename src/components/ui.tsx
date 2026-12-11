@@ -30,8 +30,8 @@ export function IconButton({
         onClick?.();
       }}
       className={cn(
-        "grid h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/60 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-95",
-        active && "border-accent/40 bg-accent/10 text-accent",
+        "grid h-10 w-10 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 transition-all hover:border-line-strong hover:bg-overlay hover:text-text-1 active:scale-95",
+        active && "border-brand/40 bg-brand/10 text-brand",
         className,
       )}
     >
@@ -50,17 +50,17 @@ export function Chip({
   className?: string;
 }) {
   const tones = {
-    neutral: "border-white/10 bg-white/[0.05] text-white/60",
-    jade: "border-jade-400/25 bg-jade-400/10 text-jade-300",
-    gold: "border-gold-400/25 bg-gold-400/10 text-gold-300",
-    orchid: "border-orchid-400/25 bg-orchid-400/10 text-orchid-300",
-    ruby: "border-ruby-400/25 bg-ruby-400/10 text-ruby-400",
-    sky: "border-sky-400/25 bg-sky-400/10 text-sky-300",
+    neutral: "border-line-subtle bg-overlay text-text-2",
+    jade: "border-win/25 bg-win/10 text-win",
+    gold: "border-money/25 bg-money/10 text-money",
+    orchid: "border-brand/25 bg-brand/10 text-brand",
+    ruby: "border-loss/25 bg-loss/10 text-loss",
+    sky: "border-info/25 bg-info/10 text-info",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wide",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption font-semibold tracking-wide",
         tones[tone],
         className,
       )}
@@ -90,8 +90,8 @@ export function Panel({
   return (
     <section className={cn("surface overflow-hidden", className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-4 py-3 sm:px-5">
-          <h3 className="flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.14em] text-white/55">
+        <header className="flex items-center justify-between gap-3 border-b border-line-strong px-4 py-3 sm:px-5">
+          <h3 className="flex items-center gap-2 font-display text-body font-bold uppercase tracking-[0.14em] text-text-2">
             {icon}
             {title}
           </h3>
@@ -169,15 +169,15 @@ export function Modal({
             style={{ paddingBottom: "var(--safe-bottom)" }}
           >
             {/* ручка bottom-sheet на мобильном */}
-            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/15 sm:hidden" />
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-overlay sm:hidden" />
 
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-3 sm:px-5 sm:py-4">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line-strong px-4 py-3 sm:px-5 sm:py-4">
               <div>
-                <h2 className="font-display text-lg font-bold tracking-tight text-white">
+                <h2 className="font-display text-lg font-bold tracking-tight text-text-1">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-[13px] text-white/45">{subtitle}</p>
+                  <p className="mt-0.5 text-body text-text-2">{subtitle}</p>
                 )}
               </div>
               <IconButton
@@ -192,7 +192,7 @@ export function Modal({
               {children}
             </div>
             {footer && (
-              <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5 sm:py-4">
+              <div className="shrink-0 border-t border-line-strong bg-black/20 px-4 py-3 sm:px-5 sm:py-4">
                 {footer}
               </div>
             )}
@@ -247,7 +247,7 @@ export function AmountInput({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 rounded-xl border border-white/[0.08] bg-black/30 px-2 transition-colors focus-within:border-accent/60",
+        "flex items-center gap-1 rounded-xl border border-line-strong bg-black/30 px-2 transition-colors focus-within:border-brand/60",
         disabled && "opacity-50",
         className,
       )}
@@ -262,7 +262,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-text-3 hover:bg-overlay hover:text-text-1 disabled:opacity-30"
       >
         <Minus size={14} />
       </button>
@@ -280,9 +280,9 @@ export function AmountInput({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          className="num w-full bg-transparent py-2.5 text-center text-[15px] font-bold text-white outline-none"
+          className="num w-full bg-transparent py-2.5 text-center text-body font-bold text-text-1 outline-none"
         />
-        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-caption sm:text-caption uppercase tracking-wider text-text-3">
           {suffix}
         </span>
       </div>
@@ -297,7 +297,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-text-3 hover:bg-overlay hover:text-text-1 disabled:opacity-30"
       >
         <Plus size={14} />
       </button>
@@ -328,7 +328,7 @@ export function Toggle({
       }}
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200",
-        checked ? "bg-[color:var(--accent-strong)]" : "bg-white/15",
+        checked ? "bg-[color:var(--brand-press-rgb)]" : "bg-overlay",
       )}
     >
       <motion.span
@@ -361,7 +361,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-xl border border-white/[0.07] bg-black/30 p-1",
+        "scrollbar-none inline-flex max-w-full shrink-0 overflow-x-auto rounded-xl border border-line-strong bg-black/30 p-1",
         className,
       )}
     >
@@ -378,15 +378,15 @@ export function Segmented<T extends string>({
             className={cn(
               "relative shrink-0 whitespace-nowrap rounded-lg font-semibold transition-colors",
               size === "sm"
-                ? "px-2.5 py-1 text-[11px]"
-                : "px-3.5 py-1.5 text-[13px]",
-              active ? "text-[#04120c]" : "text-white/50 hover:text-white/85",
+                ? "px-2.5 py-1 text-caption"
+                : "px-3.5 py-1.5 text-body",
+              active ? "text-[color:var(--bg-base)]" : "text-text-2 hover:text-text-1",
             )}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${options.map((x) => x.value).join("")}`}
-                className="absolute inset-0 rounded-lg bg-accent"
+                className="absolute inset-0 rounded-lg bg-brand"
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}
               />
             )}
@@ -414,19 +414,19 @@ export function StatTile({
   tone?: "neutral" | "jade" | "gold" | "ruby" | "orchid";
 }) {
   const tones = {
-    neutral: "text-white",
-    jade: "text-jade-300",
-    gold: "text-gold-300",
-    ruby: "text-ruby-400",
-    orchid: "text-orchid-300",
+    neutral: "text-text-1",
+    jade: "text-win",
+    gold: "text-money",
+    ruby: "text-loss",
+    orchid: "text-brand",
   };
   return (
     <div className="surface-2 p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">
+        <span className="text-caption font-semibold uppercase tracking-[0.12em] text-text-3">
           {label}
         </span>
-        <span className="text-white/25">{icon}</span>
+        <span className="text-text-3">{icon}</span>
       </div>
       <div
         className={cn(
@@ -436,7 +436,7 @@ export function StatTile({
       >
         {value}
       </div>
-      {hint && <div className="mt-1 text-[11px] text-white/35">{hint}</div>}
+      {hint && <div className="mt-1 text-caption text-text-3">{hint}</div>}
     </div>
   );
 }
@@ -457,7 +457,7 @@ export function CoinAmount({
   return (
     <span className={cn("num inline-flex items-center gap-1.5", className)}>
       {showIcon && (
-        <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-grad text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+        <span className="grid h-4 w-4 place-items-center rounded-full bg-money/15 text-caption sm:text-caption font-black text-money">
           L
         </span>
       )}
@@ -482,12 +482,12 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.07] bg-white/[0.03] text-white/30">
+      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-line-strong bg-overlay text-text-3">
         {icon}
       </div>
       <div>
-        <p className="font-display text-sm font-bold text-white/80">{title}</p>
-        {hint && <p className="mt-1 max-w-xs text-xs text-white/35">{hint}</p>}
+        <p className="font-display text-sm font-bold text-text-1">{title}</p>
+        {hint && <p className="mt-1 max-w-xs text-xs text-text-3">{hint}</p>}
       </div>
       {action}
     </div>

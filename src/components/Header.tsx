@@ -62,7 +62,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/85 pt-safe backdrop-blur-2xl">
+      <header className="sticky top-0 z-50 border-b border-line-strong bg-surface/85 pt-safe backdrop-blur-2xl">
         <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
           <button
             type="button"
@@ -71,7 +71,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               sfx.click();
               onMenu();
             }}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/60 transition-colors active:bg-white/[0.06] lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-text-2 transition-colors active:bg-overlay lg:hidden"
           >
             <Menu size={20} />
           </button>
@@ -82,7 +82,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             aria-label="LUMEN — на главную"
           >
             <Logo size={28} withText={false} />
-            <span className="font-display text-[14px] font-extrabold tracking-tight text-white">
+            <span className="font-display text-body font-extrabold tracking-tight text-text-1">
               LUMEN
             </span>
           </Link>
@@ -91,7 +91,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             type="button"
             aria-label="Поиск игр"
             onClick={() => setSearchOpen(true)}
-            className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/55 active:bg-white/[0.06] lg:hidden"
+            className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl text-text-2 active:bg-overlay lg:hidden"
           >
             <Search size={19} />
           </button>
@@ -100,11 +100,11 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="group flex h-10 w-full max-w-md items-center gap-2.5 rounded-xl border border-white/[0.07] bg-black/30 px-3.5 text-[13px] text-white/35 transition-colors hover:border-white/15 hover:text-white/55"
+              className="group flex h-10 w-full max-w-md items-center gap-2.5 rounded-xl border border-line-strong bg-black/30 px-3.5 text-body text-text-3 transition-colors hover:border-line-strong hover:text-text-2"
             >
               <Search size={15} />
               <span>Поиск игр…</span>
-              <kbd className="ml-auto hidden rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/35 sm:block">
+              <kbd className="ml-auto hidden rounded-md border border-line-subtle bg-overlay px-1.5 py-0.5 text-caption font-semibold text-text-3 sm:block">
                 /
               </kbd>
             </button>
@@ -114,17 +114,17 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <Link
               to="/bonuses"
               className={cn(
-                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all lg:flex",
+                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-body-sm font-semibold transition-all lg:flex",
                 canClaim()
-                  ? "border-gold-400/40 bg-gold-400/10 text-gold-300 hover:bg-gold-400/15"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                  ? "border-money/40 bg-money/10 text-money hover:bg-money/15"
+                  : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
               )}
               title="Ежедневный бонус"
             >
               <Gift size={16} />
               <span className="hidden md:block">Бонус</span>
               {canClaim() && (
-                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-gold-400 text-[11px] sm:text-[9px] font-black text-[#2a1e08]">
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-money text-caption sm:text-caption font-black text-money">
                   !
                 </span>
               )}
@@ -138,7 +138,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               onClick={() =>
                 updateSettings({ soundEnabled: !settings.soundEnabled })
               }
-              className="hidden h-10 w-10 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-white/50 transition-colors hover:text-white lg:grid"
+              className="hidden h-10 w-10 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 transition-colors hover:text-text-1 lg:grid"
             >
               {settings.soundEnabled ? (
                 <Volume2 size={17} />
@@ -150,16 +150,16 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <Link
               to="/wallet"
               aria-label={`Баланс ${formatCoins(balance)} виртуальных монет`}
-              className="balance-chip max-w-[46vw] border-white/[0.08] bg-white/[0.05] py-1 pl-1.5 pr-2.5 sm:pl-2 sm:pr-3"
+              className="balance-chip max-w-[46vw] border-line-strong bg-overlay py-1 pl-1.5 pr-2.5 sm:pl-2 sm:pr-3"
             >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold-grad text-[11px] font-black text-[#2a1e08]">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-money/15 text-caption font-black text-money">
                 L
               </span>
               <div className="min-w-0 leading-none">
-                <div className="max-w-[74px] truncate text-[13px] font-bold tracking-tight text-white sm:max-w-[130px] sm:text-[15px]">
+                <div className="max-w-[74px] truncate text-body font-bold tracking-tight text-text-1 sm:max-w-[130px] sm:text-body">
                   <AnimatedBalance value={balance} hidden={settings.hideBalance} />
                 </div>
-                <div className="mt-0.5 hidden text-[11px] sm:text-[9px] font-semibold uppercase tracking-wider text-white/30 sm:block">
+                <div className="mt-0.5 hidden text-caption sm:text-caption font-semibold uppercase tracking-wider text-text-3 sm:block">
                   виртуальные монеты
                 </div>
               </div>
@@ -173,7 +173,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   e.stopPropagation()
                   updateSettings({ hideBalance: !settings.hideBalance })
                 }}
-                className="ml-0.5 grid h-9 w-8 shrink-0 place-items-center rounded-md text-white/35"
+                className="ml-0.5 grid h-9 w-8 shrink-0 place-items-center rounded-md text-text-3"
               >
                 {settings.hideBalance ? (
                   <EyeOff size={14} />
@@ -205,8 +205,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               className={cn(
                 "relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-colors lg:hidden",
                 balance <= 1000
-                  ? "border-accent/40 bg-accent/10 text-accent"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                  ? "border-brand/40 bg-brand/10 text-brand"
+                  : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
               )}
               aria-label="Кран: получить 500 монет"
               title="Кран: +500 монет при балансе до 1 000"
@@ -220,7 +220,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 sfx.chip();
                 setDepositOpen(true);
               }}
-              className="btn-primary tap h-10 w-10 shrink-0 px-0 text-[13px] sm:w-auto sm:px-4"
+              className="btn-brand tap h-10 w-10 shrink-0 px-0 text-body sm:w-auto sm:px-4"
               aria-label="Пополнить виртуальный баланс"
             >
               <Plus size={18} strokeWidth={2.6} />
@@ -234,24 +234,24 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   sfx.click();
                   setMenuOpen((v) => !v);
                 }}
-                className="flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] pl-1 pr-1.5 transition-colors hover:border-white/15 sm:pr-2.5"
+                className="flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-overlay pl-1 pr-1.5 transition-colors hover:border-line-strong sm:pr-2.5"
                 aria-expanded={menuOpen}
               >
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-700 text-lg">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-surface text-lg">
                   {profile.avatar}
                 </span>
                 <span className="hidden text-left leading-none sm:block">
-                  <span className="block max-w-[90px] truncate text-[12.5px] font-bold text-white">
+                  <span className="block max-w-[90px] truncate text-body-sm font-bold text-text-1">
                     {profile.nickname}
                   </span>
-                  <span className="mt-1 block text-[11px] sm:text-[9.5px] font-semibold uppercase tracking-wider text-accent">
+                  <span className="mt-1 block text-caption sm:text-caption font-semibold uppercase tracking-wider text-brand">
                     Уровень {level.level}
                   </span>
                 </span>
                 <ChevronDown
                   size={14}
                   className={cn(
-                    "hidden text-white/30 transition-transform sm:block",
+                    "hidden text-text-3 transition-transform sm:block",
                     menuOpen && "rotate-180",
                   )}
                 />
@@ -274,30 +274,30 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       className="surface absolute right-0 top-12 z-20 w-[268px] p-1.5"
                     >
                       <div className="flex items-center gap-3 rounded-xl p-2.5">
-                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-700 text-xl">
+                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface text-xl">
                           {profile.avatar}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-bold text-white">
+                          <p className="truncate text-body font-bold text-text-1">
                             {profile.nickname}
                           </p>
-                          <p className="num text-[10.5px] text-white/35">
+                          <p className="num text-caption text-text-3">
                             {profile.id}
                           </p>
                         </div>
                       </div>
-                      <div className="mb-1.5 rounded-xl border border-white/[0.06] bg-black/25 p-2.5">
-                        <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold">
-                          <span className="text-white/40">
+                      <div className="mb-1.5 rounded-xl border border-line-strong bg-black/25 p-2.5">
+                        <div className="mb-1.5 flex items-center justify-between text-caption font-semibold">
+                          <span className="text-text-3">
                             До уровня {level.level + 1}
                           </span>
-                          <span className="num accent-text">
+                          <span className="num text-brand">
                             {Math.round(level.progress * 100)}%
                           </span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-overlay">
                           <div
-                            className="h-full rounded-full accent-bg"
+                            className="h-full rounded-full bg-brand"
                             style={{ width: `${level.progress * 100}%` }}
                           />
                         </div>
@@ -323,23 +323,23 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                             setMenuOpen(false);
                             navigate(item.to);
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-body font-medium text-text-2 transition-colors hover:bg-overlay hover:text-text-1"
                         >
-                          <item.icon size={15} className="text-white/35" />
+                          <item.icon size={15} className="text-text-3" />
                           {item.label}
                           {item.to === "/achievements" && (
-                            <span className="num ml-auto rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-bold text-white/50">
+                            <span className="num ml-auto rounded-md bg-overlay px-1.5 py-0.5 text-caption font-bold text-text-2">
                               {Object.keys(achievements).length}
                             </span>
                           )}
                         </button>
                       ))}
-                      <div className="mt-1 flex items-center justify-between rounded-xl border border-gold-400/20 bg-gold-400/[0.07] p-2.5">
+                      <div className="mt-1 flex items-center justify-between rounded-xl border border-money/20 bg-money/[0.07] p-2.5">
                         <div>
-                          <p className="text-[11px] font-bold text-gold-300">
+                          <p className="text-caption font-bold text-money">
                             Бонус дня
                           </p>
-                          <p className="text-[10px] text-white/35">
+                          <p className="text-caption text-text-3">
                             {canClaim()
                               ? "Доступен сейчас"
                               : `Серия: ${daily.streak} дн.`}
@@ -351,7 +351,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                             setMenuOpen(false);
                             navigate("/bonuses");
                           }}
-                          className="btn-gold px-2.5 py-1.5 text-[11px]"
+                          className="btn-win px-2.5 py-1.5 text-caption"
                         >
                           Забрать
                         </button>
@@ -384,8 +384,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               exit={{ opacity: 0, y: -12, scale: 0.98 }}
               className="surface relative z-10 mt-2 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden sm:mt-0"
             >
-              <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-4 py-3">
-                <Search size={17} className="text-white/35" />
+              <div className="flex shrink-0 items-center gap-3 border-b border-line-strong px-4 py-3">
+                <Search size={17} className="text-text-3" />
                 <input
                   autoFocus
                   type="search"
@@ -395,7 +395,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Plinko, Rocket, слоты…"
-                  className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
+                  className="flex-1 bg-transparent text-sm text-text-1 outline-none placeholder:text-text-3"
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setSearchOpen(false);
                     if (e.key === "Enter" && results[0]) {
@@ -408,14 +408,14 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   type="button"
                   aria-label="Закрыть поиск"
                   onClick={() => setSearchOpen(false)}
-                  className="rounded-md p-1 text-white/30 hover:text-white"
+                  className="rounded-md p-1 text-text-3 hover:text-text-1"
                 >
                   <X size={15} />
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
                 {results.length === 0 && (
-                  <p className="px-3 py-8 text-center text-sm text-white/35">
+                  <p className="px-3 py-8 text-center text-sm text-text-3">
                     <Sparkles size={18} className="mx-auto mb-2 opacity-40" />
                     Ничего не найдено
                   </p>
@@ -429,9 +429,9 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       setQuery("");
                       navigate(`/game/${g.id}`);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-overlay"
                   >
-                    <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10">
+                    <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-line-subtle">
                       <GameArt
                         kind={g.art}
                         accent={g.accent}
@@ -440,14 +440,14 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-white">
+                      <span className="block truncate text-body font-semibold text-text-1">
                         {g.name}
                       </span>
-                      <span className="block truncate text-[11px] text-white/35">
+                      <span className="block truncate text-caption text-text-3">
                         {g.tagline}
                       </span>
                     </span>
-                    <span className="num shrink-0 text-[11px] font-bold text-white/30">
+                    <span className="num shrink-0 text-caption font-bold text-text-3">
                       RTP {g.rtp}%
                     </span>
                   </button>

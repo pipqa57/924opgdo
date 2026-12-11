@@ -60,7 +60,7 @@ export function InstallCard() {
 
   if (standalone) {
     return (
-      <div className="flex items-center gap-2.5 rounded-xl border border-jade-400/25 bg-jade-500/[0.08] p-3 text-[12px] text-jade-200">
+      <div className="flex items-center gap-2.5 rounded-xl border border-win/25 bg-win/10 p-3 text-body-sm text-win">
         <Check size={16} className="shrink-0" />
         Приложение открыто в полноэкранном режиме — как установленное
       </div>
@@ -70,14 +70,14 @@ export function InstallCard() {
   if (dismissed) return null
 
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
+    <div className="rounded-xl border border-line-strong bg-overlay p-3.5">
       <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-accent">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-overlay text-brand">
           <Smartphone size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-bold text-white">Установить на телефон</p>
-          <p className="mt-0.5 text-[11.5px] leading-relaxed text-white/40">
+          <p className="text-body-sm font-bold text-text-1">Установить на телефон</p>
+          <p className="mt-0.5 text-body-sm leading-relaxed text-text-3">
             {installed
               ? 'Готово — приложение уже на домашнем экране.'
               : isIos
@@ -88,19 +88,19 @@ export function InstallCard() {
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {deferred && !installed && (
-              <button type="button" onClick={install} className="btn-primary px-3 py-2 text-[12px]">
+              <button type="button" onClick={install} className="btn-brand px-3 py-2 text-body-sm">
                 <Download size={14} /> Установить
               </button>
             )}
             {isIos && (
-              <span className="chip border-white/10 text-white/55">
+              <span className="chip border-line-subtle text-text-2">
                 <Share size={12} /> Поделиться → На экран Домой
               </span>
             )}
             <button
               type="button"
               onClick={() => setDismissed(true)}
-              className={cn('btn-ghost px-3 py-2 text-[12px]', !deferred && !isIos && 'ml-0')}
+              className={cn('btn-line px-3 py-2 text-body-sm', !deferred && !isIos && 'ml-0')}
             >
               Скрыть
             </button>

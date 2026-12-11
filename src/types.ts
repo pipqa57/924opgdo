@@ -1,6 +1,6 @@
 export type GameCategory = "originals" | "slots" | "table";
 
-export type AccentKey = "jade" | "gold" | "orchid" | "ruby" | "sky";
+export type AccentKey = "indigo" | "azure" | "fuchsia" | "lime";
 
 export type GameArtKind =
   | "plinko"

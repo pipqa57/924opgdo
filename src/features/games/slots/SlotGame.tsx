@@ -63,7 +63,7 @@ function Reel({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border border-white/[0.07]",
+        "relative overflow-hidden rounded-lg border border-line-strong",
         theme.reelBg,
       )}
       style={{ height: REEL_H }}
@@ -80,7 +80,7 @@ function Reel({
           ? flicker.map((symbol, i) => (
               <div
                 key={i}
-                className="grid place-items-center border-b border-white/[0.04] last:border-0"
+                className="grid place-items-center border-b border-line-strong last:border-0"
                 style={{ height: CELL_H }}
               >
                 <SymbolFace symbol={symbol} />
@@ -125,20 +125,20 @@ function SymbolFace({
         className={cn(
           "slot-symbol font-display font-extrabold leading-none",
           big
-            ? "text-[26px] min-[420px]:text-[30px] sm:text-[34px]"
-            : "text-[24px] sm:text-[31px]",
+            ? "text-h2 min-[420px]:text-h1 sm:text-h1"
+            : "text-h2 sm:text-body",
         )}
         style={{ letterSpacing: symbol.glyph.length > 1 ? "-0.04em" : 0 }}
       >
         {symbol.glyph}
       </span>
       {symbol.kind === "wild" && (
-        <span className="absolute -right-0.5 -top-0.5 rounded bg-white/15 px-1 text-[7px] font-black uppercase tracking-wide text-white/80">
+        <span className="absolute -right-0.5 -top-0.5 rounded bg-overlay px-1 text-body font-black uppercase tracking-wide text-text-1">
           wild
         </span>
       )}
       {symbol.kind === "scatter" && (
-        <span className="absolute -right-0.5 -top-0.5 rounded bg-gold-400/90 px-1 text-[7px] font-black uppercase tracking-wide text-[#2a1e08]">
+        <span className="absolute -right-0.5 -top-0.5 rounded bg-money/90 px-1 text-body font-black uppercase tracking-wide text-money">
           sc
         </span>
       )}
@@ -336,7 +336,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
       history={
         <div className="flex flex-wrap gap-1.5">
           {history.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               Спины появятся здесь
             </span>
           )}
@@ -344,12 +344,12 @@ export function SlotGame({ slotId }: { slotId: string }) {
             <span
               key={h.id}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 h.win > 0
                   ? h.multiplier >= 10
-                    ? "border-gold-400/35 bg-gold-400/12 text-gold-300"
-                    : "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/35",
+                    ? "border-money/35 bg-money/12 text-money"
+                    : "border-win/30 bg-win/10 text-win"
+                  : "border-line-strong bg-overlay text-text-3",
               )}
             >
               {h.win > 0 ? formatMultiplier(h.multiplier) : "—"}
@@ -360,7 +360,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
       info={
         <>
           <p>{config.description}</p>
-          <ul className="space-y-1 text-[12px] text-white/45">
+          <ul className="space-y-1 text-body-sm text-text-2">
             {config.rules.map((r, i) => (
               <li key={i}>• {r}</li>
             ))}
@@ -369,15 +369,15 @@ export function SlotGame({ slotId }: { slotId: string }) {
               волатильность {game.volatility}
             </li>
           </ul>
-          <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3">
+            <p className="mb-2 text-caption font-bold uppercase tracking-wider text-text-3">
               Таблица выплат (× ставки на линию)
             </p>
             <div className="space-y-1">
               {paytableRows.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center gap-2 text-[11.5px]"
+                  className="flex items-center gap-2 text-body-sm"
                 >
                   <span
                     className="w-6 text-center font-bold"
@@ -385,12 +385,12 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   >
                     {s.glyph}
                   </span>
-                  <span className="w-20 truncate text-white/40">{s.name}</span>
+                  <span className="w-20 truncate text-text-3">{s.name}</span>
                   <span className="num ml-auto flex gap-2">
                     {s.pays.map((p, i) => (
                       <span
                         key={i}
-                        className="rounded bg-white/[0.05] px-1.5 py-0.5 text-white/70"
+                        className="rounded bg-overlay px-1.5 py-0.5 text-text-2"
                       >
                         {i + 3}× {p}×
                       </span>
@@ -413,19 +413,19 @@ export function SlotGame({ slotId }: { slotId: string }) {
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       На линию
                     </p>
-                    <p className="num text-[13px] font-bold text-white">
+                    <p className="num text-body font-bold text-text-1">
                       {formatCoins(lineBet)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Линий
                     </p>
-                    <p className="num text-[13px] font-bold text-white">
+                    <p className="num text-body font-bold text-text-1">
                       {config.lines.length}
                     </p>
                   </div>
@@ -434,7 +434,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   <button
                     type="button"
                     onClick={stopAuto}
-                    className="btn-danger w-full py-3.5 text-[15px]"
+                    className="btn-loss w-full py-3.5 text-body"
                   >
                     Остановить авто ({auto})
                   </button>
@@ -443,7 +443,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                     type="button"
                     onClick={runSpin}
                     disabled={spinning || stake > balance}
-                    className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                    className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                   >
                     <RotateCw
                       size={17}
@@ -461,7 +461,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                       type="button"
                       onClick={() => startAuto(n)}
                       disabled={spinning && auto === 0}
-                      className="tap btn-soft py-2 text-[12px]"
+                      className="tap btn-quiet py-2 text-body-sm"
                     >
                       Авто {n}
                     </button>
@@ -478,10 +478,10 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   sfx.click();
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-[12px] font-semibold",
+                  "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-body-sm font-semibold",
                   turbo
-                    ? "border-gold-400/40 bg-gold-400/12 text-gold-300"
-                    : "border-white/[0.07] bg-white/[0.03] text-white/50",
+                    ? "border-money/40 bg-money/12 text-money"
+                    : "border-line-strong bg-overlay text-text-2",
                 )}
               >
                 <span className="flex items-center gap-1.5">
@@ -498,7 +498,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 {paytableRows.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1 text-[11px]"
+                    className="flex items-center gap-2 rounded-md bg-overlay px-2 py-1 text-caption"
                   >
                     <span
                       className="w-5 text-center font-bold"
@@ -506,8 +506,8 @@ export function SlotGame({ slotId }: { slotId: string }) {
                     >
                       {s.glyph}
                     </span>
-                    <span className="truncate text-white/35">{s.name}</span>
-                    <span className="num ml-auto text-white/70">
+                    <span className="truncate text-text-3">{s.name}</span>
+                    <span className="num ml-auto text-text-2">
                       3:{s.pays[0]} · 4:{s.pays[1]} · 5:{s.pays[2]}
                     </span>
                   </div>
@@ -524,11 +524,11 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 exit={{ opacity: 0 }}
                 className={cn(
                   "surface border p-4",
-                  lastWin > 0 ? "border-gold-400/25" : "border-white/[0.06]",
+                  lastWin > 0 ? "border-money/25" : "border-line-strong",
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+                  <span className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
                     {lastWin > 0 ? (
                       <Trophy size={12} />
                     ) : (
@@ -536,7 +536,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
                     )}{" "}
                     Последний спин
                   </span>
-                  <span className="num text-[11px] text-white/35">
+                  <span className="num text-caption text-text-3">
                     {evaluation?.totalMultiplier
                       ? formatMultiplier(evaluation.totalMultiplier)
                       : "—"}
@@ -545,13 +545,13 @@ export function SlotGame({ slotId }: { slotId: string }) {
                 <p
                   className={cn(
                     "num mt-1 font-display text-2xl font-extrabold",
-                    lastWin > 0 ? "text-gold-300" : "text-white/30",
+                    lastWin > 0 ? "text-money" : "text-text-3",
                   )}
                 >
                   {lastWin > 0 ? `+${formatCoins(lastWin)}` : "0"}
                 </p>
                 {evaluation && evaluation.lineWins.length > 0 && (
-                  <p className="mt-0.5 text-[11px] text-white/35">
+                  <p className="mt-0.5 text-caption text-text-3">
                     {evaluation.lineWins.length}{" "}
                     {evaluation.lineWins.length === 1 ? "линия" : "линий"} ·{" "}
                     {evaluation.scatterWin ? "scatter " : ""}
@@ -578,7 +578,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
         <div className="relative mb-2 flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <span
-              className="font-display text-[13px] font-extrabold uppercase tracking-[0.18em]"
+              className="font-display text-body font-extrabold uppercase tracking-[0.18em]"
               style={{ color: config.theme.accent }}
             >
               {config.name}
@@ -586,11 +586,11 @@ export function SlotGame({ slotId }: { slotId: string }) {
             <span className="chip">{config.lines.length} линий</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="num rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[11px] font-bold text-white/70">
+            <span className="num rounded-md border border-line-subtle bg-black/40 px-2 py-1 text-caption font-bold text-text-2">
               {formatCoins(totalBet)}
             </span>
             {turbo && (
-              <span className="chip border-gold-400/30 bg-gold-400/10 text-gold-300">
+              <span className="chip border-money/30 bg-money/10 text-money">
                 <Zap size={10} /> турбо
               </span>
             )}
@@ -699,17 +699,17 @@ export function SlotGame({ slotId }: { slotId: string }) {
                   }}
                 >
                   <p
-                    className="text-[10px] font-bold uppercase tracking-[0.25em]"
+                    className="text-caption font-bold uppercase tracking-[0.25em]"
                     style={{ color: config.theme.accent }}
                   >
                     {evaluation.totalMultiplier >= 20
                       ? "Мега-занос"
                       : "Выигрыш"}
                   </p>
-                  <p className="num font-display text-[30px] font-extrabold text-white">
+                  <p className="num font-display text-h1 font-extrabold text-text-1">
                     +{formatCoins(evaluation.totalPayout)}
                   </p>
-                  <p className="num text-[11px] text-white/45">
+                  <p className="num text-caption text-text-2">
                     {formatMultiplier(evaluation.totalMultiplier)} от ставки
                   </p>
                 </div>
@@ -723,7 +723,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
             {config.lines.slice(0, 10).map((_, i) => (
               <span
                 key={i}
-                className="num grid h-4 w-4 place-items-center rounded text-[8px] font-bold"
+                className="num grid h-4 w-4 place-items-center rounded text-body font-bold"
                 style={{
                   background: evaluation?.lineWins.some(
                     (w) => w.lineIndex === i,
@@ -739,7 +739,7 @@ export function SlotGame({ slotId }: { slotId: string }) {
               </span>
             ))}
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-white/25">
+          <span className="text-caption font-semibold uppercase tracking-wider text-text-3">
             {spinning
               ? "Вращение…"
               : auto > 0

@@ -58,7 +58,7 @@ const PALETTE = {
 };
 
 export class CrashEngine {
-  private canvas: HTMLCanvasElement | null = null;
+  private base: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private raf = 0;
   private width = 0;
@@ -96,10 +96,10 @@ export class CrashEngine {
 
   /* ------------------------------------------------------------ lifecycle */
 
-  attach(canvas: HTMLCanvasElement, accent: string, reducedMotion: boolean) {
-    this.canvas = canvas;
+  attach(base: HTMLCanvasElement, accent: string, reducedMotion: boolean) {
+    this.base = base;
     try {
-      this.ctx = canvas.getContext("2d");
+      this.ctx = base.getContext("2d");
     } catch {
       this.ctx = null;
     }
@@ -117,16 +117,16 @@ export class CrashEngine {
     this.ro?.disconnect();
     this.ro = null;
     this.ctx = null;
-    this.canvas = null;
+    this.base = null;
   }
 
   private ro: ResizeObserver | null = null;
 
   private observeSize() {
-    if (!this.canvas || typeof ResizeObserver === "undefined") return;
+    if (!this.base || typeof ResizeObserver === "undefined") return;
     this.ro?.disconnect();
     this.ro = new ResizeObserver(() => this.resize());
-    this.ro.observe(this.canvas);
+    this.ro.observe(this.base);
   }
 
   setAccent(color: string) {
@@ -138,19 +138,19 @@ export class CrashEngine {
   }
 
   resize() {
-    const canvas = this.canvas;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    const base = this.base;
+    if (!base) return;
+    const rect = base.getBoundingClientRect();
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.width = Math.max(1, Math.round(rect.width || 640));
     this.height = Math.max(1, Math.round(rect.height || 320));
     if (this.ctx) {
-      canvas.width = Math.round(this.width * this.dpr);
-      canvas.height = Math.round(this.height * this.dpr);
+      base.width = Math.round(this.width * this.dpr);
+      base.height = Math.round(this.height * this.dpr);
       try {
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       } catch {
-        /* окружение без полноценного canvas (SSR/jsdom) */
+        /* окружение без полноценного base (SSR/jsdom) */
       }
     }
     this.seedStars();
@@ -158,7 +158,7 @@ export class CrashEngine {
   }
 
   /**
-   * Отрисовка никогда не должна ронять раунд: в окружениях без canvas
+   * Отрисовка никогда не должна ронять раунд: в окружениях без base
    * (SSR, jsdom, старые браузеры) движок продолжает считать время и краш.
    */
   private canDraw = true;

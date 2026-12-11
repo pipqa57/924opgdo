@@ -95,16 +95,16 @@ export function HomePage() {
   const desktop = (
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
       {/* HERO — только планшет и десктоп: мобильная версия в MobileHome */}
-      <section className="relative mt-3 hidden overflow-hidden rounded-3xl border border-white/[0.07] bg-gradient-to-br from-ink-800/80 via-ink-900/70 to-ink-950 lg:block">
+      <section className="relative mt-3 hidden overflow-hidden rounded-3xl border border-line-strong bg-gradient-to-br from-surface/80 via-surface/70 to-surface lg:block">
         <div className="pointer-events-none absolute inset-0">
           <div
             className="absolute -left-24 -top-32 h-[min(420px,100vw)] w-[min(420px,100vw)] rounded-full opacity-40 blur-[100px]"
             style={{
               background:
-                "radial-gradient(circle, rgba(var(--accent-rgb),0.5), transparent 70%)",
+                "radial-gradient(circle, rgba(var(--brand-rgb),0.5), transparent 70%)",
             }}
           />
-          <div className="absolute -right-20 top-0 h-[min(380px,100vw)] w-[min(380px,100vw)] rounded-full bg-orchid-500/20 opacity-50 blur-[110px]" />
+          <div className="absolute -right-20 top-0 h-[min(380px,100vw)] w-[min(380px,100vw)] rounded-full bg-brand/20 opacity-50 blur-[110px]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,9,8,0.95)_0%,rgba(6,9,8,0.4)_55%,transparent_100%)]" />
         </div>
 
@@ -115,24 +115,24 @@ export function HomePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <span className="chip border-accent/25 bg-accent/10 text-accent">
+              <span className="chip border-brand/25 bg-brand/10 text-brand">
                 <Sparkles size={11} /> 15 игровых режимов · виртуальная валюта
               </span>
-              <h1 className="mt-4 max-w-xl font-display text-[34px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-[46px] lg:text-[54px]">
-                Играйте <span className="text-gradient-jade">свободно</span>.
+              <h1 className="mt-4 max-w-xl font-display text-h1 font-extrabold leading-[1.05] tracking-tight text-text-1 sm:text-display lg:text-body">
+                Играйте <span className="text-gradient-brand">свободно</span>.
                 <br />
-                Выигрывайте <span className="text-gradient-gold">красиво</span>.
+                Выигрывайте <span className="text-gradient-brand">красиво</span>.
               </h1>
-              <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-white/45 sm:text-[14.5px]">
+              <p className="mt-3 max-w-md text-body leading-relaxed text-text-2 sm:text-body">
                 Премиальная виртуальная casino-платформа. Plinko, Rocket, слоты,
                 покерные столы — всё на честной математике и криптографически
                 стойком ГСЧ. Без реальных ставок.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                <Link to="/games" className="btn-primary px-5 py-3 text-[14px]">
+                <Link to="/games" className="btn-brand px-5 py-3 text-body">
                   <Play size={16} fill="currentColor" /> Начать играть
                 </Link>
-                <Link to="/bonuses" className="btn-ghost px-5 py-3 text-[14px]">
+                <Link to="/bonuses" className="btn-line px-5 py-3 text-body">
                   <Gift size={16} /> Забрать бонус
                 </Link>
               </div>
@@ -145,13 +145,13 @@ export function HomePage() {
                 ].map((s) => (
                   <div
                     key={s.label}
-                    className="rounded-xl border border-white/[0.07] bg-black/30 px-3 py-2.5 backdrop-blur"
+                    className="rounded-xl border border-line-strong bg-black/30 px-3 py-2.5 backdrop-blur"
                   >
-                    <s.icon size={14} className="mb-1 accent-text" />
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                    <s.icon size={14} className="mb-1 text-brand" />
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       {s.label}
                     </p>
-                    <p className="text-[12px] font-bold text-white/80">
+                    <p className="text-body-sm font-bold text-text-1">
                       {s.value}
                     </p>
                   </div>
@@ -173,7 +173,7 @@ export function HomePage() {
                     key={g.id}
                     to={`/game/${g.id}`}
                     className={cn(
-                      "group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-850/70",
+                      "group relative overflow-hidden rounded-2xl border border-line-strong bg-surface/70",
                       i === 0 && "col-span-2",
                     )}
                   >
@@ -189,18 +189,18 @@ export function HomePage() {
                         seed={g.id.length + i}
                         className="h-full w-full transition-transform duration-500 group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent" />
                       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3">
                         <div>
-                          <p className="font-display text-[13px] font-bold text-white">
+                          <p className="font-display text-body font-bold text-text-1">
                             {g.name}
                           </p>
-                          <p className="text-[10px] text-white/40">
+                          <p className="text-caption text-text-3">
                             {g.nameRu}
                           </p>
                         </div>
                         <span
-                          className="num rounded-md px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-black text-[#04120c]"
+                          className="num rounded-md px-1.5 py-0.5 text-caption sm:text-caption font-black text-[color:var(--bg-base)]"
                           style={{ background: ACCENTS[g.accent].hex }}
                         >
                           {g.badge ?? "PLAY"}
@@ -222,7 +222,7 @@ export function HomePage() {
             label: "Баланс",
             value: formatCoins(balance),
             icon: "🪙",
-            tone: "text-gold-300",
+            tone: "text-money",
             to: "/wallet",
           },
           {
@@ -230,7 +230,7 @@ export function HomePage() {
             value: `${level.level}`,
             sub: `${level.current}/${level.needed} XP`,
             icon: "⭐",
-            tone: "text-orchid-300",
+            tone: "text-brand",
             to: "/profile",
           },
           {
@@ -238,7 +238,7 @@ export function HomePage() {
             value: formatCoins(stats.gamesPlayed, { compact: true }),
             sub: `побед ${stats.wins}`,
             icon: "🎯",
-            tone: "text-jade-300",
+            tone: "text-win",
             to: "/stats",
           },
           {
@@ -246,39 +246,39 @@ export function HomePage() {
             value: formatCoins(stats.biggestWin, { compact: true }),
             sub: `${formatMultiplier(stats.biggestMultiplier)}`,
             icon: "🏆",
-            tone: "text-gold-300",
+            tone: "text-money",
             to: "/stats",
           },
         ].map((s) => (
           <Link
             key={s.label}
             to={s.to}
-            className="surface-2 group flex items-center gap-3 p-3 transition-colors hover:border-white/15"
+            className="surface-2 group flex items-center gap-3 p-3 transition-colors hover:border-line-strong"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-lg">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-overlay text-lg">
               {s.icon}
             </span>
             <span className="min-w-0">
-              <span className="block text-[10px] uppercase tracking-wider text-white/30">
+              <span className="block text-caption uppercase tracking-wider text-text-3">
                 {s.label}
               </span>
               <span
                 className={cn(
-                  "num block truncate font-display text-[16px] font-bold",
+                  "num block truncate font-display text-title font-bold",
                   s.tone,
                 )}
               >
                 {s.value}
               </span>
               {s.sub && (
-                <span className="num block truncate text-[10px] text-white/25">
+                <span className="num block truncate text-caption text-text-3">
                   {s.sub}
                 </span>
               )}
             </span>
             <ChevronRight
               size={14}
-              className="ml-auto shrink-0 text-white/15 transition-transform group-hover:translate-x-0.5 group-hover:text-white/40"
+              className="ml-auto shrink-0 text-text-3 transition-transform group-hover:translate-x-0.5 group-hover:text-text-3"
             />
           </Link>
         ))}
@@ -302,20 +302,20 @@ export function HomePage() {
           </section>
 
           {/* DAILY BONUS */}
-          <section className="relative overflow-hidden rounded-2xl border border-gold-400/20 bg-gradient-to-br from-gold-500/[0.12] via-ink-850/80 to-ink-900/80 p-4 sm:p-5">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold-400/20 blur-3xl" />
+          <section className="relative overflow-hidden rounded-2xl border border-money/20 bg-gradient-to-br from-money/[0.12] via-surface/80 to-surface/80 p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-money/20 blur-3xl" />
             <div className="relative flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-2xl">
+                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-money/30 bg-money/10 text-2xl">
                   🎁
                 </div>
                 <div>
-                  <p className="font-display text-[15px] font-bold text-white">
+                  <p className="font-display text-body font-bold text-text-1">
                     {canClaim
                       ? "Ежедневный бонус доступен"
                       : "Бонус уже получен"}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-white/45">
+                  <p className="mt-0.5 text-body-sm text-text-2">
                     {canClaim
                       ? `Заберите ${formatCoins(dailyReward)} монет · серия ${daily.streak + 1} дн.`
                       : `Серия ${daily.streak} дн. · возвращайтесь завтра`}
@@ -327,8 +327,8 @@ export function HomePage() {
                         className={cn(
                           "h-1.5 w-6 rounded-full",
                           i < Math.min(7, daily.streak)
-                            ? "bg-gold-400"
-                            : "bg-white/10",
+                            ? "bg-money"
+                            : "bg-overlay",
                         )}
                       />
                     ))}
@@ -343,7 +343,7 @@ export function HomePage() {
                   if (r.ok) sfx.jackpot();
                 }}
                 className={cn(
-                  "btn-gold px-5 py-3 text-[13.5px]",
+                  "btn-win px-5 py-3 text-body",
                   !canClaim && "opacity-50",
                 )}
               >
@@ -368,7 +368,7 @@ export function HomePage() {
             </div>
             <Link
               to="/games"
-              className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] py-2.5 text-[12.5px] font-semibold text-white/45 transition-colors hover:border-white/15 hover:text-white"
+              className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-overlay py-2.5 text-body-sm font-semibold text-text-2 transition-colors hover:border-line-strong hover:text-text-1"
             >
               Открыть весь каталог <ArrowRight size={14} />
             </Link>
@@ -402,21 +402,21 @@ export function HomePage() {
               }
             />
             {recentGames.length === 0 ? (
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] p-5">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-white/25">
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-dashed border-line-strong bg-overlay p-5">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-overlay text-text-3">
                   <History size={17} />
                 </div>
                 <div>
-                  <p className="text-[12.5px] font-semibold text-white/60">
+                  <p className="text-body-sm font-semibold text-text-2">
                     Вы ещё не играли
                   </p>
-                  <p className="text-[11px] text-white/30">
+                  <p className="text-caption text-text-3">
                     Сыграйте один раунд — игра появится здесь
                   </p>
                 </div>
                 <Link
                   to="/games"
-                  className="btn-soft ml-auto shrink-0 py-1.5 text-[11.5px]"
+                  className="btn-quiet ml-auto shrink-0 py-1.5 text-body-sm"
                 >
                   В каталог
                 </Link>
@@ -440,59 +440,59 @@ export function HomePage() {
           {/* LEVEL */}
           <section className="surface p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
+              <h3 className="flex items-center gap-2 font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
                 <TrendingUp size={13} /> Прогресс
               </h3>
               <Link
                 to="/achievements"
-                className="text-[11px] font-semibold text-white/35 hover:text-white"
+                className="text-caption font-semibold text-text-3 hover:text-text-1"
               >
                 Достижения
               </Link>
             </div>
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-white/30">
+                <p className="text-caption uppercase tracking-wider text-text-3">
                   Уровень
                 </p>
-                <p className="font-display text-3xl font-extrabold text-white">
+                <p className="font-display text-3xl font-extrabold text-text-1">
                   {level.level}
                 </p>
               </div>
               <div className="text-right">
-                <p className="num text-[11px] text-white/40">
+                <p className="num text-caption text-text-3">
                   {formatCoins(level.current)} / {formatCoins(level.needed)} XP
                 </p>
-                <p className="text-[10px] text-white/25">
+                <p className="text-caption text-text-3">
                   до уровня {level.level + 1}
                 </p>
               </div>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-overlay">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.max(2, level.progress * 100)}%` }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full rounded-full accent-bg"
-                style={{ boxShadow: "0 0 14px rgba(var(--accent-rgb),0.7)" }}
+                className="h-full rounded-full bg-brand"
+                style={{ boxShadow: "0 0 14px rgba(var(--brand-rgb),0.7)" }}
               />
             </div>
             <div className="mt-3 space-y-1.5">
               {nextAchievements.map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center gap-2 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5"
+                  className="flex items-center gap-2 rounded-lg border border-line-strong bg-overlay px-2 py-1.5"
                 >
-                  <Trophy size={12} className="text-gold-400/70" />
+                  <Trophy size={12} className="text-money/70" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] font-semibold text-white/65">
+                    <p className="truncate text-caption font-semibold text-text-2">
                       {a.title}
                     </p>
-                    <p className="truncate text-[11px] sm:text-[9.5px] text-white/25">
+                    <p className="truncate text-caption sm:text-caption text-text-3">
                       {a.description}
                     </p>
                   </div>
-                  <span className="num shrink-0 text-[11px] sm:text-[9.5px] font-bold text-gold-400/70">
+                  <span className="num shrink-0 text-caption sm:text-caption font-bold text-money/70">
                     +{formatCoins(a.reward, { compact: true })}
                   </span>
                 </div>
@@ -502,14 +502,14 @@ export function HomePage() {
 
           {/* LEADERBOARD */}
           <section className="surface overflow-hidden">
-            <header className="border-b border-white/[0.05] px-4 py-3">
-              <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/50">
+            <header className="border-b border-line-strong px-4 py-3">
+              <h3 className="flex items-center gap-2 font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
                 <Trophy size={13} /> Ваш топ игр
               </h3>
             </header>
             <div className="p-2">
               {leaderboard.length === 0 ? (
-                <p className="px-2 py-6 text-center text-[11.5px] text-white/25">
+                <p className="px-2 py-6 text-center text-body-sm text-text-3">
                   Сыграйте в игры, чтобы увидеть статистику
                 </p>
               ) : (
@@ -521,29 +521,29 @@ export function HomePage() {
           </section>
 
           {/* TRUST */}
-          <section className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <section className="rounded-2xl border border-line-strong bg-overlay p-4">
+            <h4 className="mb-2 text-caption font-bold uppercase tracking-wider text-text-3">
               Честная игра
             </h4>
-            <ul className="space-y-1.5 text-[11px] leading-relaxed text-white/35">
+            <ul className="space-y-1.5 text-caption leading-relaxed text-text-3">
               <li className="flex gap-1.5">
                 <ShieldCheck
                   size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
+                  className="mt-0.5 shrink-0 text-win/70"
                 />{" "}
                 CSPRNG — криптографический генератор
               </li>
               <li className="flex gap-1.5">
                 <ShieldCheck
                   size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
+                  className="mt-0.5 shrink-0 text-win/70"
                 />{" "}
                 Защита от двойного списания ставок
               </li>
               <li className="flex gap-1.5">
                 <ShieldCheck
                   size={12}
-                  className="mt-0.5 shrink-0 text-jade-400/70"
+                  className="mt-0.5 shrink-0 text-win/70"
                 />{" "}
                 Полная история всех операций
               </li>
@@ -579,15 +579,15 @@ function SectionHeader({
   return (
     <div className="flex items-end justify-between">
       <div>
-        <h2 className="flex items-center gap-2 font-display text-[15.5px] font-extrabold tracking-tight text-white sm:text-[17px]">
-          <span className="text-accent">{icon}</span>
+        <h2 className="flex items-center gap-2 font-display text-title font-extrabold tracking-tight text-text-1 sm:text-title">
+          <span className="text-brand">{icon}</span>
           {title}
         </h2>
-        {hint && <p className="mt-0.5 text-[11px] text-white/30">{hint}</p>}
+        {hint && <p className="mt-0.5 text-caption text-text-3">{hint}</p>}
       </div>
       <Link
         to={to}
-        className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold text-white/35 transition-colors hover:text-white"
+        className="flex shrink-0 items-center gap-1 text-body-sm font-semibold text-text-3 transition-colors hover:text-text-1"
       >
         Все <ChevronRight size={13} />
       </Link>

@@ -158,7 +158,7 @@ export function KenoGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {history.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               Сыграйте первый раунд
             </span>
           )}
@@ -166,10 +166,10 @@ export function KenoGame() {
             <span
               key={h.id}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 h.hits > 0
-                  ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/40",
+                  ? "border-win/30 bg-win/10 text-win"
+                  : "border-line-strong bg-overlay text-text-3",
               )}
             >
               {h.hits}/{h.picks.length}
@@ -184,8 +184,8 @@ export function KenoGame() {
             больше попаданий — тем выше множитель по таблице выплат (RTP ≈
             96.2–97.5% (зависит от количества выбранных чисел)).
           </p>
-          <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3">
+            <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
               Таблица выплат · выбрано {picks.length || "—"}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -193,10 +193,10 @@ export function KenoGame() {
                 <span
                   key={hits}
                   className={cn(
-                    "num rounded px-1.5 py-0.5 text-[10.5px] font-semibold",
+                    "num rounded px-1.5 py-0.5 text-caption font-semibold",
                     hitCount === hits && drawn.length > 0
-                      ? "bg-accent/20 text-accent"
-                      : "bg-white/[0.05] text-white/60",
+                      ? "bg-brand/20 text-brand"
+                      : "bg-overlay text-text-2",
                   )}
                 >
                   {hits} → {formatMultiplier(m)}
@@ -216,19 +216,19 @@ export function KenoGame() {
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Выбрано
                     </p>
-                    <p className="num text-[13px] font-bold text-white">
+                    <p className="num text-body font-bold text-text-1">
                       {picks.length} / 10
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Макс. выигрыш
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-body font-bold text-money">
                       {formatCoins(maxPayout)}
                     </p>
                   </div>
@@ -237,7 +237,7 @@ export function KenoGame() {
                   type="button"
                   onClick={play}
                   disabled={revealing || picks.length === 0 || stake > balance}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                 >
                   {revealing ? (
                     "Розыгрыш…"
@@ -255,14 +255,14 @@ export function KenoGame() {
                 <button
                   type="button"
                   onClick={randomPicks}
-                  className="tap btn-soft py-2 text-[11.5px]"
+                  className="tap btn-quiet py-2 text-body-sm"
                 >
                   <Wand2 size={13} /> Случайно
                 </button>
                 <button
                   type="button"
                   onClick={clear}
-                  className="tap btn-soft py-2 text-[11.5px]"
+                  className="tap btn-quiet py-2 text-body-sm"
                 >
                   <Trash2 size={13} /> Очистить
                 </button>
@@ -285,10 +285,10 @@ export function KenoGame() {
                       sfx.click();
                     }}
                     className={cn(
-                      "num rounded-lg border py-1.5 text-[11px] font-bold",
+                      "num rounded-lg border py-1.5 text-caption font-bold",
                       picks.length === n
-                        ? "border-accent/45 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                        ? "border-brand/45 bg-brand/12 text-brand"
+                        : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
                     )}
                   >
                     {n}
@@ -297,16 +297,16 @@ export function KenoGame() {
               </div>
             </Field>
             {drawn.length > 0 && (
-              <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="text-white/35">Попаданий</span>
-                  <span className="num font-bold text-white/80">
+              <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                <div className="flex items-center justify-between text-body-sm">
+                  <span className="text-text-3">Попаданий</span>
+                  <span className="num font-bold text-text-1">
                     {hitCount}
                   </span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[11.5px]">
-                  <span className="text-white/35">Текущий множитель</span>
-                  <span className="num font-bold text-jade-300">
+                <div className="mt-1 flex items-center justify-between text-body-sm">
+                  <span className="text-text-3">Текущий множитель</span>
+                  <span className="num font-bold text-win">
                     {formatMultiplier(nextMultiplier)}
                   </span>
                 </div>
@@ -319,10 +319,10 @@ export function KenoGame() {
       <div className="px-0 py-2 sm:px-2">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/30">
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-text-3">
               Выберите числа
             </p>
-            <p className="text-[12px] text-white/45">
+            <p className="text-body-sm text-text-2">
               {picks.length === 0
                 ? "Кликните по числам на поле"
                 : `${picks.length} выбрано · ${DRAWS} чисел в розыгрыше`}
@@ -332,7 +332,7 @@ export function KenoGame() {
             <span className="chip">RTP ≤ 97.5%</span>
             <span className="chip">
               Хиты{" "}
-              <span className="num ml-1 font-bold text-jade-300">
+              <span className="num ml-1 font-bold text-win">
                 {hitCount}
               </span>
             </span>
@@ -341,8 +341,8 @@ export function KenoGame() {
                 className={cn(
                   "chip",
                   lastResult.payout > 0
-                    ? "border-jade-400/30 bg-jade-400/10 text-jade-300"
-                    : "border-white/10 text-white/40",
+                    ? "border-win/30 bg-win/10 text-win"
+                    : "border-line-subtle text-text-3",
                 )}
               >
                 {lastResult.payout > 0
@@ -368,14 +368,14 @@ export function KenoGame() {
                 animate={isDrawn ? { scale: [1, 1.12, 1] } : {}}
                 transition={{ duration: 0.28 }}
                 className={cn(
-                  "keno-cell num relative grid aspect-square place-items-center rounded-lg border text-[10.5px] font-bold min-[400px]:text-[12px] sm:text-[13.5px]",
+                  "keno-cell num relative grid aspect-square place-items-center rounded-lg border text-caption font-bold min-[400px]:text-body-sm sm:text-body",
                   isHit
-                    ? "border-jade-300/70 bg-jade-grad text-[#04120c] shadow-[0_0_18px_-4px_rgba(0,229,138,0.8)]"
+                    ? "border-win/70 bg-win/15 text-[color:var(--bg-base)] shadow-[0_0_18px_-4px_rgba(0,229,138,0.8)]"
                     : isDrawn
-                      ? "border-orchid-400/50 bg-orchid-500/25 text-orchid-200"
+                      ? "border-brand/50 bg-brand/25 text-brand"
                       : picked
-                        ? "border-accent/50 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:border-white/20 hover:bg-white/[0.06] hover:text-white",
+                        ? "border-brand/50 bg-brand/12 text-brand"
+                        : "border-line-strong bg-overlay text-text-2 hover:border-line-strong hover:bg-overlay hover:text-text-1",
                 )}
                 aria-pressed={picked}
                 aria-label={`Число ${n}`}
@@ -385,7 +385,7 @@ export function KenoGame() {
                   <motion.span
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-gold-400 text-[8px] font-black text-[#2a1e08]"
+                    className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-money text-body font-black text-money"
                   >
                     ✓
                   </motion.span>
@@ -404,21 +404,21 @@ export function KenoGame() {
               className={cn(
                 "mt-3 flex items-center justify-between rounded-xl border px-3.5 py-2.5",
                 lastResult.payout > 0
-                  ? "border-jade-400/30 bg-jade-500/10"
-                  : "border-white/[0.07] bg-black/25",
+                  ? "border-win/30 bg-win/10"
+                  : "border-line-strong bg-black/25",
               )}
             >
               <div>
                 <p
                   className={cn(
-                    "text-[12.5px] font-bold",
-                    lastResult.payout > 0 ? "text-jade-300" : "text-white/55",
+                    "text-body-sm font-bold",
+                    lastResult.payout > 0 ? "text-win" : "text-text-2",
                   )}
                 >
                   {lastResult.hits} из {lastResult.picks.length} ·{" "}
                   {formatMultiplier(lastResult.multiplier)}
                 </p>
-                <p className="text-[10.5px] text-white/30">
+                <p className="text-caption text-text-3">
                   Выпало:{" "}
                   {lastResult.drawn
                     .slice()
@@ -429,7 +429,7 @@ export function KenoGame() {
               <span
                 className={cn(
                   "num font-display text-xl font-extrabold",
-                  lastResult.payout > 0 ? "text-jade-300" : "text-white/30",
+                  lastResult.payout > 0 ? "text-win" : "text-text-3",
                 )}
               >
                 {lastResult.payout > 0

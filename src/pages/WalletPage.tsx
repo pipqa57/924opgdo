@@ -27,37 +27,37 @@ const TX_META: Record<
   deposit: {
     label: "Пополнение",
     icon: ArrowDownLeft,
-    tone: "text-jade-300 bg-jade-500/12",
+    tone: "text-win bg-win/12",
   },
   bet: {
     label: "Ставка",
     icon: ArrowUpRight,
-    tone: "text-white/50 bg-white/[0.06]",
+    tone: "text-text-2 bg-overlay",
   },
   win: {
     label: "Выигрыш",
     icon: TrendingUp,
-    tone: "text-gold-300 bg-gold-400/12",
+    tone: "text-money bg-money/12",
   },
   bonus: {
     label: "Бонус",
     icon: Gift,
-    tone: "text-orchid-300 bg-orchid-500/12",
+    tone: "text-brand bg-brand/12",
   },
   adjust: {
     label: "Корректировка",
     icon: Settings2,
-    tone: "text-sky-300 bg-sky-500/12",
+    tone: "text-info bg-info/12",
   },
   achievement: {
     label: "Достижение",
     icon: Trophy,
-    tone: "text-gold-300 bg-gold-400/12",
+    tone: "text-money bg-money/12",
   },
   refund: {
     label: "Возврат",
     icon: ArrowDownLeft,
-    tone: "text-sky-300 bg-sky-500/12",
+    tone: "text-info bg-info/12",
   },
 };
 
@@ -103,10 +103,10 @@ export function WalletPage() {
     <div className="mx-auto max-w-[1500px] px-3 pb-10 sm:px-5">
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <Wallet size={22} className="text-gold-400" /> Виртуальный кошелёк
+          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-text-1 sm:text-3xl">
+            <Wallet size={22} className="text-money" /> Виртуальный кошелёк
           </h1>
-          <p className="mt-1 text-[12.5px] text-white/35">
+          <p className="mt-1 text-body-sm text-text-3">
             Пополнения без лимита · только виртуальные монеты
           </p>
         </div>
@@ -118,14 +118,14 @@ export function WalletPage() {
               setSetOpen(true);
               sfx.click();
             }}
-            className="btn-ghost py-2.5"
+            className="btn-line py-2.5"
           >
             <Settings2 size={15} /> Установить баланс
           </button>
           <button
             type="button"
             onClick={() => setDepositOpen(true)}
-            className="btn-primary py-2.5"
+            className="btn-brand py-2.5"
           >
             <Plus size={16} /> Пополнить
           </button>
@@ -138,13 +138,13 @@ export function WalletPage() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-[#15241f] via-[#0d1714] to-[#080d0b] p-5"
+            className="relative overflow-hidden rounded-2xl border border-line-strong bg-gradient-to-br from-raised via-surface to-base p-5"
           >
             <div
               className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full opacity-40 blur-3xl"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(var(--accent-rgb),0.6), transparent 70%)",
+                  "radial-gradient(circle, rgba(var(--brand-rgb),0.6), transparent 70%)",
               }}
             />
             <div className="pointer-events-none absolute inset-0 opacity-[0.06]">
@@ -154,34 +154,34 @@ export function WalletPage() {
             <div className="relative">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+                  <p className="text-caption font-bold uppercase tracking-[0.2em] text-text-3">
                     Баланс
                   </p>
-                  <p className="num mt-1.5 font-display text-[32px] font-extrabold leading-none text-white">
+                  <p className="num mt-1.5 font-display text-h1 font-extrabold leading-none text-text-1">
                     {formatCoins(balance)}
                   </p>
-                  <p className="mt-1 text-[11px] text-white/30">
+                  <p className="mt-1 text-caption text-text-3">
                     виртуальных монет
                   </p>
                 </div>
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gold-grad text-[15px] font-black text-[#2a1e08] shadow-goldglow">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-money/15 text-body font-black text-money shadow-e2">
                   L
                 </span>
               </div>
               <div className="mt-5 flex items-end justify-between">
                 <div>
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-caption sm:text-caption uppercase tracking-wider text-text-3">
                     Всего пополнено
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/70">
+                  <p className="num text-body-sm font-bold text-text-2">
                     {formatCoins(totalDeposits)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] sm:text-[9px] uppercase tracking-wider text-white/25">
+                  <p className="text-caption sm:text-caption uppercase tracking-wider text-text-3">
                     Оборот
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/70">
+                  <p className="num text-body-sm font-bold text-text-2">
                     {formatCoins(stats.totalWagered)}
                   </p>
                 </div>
@@ -210,9 +210,9 @@ export function WalletPage() {
             />
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <Info size={14} className="mt-0.5 shrink-0 text-white/30" />
-            <p className="text-[11px] leading-relaxed text-white/35">
+          <div className="flex items-start gap-2 rounded-xl border border-line-strong bg-overlay p-3">
+            <Info size={14} className="mt-0.5 shrink-0 text-text-3" />
+            <p className="text-caption leading-relaxed text-text-3">
               Монеты начисляются мгновенно и не имеют денежной стоимости. Карты,
               криптовалюта и вывод средств не используются.
             </p>
@@ -221,14 +221,14 @@ export function WalletPage() {
 
         {/* TRANSACTIONS */}
         <div className="surface overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.05] px-4 py-3">
-            <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white/50">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line-strong px-4 py-3">
+            <h2 className="font-display text-body font-bold uppercase tracking-[0.12em] text-text-2">
               История операций
             </h2>
             <div className="relative ml-auto">
               <Search
                 size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/25"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-3"
               />
               <input
                 type="search"
@@ -239,21 +239,21 @@ export function WalletPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск"
-                className="input h-8 w-36 py-1 pl-7 text-[12px]"
+                className="input h-8 w-36 py-1 pl-7 text-body-sm"
               />
             </div>
           </div>
-          <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-white/[0.04] px-3 py-2">
+          <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-line-strong px-3 py-2">
             {FILTERS.map((f) => (
               <button
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  "shrink-0 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                  "shrink-0 rounded-lg px-2.5 py-1 text-body-sm font-semibold transition-colors",
                   filter === f.key
-                    ? "bg-white/[0.08] text-white"
-                    : "text-white/35 hover:text-white/70",
+                    ? "bg-overlay text-text-1"
+                    : "text-text-3 hover:text-text-2",
                 )}
               >
                 {f.label}
@@ -262,7 +262,7 @@ export function WalletPage() {
           </div>
           <div className="max-h-[560px] overflow-y-auto">
             {filtered.length === 0 ? (
-              <p className="py-12 text-center text-[12.5px] text-white/30">
+              <p className="py-12 text-center text-body-sm text-text-3">
                 Операций не найдено
               </p>
             ) : (
@@ -272,7 +272,7 @@ export function WalletPage() {
                 return (
                   <div
                     key={t.id}
-                    className="flex items-center gap-3 border-b border-white/[0.03] px-4 py-2.5 last:border-0"
+                    className="flex items-center gap-3 border-b border-line-strong px-4 py-2.5 last:border-0"
                   >
                     <span
                       className={cn(
@@ -283,24 +283,24 @@ export function WalletPage() {
                       <Icon size={14} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-semibold text-white/80">
+                      <p className="truncate text-body-sm font-semibold text-text-1">
                         {t.note}
                       </p>
-                      <p className="text-[10.5px] text-white/30">
+                      <p className="text-caption text-text-3">
                         {meta.label} · {formatDate(t.createdAt, { time: true })}
                       </p>
                     </div>
                     <div className="text-right">
                       <p
                         className={cn(
-                          "num text-[12.5px] font-bold",
-                          t.amount >= 0 ? "text-jade-300" : "text-white/50",
+                          "num text-body-sm font-bold",
+                          t.amount >= 0 ? "text-win" : "text-text-2",
                         )}
                       >
                         {t.amount >= 0 ? "+" : "−"}
                         {formatCoins(Math.abs(t.amount))}
                       </p>
-                      <p className="num text-[10px] text-white/25">
+                      <p className="num text-caption text-text-3">
                         {formatCoins(t.balanceAfter)}
                       </p>
                     </div>
@@ -322,7 +322,7 @@ export function WalletPage() {
         footer={
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-brand w-full py-3" data-primary-action=""
             onClick={() => {
               setBalance(target);
               setSetOpen(false);
@@ -346,13 +346,13 @@ export function WalletPage() {
                 key={v}
                 type="button"
                 onClick={() => setTarget(v)}
-                className="tap btn-soft py-2 text-[12px]"
+                className="tap btn-quiet py-2 text-body-sm"
               >
                 {v === 0 ? "Обнулить" : formatCoins(v, { compact: true })}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-white/30">
+          <p className="text-caption text-text-3">
             Разница будет записана в историю операций как «Корректировка
             баланса».
           </p>

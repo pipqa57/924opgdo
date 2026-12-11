@@ -11,12 +11,12 @@ import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 
 const variantStyles = {
-  win: "border-jade-400/30 from-jade-500/20",
-  lose: "border-ruby-400/30 from-ruby-500/20",
-  info: "border-white/12 from-white/10",
-  achievement: "border-gold-400/30 from-gold-500/20",
-  level: "border-orchid-400/30 from-orchid-500/20",
-  deposit: "border-jade-400/30 from-jade-500/25",
+  win: "border-win/30 from-win/20",
+  lose: "border-loss/30 from-loss/20",
+  info: "border-line-subtle from-white/10",
+  achievement: "border-money/30 from-money/20",
+  level: "border-brand/30 from-brand/20",
+  deposit: "border-win/30 from-win/25",
 } as const;
 
 export function Toasts() {
@@ -40,7 +40,7 @@ export function Toasts() {
               exit={{ opacity: 0, x: 40, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
               className={cn(
-                "pointer-events-auto w-full max-w-sm overflow-hidden rounded-xl border bg-gradient-to-br to-ink-900/95 backdrop-blur-xl",
+                "pointer-events-auto w-full max-w-sm overflow-hidden rounded-xl border bg-gradient-to-br to-surface/95 backdrop-blur-xl",
                 variantStyles[variant],
               )}
               style={{ boxShadow: "0 20px 50px -20px rgba(0,0,0,0.95)" }}
@@ -50,14 +50,14 @@ export function Toasts() {
                   className={cn(
                     "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
                     variant === "win" || variant === "deposit"
-                      ? "bg-jade-500/20 text-jade-300"
+                      ? "bg-win/20 text-win"
                       : variant === "lose"
-                        ? "bg-ruby-500/20 text-ruby-400"
+                        ? "bg-loss/20 text-loss"
                         : variant === "achievement"
-                          ? "bg-gold-500/20 text-gold-300"
+                          ? "bg-money/20 text-money"
                           : variant === "level"
-                            ? "bg-orchid-500/20 text-orchid-300"
-                            : "bg-white/10 text-white/70",
+                            ? "bg-brand/20 text-brand"
+                            : "bg-overlay text-text-2",
                   )}
                 >
                   {variant === "level" ? (
@@ -73,16 +73,16 @@ export function Toasts() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="truncate text-[13px] font-bold text-white">
+                  <p className="truncate text-body font-bold text-text-1">
                     {t.title}
                   </p>
                   {t.description && (
-                    <p className="mt-0.5 text-xs leading-snug text-white/50">
+                    <p className="mt-0.5 text-xs leading-snug text-text-2">
                       {t.description}
                     </p>
                   )}
                   {t.amount !== undefined && (
-                    <p className="num mt-1 text-sm font-bold text-jade-300">
+                    <p className="num mt-1 text-sm font-bold text-win">
                       +{formatCoins(t.amount)}
                     </p>
                   )}
@@ -91,7 +91,7 @@ export function Toasts() {
                   type="button"
                   aria-label="Скрыть"
                   onClick={() => dismiss(t.id)}
-                  className="rounded-md p-1 text-white/30 transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-md p-1 text-text-3 transition-colors hover:bg-overlay hover:text-text-1"
                 >
                   <X size={13} />
                 </button>
@@ -103,7 +103,7 @@ export function Toasts() {
                   duration: (t.duration ?? 4200) / 1000,
                   ease: "linear",
                 }}
-                className="h-0.5 origin-left bg-white/20"
+                className="h-0.5 origin-left bg-overlay"
               />
             </motion.div>
           );

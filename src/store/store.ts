@@ -14,7 +14,7 @@ import { ACHIEVEMENTS, levelFromXp } from "@/data/achievements";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { randomHex, uid as rngUid } from "@/lib/rng";
 import { configureSound } from "@/lib/sound";
-import { applyAccent } from "@/lib/theme";
+import { applyAccent, normalizeBrand } from "@/lib/theme";
 import { liveFeed } from "@/lib/liveFeed";
 import {
   addMoney,
@@ -196,7 +196,7 @@ const defaultProfile = (): Profile => ({
 const defaultSettings = (): Settings => ({
   soundEnabled: true,
   volume: 0.5,
-  accent: "jade",
+  accent: "indigo",
   reducedMotion: false,
   compact: false,
   hideBalance: false,
@@ -1037,6 +1037,9 @@ const useStoreBase = create<State>()(
           ...defaultSettings(),
           ...(state.settings ?? {}),
         };
+        // Старые акценты (jade/ruby/…) переводим в новую brand-тему: иначе
+        // победа стала бы красной после выбора «Рубина».
+        state.settings.accent = normalizeBrand(state.settings.accent);
         if (!state.settings.clientSeed) {
           state.settings.clientSeed = randomHex(8);
         }

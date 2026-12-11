@@ -58,7 +58,7 @@ export function DepositModal({
         tab === "add" ? (
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-brand w-full py-3" data-primary-action=""
             onClick={() => add(amount)}
             disabled={amount <= 0}
           >
@@ -67,7 +67,7 @@ export function DepositModal({
         ) : (
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-brand w-full py-3" data-primary-action=""
             disabled={!parsedCustom}
             onClick={() => {
               useStore.getState().setBalance(parsedCustom);
@@ -82,23 +82,23 @@ export function DepositModal({
       }
     >
       <div className="space-y-5">
-        <div className="relative overflow-hidden rounded-xl border border-white/[0.07] bg-gradient-to-br from-white/[0.06] to-transparent p-4">
+        <div className="relative overflow-hidden rounded-xl border border-line-strong bg-gradient-to-br from-white/[0.06] to-transparent p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/35">
+              <p className="text-caption font-semibold uppercase tracking-[0.16em] text-text-3">
                 Текущий баланс
               </p>
-              <p className="num mt-1 font-display text-2xl font-extrabold text-white">
+              <p className="num mt-1 font-display text-2xl font-extrabold text-text-1">
                 {formatCoins(balance)}
               </p>
             </div>
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-gold-grad text-[#2a1e08] shadow-goldglow">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-money/15 text-money shadow-e2">
               <Wallet size={22} />
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-black/30 p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-line-strong bg-black/30 p-1">
           {[
             { key: "add" as const, label: "Пополнить", icon: Plus },
             { key: "set" as const, label: "Задать баланс", icon: Wallet },
@@ -111,10 +111,10 @@ export function DepositModal({
                 sfx.click();
               }}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-semibold transition-colors",
+                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-body-sm font-semibold transition-colors",
                 tab === key
-                  ? "bg-white/[0.08] text-white"
-                  : "text-white/45 hover:text-white/75",
+                  ? "bg-overlay text-text-1"
+                  : "text-text-2 hover:text-text-1",
               )}
               aria-pressed={tab === key}
             >
@@ -139,10 +139,10 @@ export function DepositModal({
                     aria-label={`Пополнить на ${formatCoins(v)}`}
                     aria-pressed={amount === v}
                     className={cn(
-                      "num tap rounded-xl border py-3 text-[13.5px] font-bold transition-all active:scale-[0.98]",
+                      "num tap rounded-xl border py-3 text-body font-bold transition-all active:scale-[0.98]",
                       amount === v
-                        ? "border-accent/50 bg-accent/12 text-accent"
-                        : "border-white/[0.07] bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white",
+                        ? "border-brand/50 bg-brand/12 text-brand"
+                        : "border-line-strong bg-overlay text-text-2 hover:border-line-strong hover:text-text-1",
                     )}
                   >
                     +{formatCoins(v, { compact: true })}
@@ -160,7 +160,7 @@ export function DepositModal({
                 step={500}
                 max={99_999_999_999}
               />
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/30">
+              <p className="mt-1.5 flex items-center gap-1.5 text-caption text-text-3">
                 <InfinityIcon size={12} /> Максимального лимита нет — пополняйте
                 сколько нужно
               </p>
@@ -178,16 +178,16 @@ export function DepositModal({
                 setCustom(e.target.value.replace(/[^\d\s]/g, ""))
               }
             />
-            <p className="mt-1.5 text-[11px] text-white/30">
+            <p className="mt-1.5 text-caption text-text-3">
               Полезно, чтобы протестировать конкретную сумму — баланс станет
               ровно таким
             </p>
           </div>
         )}
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-orchid-400/20 bg-orchid-500/[0.07] p-3">
-          <Sparkles size={15} className="mt-0.5 shrink-0 text-orchid-300" />
-          <p className="text-[11.5px] leading-relaxed text-white/50">
+        <div className="flex items-start gap-2.5 rounded-xl border border-brand/20 bg-brand/[0.07] p-3">
+          <Sparkles size={15} className="mt-0.5 shrink-0 text-brand" />
+          <p className="text-body-sm leading-relaxed text-text-2">
             Это симулятор. Монеты не имеют стоимости, карты и криптовалюта не
             используются, вывод средств отсутствует.
           </p>
@@ -196,7 +196,7 @@ export function DepositModal({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="flex items-center justify-center gap-1.5 text-[11px] text-white/30"
+          className="flex items-center justify-center gap-1.5 text-caption text-text-3"
         >
           <Gift size={12} /> Ежедневный бонус увеличивает серию и баланс
         </motion.div>

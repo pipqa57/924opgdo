@@ -85,7 +85,7 @@ export function GameShell({
       ref={containerRef}
       className={cn(
         "mx-auto w-full max-w-[1500px] px-3 pb-10 sm:px-5",
-        fullscreen && "overflow-auto bg-ink-950 p-3",
+        fullscreen && "overflow-auto bg-surface p-3",
       )}
     >
       {/* МОБИЛЬНЫЙ ТОП-БАР: назад, название, история, правила, ещё */}
@@ -93,17 +93,17 @@ export function GameShell({
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/70 active:bg-white/[0.08]"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 active:bg-overlay"
           aria-label="Назад"
         >
           <ArrowLeft size={18} />
         </button>
 
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-[15px] font-extrabold leading-tight text-white">
+          <h1 className="truncate font-display text-body font-extrabold leading-tight text-text-1">
             {game.nameRu}
           </h1>
-          <p className="num truncate text-[10.5px] text-white/35">
+          <p className="num truncate text-caption text-text-3">
             RTP {game.rtp}% · {game.volatility} волатильность
           </p>
         </div>
@@ -111,7 +111,7 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 active:bg-overlay"
           aria-label="История раундов"
         >
           <History size={17} />
@@ -119,7 +119,7 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setInfoOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 active:bg-overlay"
           aria-label="Правила и выплаты"
         >
           <Info size={17} />
@@ -127,7 +127,7 @@ export function GameShell({
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 active:bg-white/[0.08]"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-overlay text-text-2 active:bg-overlay"
           aria-label="Ещё"
         >
           <MoreHorizontal size={17} />
@@ -138,18 +138,18 @@ export function GameShell({
       <div className="mb-3 hidden flex-wrap items-center gap-2 sm:mb-4 lg:flex" aria-hidden="true">
         <Link
           to="/games"
-          className="flex min-w-0 items-center gap-1.5 text-[12px] text-white/30"
+          className="flex min-w-0 items-center gap-1.5 text-body-sm text-text-3"
           aria-label="К каталогу игр"
         >
           <ChevronRight size={12} />
-          <span className="truncate font-semibold text-white/70">
+          <span className="truncate font-semibold text-text-2">
             {game.nameRu}
           </span>
         </Link>
 
         <div className="ml-auto flex items-center gap-1.5">
           <span className="chip hidden sm:inline-flex">
-            <ShieldCheck size={11} className="text-jade-400" /> RTP {game.rtp}%
+            <ShieldCheck size={11} className="text-win" /> RTP {game.rtp}%
           </span>
           <span className="chip hidden md:inline-flex">
             Волатильность: {game.volatility}
@@ -157,7 +157,7 @@ export function GameShell({
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-line-strong bg-overlay text-text-2 hover:text-text-1"
             aria-label="История раундов"
             title="История раундов"
           >
@@ -166,7 +166,7 @@ export function GameShell({
           <button
             type="button"
             onClick={() => setInfoOpen(true)}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-line-strong bg-overlay text-text-2 hover:text-text-1"
             aria-label="Правила и выплаты"
             title="Правила и выплаты"
           >
@@ -175,7 +175,7 @@ export function GameShell({
           <button
             type="button"
             onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-line-strong bg-overlay text-text-2 hover:text-text-1"
             aria-label="Звук"
             title="Звук"
           >
@@ -190,8 +190,8 @@ export function GameShell({
             className={cn(
               "grid h-9 w-9 place-items-center rounded-lg border transition-colors",
               isFav
-                ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-400"
-                : "border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white",
+                ? "border-loss/40 bg-loss/10 text-loss"
+                : "border-line-strong bg-overlay text-text-2 hover:text-text-1",
             )}
             aria-label={isFav ? "Убрать из избранного" : "В избранное"}
             title={isFav ? "Убрать из избранного" : "В избранное"}
@@ -201,7 +201,7 @@ export function GameShell({
           <button
             type="button"
             onClick={toggleFs}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-line-strong bg-overlay text-text-2 hover:text-text-1"
             aria-label="Полный экран"
             title="Полный экран"
           >
@@ -212,7 +212,7 @@ export function GameShell({
 
       <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,1fr)_352px] lg:gap-4">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/60">
+          <div className="relative overflow-hidden rounded-2xl border border-line-strong bg-surface/60">
             <div className="pointer-events-none absolute inset-0 opacity-[0.5]">
               <GameArt
                 kind={game.art}
@@ -221,7 +221,7 @@ export function GameShell({
                 className="h-full w-full"
               />
             </div>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-950/10 to-ink-950/85" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-surface/40 via-surface/10 to-surface/85" />
             <div className="relative p-2 sm:p-5">
               <div className="game-stage rounded-xl">{children}</div>
             </div>
@@ -233,14 +233,14 @@ export function GameShell({
         <div className="order-3 space-y-3 lg:col-start-1 lg:row-start-2 lg:space-y-4">
           {history && (
             <div className="surface overflow-hidden">
-              <div className="flex items-center justify-between border-b border-white/[0.05] px-4 py-2.5">
-                <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/45">
+              <div className="flex items-center justify-between border-b border-line-strong px-4 py-2.5">
+                <h3 className="flex items-center gap-2 font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
                   <History size={13} /> Последние результаты
                 </h3>
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(true)}
-                  className="tap -mr-1 rounded-lg px-2 py-2 text-[11.5px] font-semibold text-white/40 active:text-white"
+                  className="tap -mr-1 rounded-lg px-2 py-2 text-body-sm font-semibold text-text-3 active:text-text-1"
                 >
                   Все раунды
                 </button>
@@ -250,10 +250,10 @@ export function GameShell({
           )}
 
           <div className="surface hidden p-4 lg:block">
-            <h3 className="mb-2 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white/45">
+            <h3 className="mb-2 font-display text-body-sm font-bold uppercase tracking-[0.14em] text-text-2">
               Об игре
             </h3>
-            <p className="text-[13px] leading-relaxed text-white/50">
+            <p className="text-body leading-relaxed text-text-2">
               {game.description}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -265,12 +265,12 @@ export function GameShell({
               ].map(([k, v]) => (
                 <div
                   key={k}
-                  className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-2"
+                  className="rounded-lg border border-line-strong bg-overlay px-2.5 py-2"
                 >
-                  <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <p className="text-caption uppercase tracking-wider text-text-3">
                     {k}
                   </p>
-                  <p className="num text-[12.5px] font-bold text-white/80">
+                  <p className="num text-body-sm font-bold text-text-1">
                     {v}
                   </p>
                 </div>
@@ -293,7 +293,7 @@ export function GameShell({
         subtitle={`${game.nameRu} · последние ${gameBets.length}`}
       >
         {gameBets.length === 0 ? (
-          <p className="py-8 text-center text-sm text-white/35">
+          <p className="py-8 text-center text-sm text-text-3">
             Пока нет сыгранных раундов
           </p>
         ) : (
@@ -301,28 +301,28 @@ export function GameShell({
             {gameBets.map((b) => (
               <div
                 key={b.id}
-                className="flex items-center justify-between px-2 py-2.5 text-[12.5px]"
+                className="flex items-center justify-between px-2 py-2.5 text-body-sm"
               >
                 <div>
                   <p
                     className={cn(
                       "font-semibold",
-                      b.won ? "text-jade-300" : "text-white/60",
+                      b.won ? "text-win" : "text-text-2",
                     )}
                   >
                     {formatMultiplier(b.multiplier)} · {formatCoins(b.payout)}
                   </p>
-                  <p className="text-[10.5px] text-white/30">
+                  <p className="text-caption text-text-3">
                     Ставка {formatCoins(b.stake)} ·{" "}
                     {formatDate(b.createdAt, { time: true })}
                   </p>
                 </div>
                 <span
                   className={cn(
-                    "num rounded-md px-2 py-1 text-[11px] font-bold",
+                    "num rounded-md px-2 py-1 text-caption font-bold",
                     b.payout > b.stake
-                      ? "bg-jade-500/15 text-jade-300"
-                      : "bg-white/[0.05] text-white/40",
+                      ? "bg-win/15 text-win"
+                      : "bg-overlay text-text-3",
                   )}
                 >
                   {b.payout > b.stake
@@ -349,13 +349,13 @@ export function GameShell({
                 updateSettings({ soundEnabled: !settings.soundEnabled });
                 sfx.click();
               }}
-              className="tap flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+              className="tap flex items-center justify-between rounded-xl border border-line-strong bg-overlay px-3 py-3 text-body font-semibold text-text-1"
             >
               <span className="flex items-center gap-2">
                 {settings.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
                 Звук
               </span>
-              <span className={cn("text-[11px]", settings.soundEnabled ? "text-accent" : "text-white/35")}>
+              <span className={cn("text-caption", settings.soundEnabled ? "text-brand" : "text-text-3")}>
                 {settings.soundEnabled ? "Вкл" : "Выкл"}
               </span>
             </button>
@@ -366,21 +366,21 @@ export function GameShell({
                 toggleFavorite(game.id);
               }}
               className={cn(
-                "tap flex items-center justify-between rounded-xl border px-3 py-3 text-[13px] font-semibold",
+                "tap flex items-center justify-between rounded-xl border px-3 py-3 text-body font-semibold",
                 isFav
-                  ? "border-ruby-400/40 bg-ruby-500/10 text-ruby-300"
-                  : "border-white/[0.07] bg-white/[0.03] text-white/80",
+                  ? "border-loss/40 bg-loss/10 text-loss"
+                  : "border-line-strong bg-overlay text-text-1",
               )}
             >
               <span className="flex items-center gap-2">
                 <Heart size={16} fill={isFav ? "currentColor" : "none"} /> Избранное
               </span>
-              <span className="text-[11px] text-white/35">{isFav ? "Есть" : "Нет"}</span>
+              <span className="text-caption text-text-3">{isFav ? "Есть" : "Нет"}</span>
             </button>
             <button
               type="button"
               onClick={toggleFs}
-              className="tap flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+              className="tap flex items-center gap-2 rounded-xl border border-line-strong bg-overlay px-3 py-3 text-body font-semibold text-text-1"
             >
               {fullscreen ? <Minimize2 size={16} /> : <Maximize size={16} />}
               {fullscreen ? "Свернуть" : "Во весь экран"}
@@ -391,7 +391,7 @@ export function GameShell({
                 setMoreOpen(false);
                 setInfoOpen(true);
               }}
-              className="tap flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/80"
+              className="tap flex items-center gap-2 rounded-xl border border-line-strong bg-overlay px-3 py-3 text-body font-semibold text-text-1"
             >
               <Info size={16} /> Правила
             </button>
@@ -399,19 +399,19 @@ export function GameShell({
 
           <Link
             to="/games"
-            className="tap flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-white/70"
+            className="tap flex items-center justify-between rounded-xl border border-line-strong bg-overlay px-3 py-3 text-body font-semibold text-text-2"
           >
             <span className="flex items-center gap-2">
-              <Star size={16} className="text-accent" /> Другие игры
+              <Star size={16} className="text-brand" /> Другие игры
             </span>
             <ChevronRight size={16} />
           </Link>
 
-          <div className="rounded-xl border border-white/[0.06] bg-black/25 p-3">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3">
+            <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
               Об игре
             </p>
-            <p className="text-[12.5px] leading-relaxed text-white/55">{game.description}</p>
+            <p className="text-body-sm leading-relaxed text-text-2">{game.description}</p>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               {[
                 ["RTP", `${game.rtp}%`],
@@ -419,9 +419,9 @@ export function GameShell({
                 ["Макс. ставка", formatCoins(game.maxBet)],
                 ["Волатильность", game.volatility],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-lg bg-white/[0.03] px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wider text-white/30">{k}</p>
-                  <p className="num text-[12.5px] font-bold text-white/80">{v}</p>
+                <div key={k} className="rounded-lg bg-overlay px-2.5 py-2">
+                  <p className="text-caption uppercase tracking-wider text-text-3">{k}</p>
+                  <p className="num text-body-sm font-bold text-text-1">{v}</p>
                 </div>
               ))}
             </div>
@@ -436,7 +436,7 @@ export function GameShell({
         subtitle={game.name}
         maxWidth="max-w-xl"
       >
-        <div className="space-y-4 text-[13px] leading-relaxed text-white/55">
+        <div className="space-y-4 text-body leading-relaxed text-text-2">
           {info ?? (
             <>
               <p>{game.description}</p>
@@ -447,11 +447,11 @@ export function GameShell({
               </p>
             </>
           )}
-          <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3">
+            <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
               Прозрачность
             </p>
-            <ul className="space-y-1 text-[12px] text-white/45">
+            <ul className="space-y-1 text-body-sm text-text-2">
               <li>
                 • Ставка списывается один раз — защита от двойного списания
               </li>

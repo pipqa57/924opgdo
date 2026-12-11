@@ -184,7 +184,7 @@ export function PlinkoGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {historyChips.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-body-sm text-text-3">
               Сделайте первую ставку
             </span>
           )}
@@ -192,12 +192,12 @@ export function PlinkoGame() {
             <span
               key={r.id}
               className={cn(
-                "num rounded-md border px-2 py-1 text-[11px] font-bold",
+                "num rounded-md border px-2 py-1 text-caption font-bold",
                 r.multiplier >= 2
-                  ? "border-gold-400/30 bg-gold-400/10 text-gold-300"
+                  ? "border-money/30 bg-money/10 text-money"
                   : r.multiplier >= 1
-                    ? "border-jade-400/25 bg-jade-400/10 text-jade-300"
-                    : "border-white/10 bg-white/[0.03] text-white/40",
+                    ? "border-win/25 bg-win/10 text-win"
+                    : "border-line-subtle bg-overlay text-text-3",
               )}
             >
               {formatMultiplier(r.multiplier)}
@@ -217,15 +217,15 @@ export function PlinkoGame() {
             на криптографически стойком ГСЧ — это в точности соответствует
             опубликованным вероятностям и RTP 99%.
           </p>
-          <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/35">
+          <div className="rounded-xl border border-line-strong bg-black/25 p-3">
+            <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-text-3">
               Таблица множителей · {rows} рядов
             </p>
             <div className="flex flex-wrap gap-1">
               {multipliers.map((m, i) => (
                 <span
                   key={i}
-                  className="num rounded bg-white/[0.05] px-1.5 py-0.5 text-[10.5px] text-white/60"
+                  className="num rounded bg-overlay px-1.5 py-0.5 text-caption text-text-2"
                 >
                   {formatMultiplier(m)}
                 </span>
@@ -244,19 +244,19 @@ export function PlinkoGame() {
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Ставка за раунд
                     </p>
-                    <p className="num text-[13px] font-bold text-white">
+                    <p className="num text-body font-bold text-text-1">
                       {formatCoins(stakeTotal)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-line-strong bg-black/25 px-2.5 py-2">
+                    <p className="text-caption uppercase tracking-wider text-text-3">
                       Макс. выигрыш
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-body font-bold text-money">
                       {formatCoins(
                         stake * Math.max(...multipliers) * ballCount,
                       )}
@@ -267,7 +267,7 @@ export function PlinkoGame() {
                   type="button"
                   onClick={play}
                   disabled={running || insufficient}
-                  className="btn-primary tap w-full text-[15px] py-3.5 sm:py-3"
+                  className="btn-brand tap w-full text-body py-3.5 sm:py-3" data-primary-action=""
                 >
                   {running ? (
                     <>Шары в полёте…</>
@@ -311,7 +311,7 @@ export function PlinkoGame() {
             <Field
               label="Количество шаров"
               right={
-                <span className="num text-[11px] text-white/35">
+                <span className="num text-caption text-text-3">
                   {ballCount}
                 </span>
               }
@@ -354,15 +354,15 @@ export function PlinkoGame() {
                 className={cn(
                   "surface border p-4",
                   lastRound.payout > lastRound.stake
-                    ? "border-jade-400/25"
-                    : "border-white/[0.06]",
+                    ? "border-win/25"
+                    : "border-line-strong",
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/35">
+                  <span className="text-caption font-bold uppercase tracking-wider text-text-3">
                     Результат раунда
                   </span>
-                  <span className="num text-[11px] text-white/35">
+                  <span className="num text-caption text-text-3">
                     {formatMultiplier(lastRound.multiplier)}
                   </span>
                 </div>
@@ -370,8 +370,8 @@ export function PlinkoGame() {
                   className={cn(
                     "num mt-1 font-display text-2xl font-extrabold",
                     lastRound.payout > lastRound.stake
-                      ? "text-jade-300"
-                      : "text-white/50",
+                      ? "text-win"
+                      : "text-text-2",
                   )}
                 >
                   {lastRound.payout > lastRound.stake ? "+" : ""}
@@ -389,7 +389,7 @@ export function PlinkoGame() {
         multipliers={multipliers}
         balls={balls}
         onLand={onLand}
-        accent="#00E58A"
+        accent="rgb(var(--brand-rgb))"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex gap-1.5">
@@ -399,7 +399,7 @@ export function PlinkoGame() {
           <span className="chip">CSPRNG</span>
           <span className="chip">Биномиальное распределение</span>
         </div>
-        <span className="num text-[11px] text-white/30">
+        <span className="num text-caption text-text-3">
           Мин {formatCoins(min)} · Макс {formatCoins(max)} · в раунде{" "}
           {formatCoins(stakeTotal)}
         </span>

@@ -11,8 +11,8 @@ interface Point {
 export function AreaChart({
   data,
   height = 200,
-  color = "var(--accent)",
-  secondaryColor = "#F2CE74",
+  color = "var(--brand)",
+  secondaryColor = "rgb(var(--money-rgb))",
   showZero = true,
   formatValue = (v: number) => v.toLocaleString("ru-RU"),
   className,
@@ -64,7 +64,7 @@ export function AreaChart({
     return (
       <div
         className={cn(
-          "grid place-items-center rounded-xl border border-dashed border-white/[0.07] text-[12px] text-white/25",
+          "grid place-items-center rounded-xl border border-dashed border-line-strong text-body-sm text-text-3",
           className,
         )}
         style={{ height }}
@@ -129,11 +129,11 @@ export function AreaChart({
           strokeLinejoin="round"
         />
       </svg>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[11px] sm:text-[9px] text-white/25">
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-caption sm:text-caption text-text-3">
         <span className="num">{formatValue(max)}</span>
         <span className="num">{formatValue(min)}</span>
       </div>
-      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
+      <div className="mt-1 flex justify-between text-caption sm:text-caption text-text-3">
         <span>{data[0]?.label}</span>
         {data.length > 2 && (
           <span>{data[Math.floor(data.length / 2)]?.label}</span>
@@ -158,7 +158,7 @@ export function BarChart({
   if (data.length === 0)
     return (
       <div
-        className="grid place-items-center rounded-xl border border-dashed border-white/[0.07] text-[12px] text-white/25"
+        className="grid place-items-center rounded-xl border border-dashed border-line-strong text-body-sm text-text-3"
         style={{ height }}
       >
         Нет данных
@@ -177,20 +177,20 @@ export function BarChart({
                   className={cn(
                     "w-full rounded-t-[3px] transition-all duration-300 group-hover:opacity-100",
                     positive
-                      ? "bg-gradient-to-t from-jade-600/50 to-jade-400/90"
-                      : "bg-gradient-to-t from-ruby-600/50 to-ruby-400/90",
+                      ? "bg-gradient-to-t from-win/50 to-win/90"
+                      : "bg-gradient-to-t from-loss/50 to-loss/90",
                   )}
                   style={{ height: `${Math.max(2, h)}%`, opacity: 0.85 }}
                 />
               </div>
-              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/10 bg-ink-900 px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 rounded-md border border-line-subtle bg-surface px-1.5 py-0.5 text-caption sm:text-caption font-bold text-text-1 opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
                 {formatValue(d.value)}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
+      <div className="mt-1 flex justify-between text-caption sm:text-caption text-text-3">
         <span>{data[0]?.label}</span>
         <span>{data[data.length - 1]?.label}</span>
       </div>
@@ -249,10 +249,10 @@ export function DonutChart({
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
-            <p className="num font-display text-xl font-extrabold text-white">
+            <p className="num font-display text-xl font-extrabold text-text-1">
               {centerValue ?? total}
             </p>
-            <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
+            <p className="text-caption sm:text-caption uppercase tracking-wider text-text-3">
               {centerLabel ?? "всего"}
             </p>
           </div>
@@ -260,13 +260,13 @@ export function DonutChart({
       </div>
       <div className="w-full space-y-1">
         {segments.map((s) => (
-          <div key={s.label} className="flex items-center gap-2 text-[11px]">
+          <div key={s.label} className="flex items-center gap-2 text-caption">
             <span
               className="h-2 w-2 rounded-sm"
               style={{ background: s.color }}
             />
-            <span className="truncate text-white/45">{s.label}</span>
-            <span className="num ml-auto font-bold text-white/70">
+            <span className="truncate text-text-2">{s.label}</span>
+            <span className="num ml-auto font-bold text-text-2">
               {total ? ((s.value / total) * 100).toFixed(0) : 0}%
             </span>
           </div>
