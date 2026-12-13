@@ -146,7 +146,10 @@ export function VaultGame() {
 
   const openVault = () => {
     if (openingRef.current) return;
-    if (stake > balance) {
+    const roundStake = stake;
+    const roundTier = tier;
+    const roundTierId = tierId;
+    if (roundStake > balance) {
       pushToast({
         title: "Недостаточно монет",
         description: "Пополните виртуальный баланс",
@@ -155,7 +158,7 @@ export function VaultGame() {
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
+    const res = startBet(game.id, roundStake);
     if (!res.ok || !res.betId) return;
 
     const betId = res.betId;
@@ -164,9 +167,9 @@ export function VaultGame() {
     setOpening(true);
     setLastResult(null);
 
-    const winner = rollVaultItem(tier);
+    const winner = rollVaultItem(roundTier);
     const nextStrip = Array.from({ length: STRIP_LEN }, (_, i) =>
-      i === WIN_INDEX ? winner : rollVaultItem(tier),
+      i === WIN_INDEX ? winner : rollVaultItem(roundTier),
     );
     setInstantReset(true);
     setStrip(nextStrip);
@@ -185,8 +188,8 @@ export function VaultGame() {
       openingRef.current = false;
       setOpening(false);
       betIdRef.current = null;
-      const payout = Math.round(stake * winner.mult * 100) / 100;
-      const won = payout > stake;
+      const payout = Math.round(roundStake * winner.mult * 100) / 100;
+      const won = payout > roundStake;
       setLastResult({
         won,
         payout,
@@ -196,7 +199,7 @@ export function VaultGame() {
       finishBet(betId, {
         payout,
         multiplier: winner.mult,
-        meta: { tier: tierId, item: winner.label },
+        meta: { tier: roundTierId, item: winner.label },
       });
       setHistory((h) =>
         [
@@ -257,7 +260,8 @@ export function VaultGame() {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.min(max, v))}
-            disabled={!opening && stake > balance}
+            locked={opening}
+            disabled={opening || stake > balance}
             footer={
               <button
                 type="button"
@@ -310,29 +314,29 @@ export function VaultGame() {
         </>
       }
     >
-      <div className="rounded-2xl border border-gold-400/20 bg-gradient-to-b from-[#13101a] via-[#0b0910] to-[#070609] p-3 sm:p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-gold-400/15 pb-2.5">
+      <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] p-2.5 sm:p-5">
+        <div className="mb-2 flex items-center justify-between border-b border-white/[0.08] pb-2 sm:mb-3 sm:pb-2.5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
-              Хранилище LUMEN
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFA200]">
+              LUMEN CASINO · VAULT
             </p>
-            <p className="font-display text-lg font-extrabold text-white">
+            <p className="font-display text-base font-extrabold text-white sm:text-lg">
               {tier.name}
             </p>
           </div>
-          <span className="num rounded-lg border border-gold-400/25 bg-gold-400/10 px-2.5 py-1 text-[11.5px] font-bold text-gold-200">
+          <span className="num rounded-lg border border-[#FFA200]/25 bg-[#FFA200]/10 px-2.5 py-1 text-[11px] font-bold text-[#FFA200] sm:text-[11.5px]">
             RTP 97.2%
           </span>
         </div>
 
         {/* Лента открытия сейфа */}
-        <div className="relative overflow-hidden rounded-xl border border-gold-400/30 bg-[#050408] py-4 shadow-[inset_0_0_24px_rgba(0,0,0,0.95)]">
-          {/* Центральная золотая линия указателя */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-gold-300 shadow-[0_0_12px_rgba(229,191,115,0.9)]" />
-          <div className="pointer-events-none absolute left-1/2 top-0 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-gold-200" />
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-gold-200" />
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#050408] to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#050408] to-transparent" />
+        <div className="relative overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D0F17] py-2.5 shadow-[inset_0_0_24px_rgba(0,0,0,0.9)] sm:py-4">
+          {/* Центральный янтарный указатель */}
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-[#FFA200] shadow-[0_0_12px_rgba(255,162,0,0.9)]" />
+          <div className="pointer-events-none absolute left-1/2 top-0 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-[#FFA200]" />
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-[#FFA200]" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#0D0F17] to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#0D0F17] to-transparent" />
 
           <div
             className="flex items-center"
@@ -345,41 +349,49 @@ export function VaultGame() {
                 : "transform 1.75s cubic-bezier(0.12, 0.85, 0.16, 1)",
             }}
           >
-            {strip.map((item, idx) => (
-              <div
-                key={`${item.id}-${idx}`}
-                className="flex shrink-0 flex-col items-center justify-center rounded-xl border border-gold-400/20 py-3"
-                style={{
-                  width: CARD_W,
-                  height: 112,
-                  background: item.bg,
-                }}
-              >
-                <ItemGlyph mult={item.mult} color={item.color} />
-                <span className="mt-2 text-[11px] font-semibold text-white/85">
-                  {item.label}
-                </span>
-                <span
-                  className="num mt-0.5 text-[12px] font-extrabold"
-                  style={{ color: item.color }}
+            {strip.map((item, idx) => {
+              const isLandedWin = !opening && lastResult && idx === WIN_INDEX;
+              return (
+                <div
+                  key={`${item.id}-${idx}`}
+                  className={cn(
+                    "flex shrink-0 flex-col items-center justify-center rounded-xl border py-3 transition-all",
+                    isLandedWin
+                      ? "border-[#FFA200] shadow-[0_0_20px_-4px_rgba(255,162,0,0.6)]"
+                      : "border-white/[0.09]",
+                  )}
+                  style={{
+                    width: CARD_W,
+                    height: 112,
+                    background: item.bg,
+                  }}
                 >
-                  {formatMultiplier(item.mult)}
-                </span>
-              </div>
-            ))}
+                  <ItemGlyph mult={item.mult} color={item.color} />
+                  <span className="mt-2 text-[11px] font-semibold text-white/90">
+                    {item.label}
+                  </span>
+                  <span
+                    className="num mt-0.5 text-[12px] font-extrabold"
+                    style={{ color: item.color }}
+                  >
+                    {formatMultiplier(item.mult)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {/* Таблица содержимого сейфа */}
-        <div className="mt-4">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+        <div className="mt-2.5 sm:mt-4">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40 sm:mb-2">
             Содержимое сейфа и шансы
           </p>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {tier.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.025] px-2.5 py-2"
+                className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.025] px-2 py-1.5 sm:px-2.5 sm:py-2"
               >
                 <div className="min-w-0">
                   <p className="truncate text-[12px] font-bold text-white/90">

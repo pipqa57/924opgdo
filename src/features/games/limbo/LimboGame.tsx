@@ -43,6 +43,7 @@ export function LimboGame() {
 
   const rafRef = useRef(0);
   const activeBetRef = useRef<string | null>(null);
+  const [settledStake, setSettledStake] = useState(100);
 
   useEffect(() => {
     return () => {
@@ -105,6 +106,7 @@ export function LimboGame() {
       setRolling(false);
       const win = value >= roundTarget;
       const payout = win ? Math.round(roundStake * roundTarget * 100) / 100 : 0;
+      setSettledStake(roundStake);
       finishBet(betId, {
         payout,
         multiplier: win ? roundTarget : 0,
@@ -184,6 +186,7 @@ export function LimboGame() {
             game={game}
             stake={stake}
             onStake={setStake}
+            locked={rolling}
             disabled={stake > balance || rolling}
             footer={
               <>
@@ -306,12 +309,12 @@ export function LimboGame() {
         </>
       }
     >
-      <div className="relative flex min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-xl border border-gold-400/20 bg-[radial-gradient(circle_at_50%_46%,rgba(229,191,115,0.09),#09070d_74%)] px-4 py-8">
-        {/* Celestial Brass Astrolabe Dial */}
+      <div className="relative flex min-h-[225px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] px-3 py-4 sm:min-h-[380px] sm:px-4 sm:py-8">
+        {/* Precision Casino Radar Dial */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
           <svg
             viewBox="0 0 360 360"
-            className="h-[320px] w-[320px] sm:h-[360px] sm:w-[360px]"
+            className="h-[215px] w-[215px] sm:h-[360px] sm:w-[360px]"
             style={{
               transform: `rotate(${dialAngle}deg)`,
               transition: rolling ? "none" : "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
@@ -321,10 +324,10 @@ export function LimboGame() {
               <radialGradient id="astro-glow" cx="50%" cy="50%" r="50%">
                 <stop
                   offset="0%"
-                  stopColor={won ? "#00E58A" : lost ? "#F43F5E" : "#E5BF73"}
+                  stopColor={won ? "#10D981" : lost ? "#F43F5E" : "#FFA200"}
                   stopOpacity="0.16"
                 />
-                <stop offset="100%" stopColor="#070609" stopOpacity="0" />
+                <stop offset="100%" stopColor="#13151F" stopOpacity="0" />
               </radialGradient>
             </defs>
             <circle cx="180" cy="180" r="170" fill="url(#astro-glow)" />
@@ -333,7 +336,7 @@ export function LimboGame() {
               cy="180"
               r="164"
               fill="none"
-              stroke="rgba(229,191,115,0.22)"
+              stroke="rgba(255,162,0,0.22)"
               strokeWidth="1"
               strokeDasharray="4 6"
             />
@@ -342,7 +345,7 @@ export function LimboGame() {
               cy="180"
               r="138"
               fill="none"
-              stroke="rgba(229,191,115,0.34)"
+              stroke="rgba(255,162,0,0.35)"
               strokeWidth="1.2"
             />
             <circle
@@ -352,7 +355,7 @@ export function LimboGame() {
               fill="none"
               stroke={
                 won
-                  ? "rgba(0,229,138,0.45)"
+                  ? "rgba(16,217,129,0.45)"
                   : lost
                     ? "rgba(244,63,94,0.4)"
                     : "rgba(255,255,255,0.08)"
@@ -371,13 +374,13 @@ export function LimboGame() {
                   y1={180 + Math.sin(rad) * r1}
                   x2={180 + Math.cos(rad) * r2}
                   y2={180 + Math.sin(rad) * r2}
-                  stroke={major ? "#E5BF73" : "rgba(229,191,115,0.35)"}
+                  stroke={major ? "#FFA200" : "rgba(255,162,0,0.35)"}
                   strokeWidth={major ? "1.6" : "0.9"}
                 />
               );
             })}
-            <circle cx="180" cy="42" r="3" fill="#FBF0D1" />
-            <circle cx="180" cy="318" r="2.5" fill="#E5BF73" />
+            <circle cx="180" cy="42" r="3" fill="#FFF3D1" />
+            <circle cx="180" cy="318" r="2.5" fill="#FFA200" />
           </svg>
         </div>
 
@@ -387,15 +390,15 @@ export function LimboGame() {
           className={cn(
             "pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 transition-all duration-300",
             won
-              ? "bg-gradient-to-r from-transparent via-jade-400/70 to-transparent shadow-[0_0_24px_rgba(0,229,138,0.65)]"
+              ? "bg-gradient-to-r from-transparent via-[#10D981]/75 to-transparent shadow-[0_0_24px_rgba(16,217,129,0.65)]"
               : lost
-                ? "bg-gradient-to-r from-transparent via-ruby-400/65 to-transparent"
-                : "bg-gradient-to-r from-transparent via-gold-400/30 to-transparent",
+                ? "bg-gradient-to-r from-transparent via-rose-400/65 to-transparent"
+                : "bg-gradient-to-r from-transparent via-[#FFA200]/35 to-transparent",
           )}
         />
 
-        <p className="relative mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.24em] text-gold-300/70">
-          <Compass size={12} className="text-gold-300" /> Небесный астроляб
+        <p className="relative mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.24em] text-[#FFA200]">
+          <Compass size={12} className="text-[#FFA200]" /> LUMEN CASINO · LIMBO
         </p>
 
         <div className="relative my-1">
@@ -452,9 +455,9 @@ export function LimboGame() {
           </span>
           {result !== null && !rolling && (
             <strong
-              className={cn("num", won ? "text-jade-300" : "text-ruby-400")}
+              className={cn("num", won ? "text-[#10D981]" : "text-rose-400")}
             >
-              {won ? `+${formatCoins(recentPayout!)}` : `−${formatCoins(stake)}`}
+              {won ? `+${formatCoins(recentPayout!)}` : `−${formatCoins(settledStake)}`}
             </strong>
           )}
         </div>

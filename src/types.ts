@@ -38,7 +38,21 @@ export interface GameMeta {
 }
 
 export type TxType =
-  "deposit" | "bet" | "win" | "bonus" | "adjust" | "achievement" | "refund";
+  | "deposit"
+  | "bet"
+  | "win"
+  | "bonus"
+  | "adjust"
+  | "achievement"
+  | "refund"
+  | "shop";
+
+export type FoxSlot = "headwear" | "eyewear" | "neckwear" | "aura";
+
+export interface FoxWardrobeState {
+  owned: string[];
+  equipped: Partial<Record<FoxSlot, string>>;
+}
 
 export interface Transaction {
   id: string;
@@ -90,6 +104,8 @@ export interface AchievementState {
 export interface Settings {
   soundEnabled: boolean;
   volume: number;
+  musicEnabled: boolean;
+  musicVolume: number;
   accent: AccentKey;
   reducedMotion: boolean;
   compact: boolean;

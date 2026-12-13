@@ -12,6 +12,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Shirt,
   Sparkles,
   Trophy,
   User,
@@ -53,6 +54,7 @@ const CASINO_NAV = [
 
 const CLUB_NAV = [
   { to: "/bonuses", label: "VIP и Бонусы", icon: Gift },
+  { to: "/fox-shop", label: "Магазин лисы", icon: Shirt },
   { to: "/wallet", label: "Касса и баланс", icon: Wallet },
   { to: "/stats", label: "Статистика", icon: BarChart3 },
   { to: "/achievements", label: "Достижения", icon: Trophy },

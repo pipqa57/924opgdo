@@ -15,6 +15,7 @@ interface Roll {
   id: string;
   value: number;
   target: number;
+  stake: number;
   mode: Mode;
   win: boolean;
 }
@@ -86,8 +87,8 @@ function DieFace({
           width="52"
           height="52"
           rx="12"
-          fill={dark ? "#17131D" : "#FAF3E3"}
-          stroke="#E5BF73"
+          fill={dark ? "#1B1E2B" : "#FFF8EA"}
+          stroke="#FFA200"
           strokeWidth="1.8"
         />
         {coords.map(([cx, cy], idx) => (
@@ -204,7 +205,14 @@ export function DiceGame() {
         multiplier: win ? multiplier : 0,
         meta: { target, mode, result },
       });
-      const entry: Roll = { id: betId, value: result, target, mode, win };
+      const entry: Roll = {
+        id: betId,
+        value: result,
+        target,
+        stake: roundStake,
+        mode,
+        win,
+      };
       setLast(entry);
       setHistory((h) => [entry, ...h].slice(0, 24));
       setPayout(winAmount);
@@ -222,9 +230,17 @@ export function DiceGame() {
   const dieB = (Math.floor(value * 100) % 6) + 1;
 
   const caliperRuler = (
-    <div className="relative mt-5 h-20 overflow-hidden rounded-xl border border-gold-400/25 bg-black/55">
+    <div className="relative mt-3 h-14 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D0F17] sm:mt-5 sm:h-20">
       <div
-        className="absolute inset-y-0 bg-gradient-to-b from-jade-500/30 to-jade-700/15 transition-all duration-150"
+        className="absolute inset-y-0 bg-rose-500/12 transition-all duration-150"
+        style={
+          mode === "under"
+            ? { left: `${target}%`, width: `${100 - target}%` }
+            : { left: 0, width: `${target}%` }
+        }
+      />
+      <div
+        className="absolute inset-y-0 bg-gradient-to-b from-[#10D981]/35 to-[#10D981]/10 transition-all duration-150"
         style={
           mode === "under"
             ? { left: 0, width: `${target}%` }
@@ -236,26 +252,26 @@ export function DiceGame() {
           key={i}
           className={cn(
             "absolute top-0 w-px",
-            i % 5 === 0 ? "h-5 bg-gold-300/40" : "h-2.5 bg-white/15",
+            i % 5 === 0 ? "h-5 bg-[#FFA200]/45" : "h-2.5 bg-white/15",
           )}
           style={{ left: `${i * 5}%` }}
         />
       ))}
       <div
-        className="absolute inset-y-0 w-0.5 bg-gold-200/85"
+        className="absolute inset-y-0 w-0.5 bg-white/80"
         style={{ left: `${target}%` }}
       >
-        <div className="absolute -top-0.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-gold-200" />
+        <div className="absolute -top-0.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-white" />
       </div>
       <motion.div
-        className="absolute inset-y-0 w-[3px] bg-gold-400 shadow-[0_0_14px_rgba(229,191,115,0.95)]"
+        className="absolute inset-y-0 w-[3px] bg-[#FFA200] shadow-[0_0_14px_rgba(255,162,0,0.95)]"
         style={{ left: `calc(${value}% - 1.5px)` }}
       >
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-gold-200 bg-gold-grad px-2.5 py-0.5 text-[11px] font-black text-[#181004] shadow-lg">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-[#FFC04D] bg-gradient-to-b from-[#FFC04D] to-[#E68A00] px-2.5 py-0.5 text-[11px] font-black text-[#181004] shadow-lg">
           {value.toFixed(2)}
         </div>
       </motion.div>
-      <div className="absolute inset-x-0 bottom-1.5 flex justify-between px-2.5 text-[10px] font-semibold text-gold-300/45">
+      <div className="absolute inset-x-0 bottom-1.5 flex justify-between px-2.5 text-[10px] font-semibold text-white/45">
         <span>0</span>
         <span>25</span>
         <span>50</span>
@@ -309,6 +325,7 @@ export function DiceGame() {
             game={game}
             stake={stake}
             onStake={setStake}
+            locked={rolling}
             disabled={stake > balance || rolling}
             footer={
               <>
@@ -366,6 +383,22 @@ export function DiceGame() {
                 </span>
               }
             >
+              <div className="mb-1.5 flex h-2 overflow-hidden rounded-full bg-[#232738]">
+                <div
+                  className={cn(
+                    "transition-all duration-150",
+                    mode === "under" ? "bg-[#10D981]" : "bg-rose-500/75",
+                  )}
+                  style={{ width: `${target}%` }}
+                />
+                <div
+                  className={cn(
+                    "transition-all duration-150",
+                    mode === "over" ? "bg-[#10D981]" : "bg-rose-500/75",
+                  )}
+                  style={{ width: `${100 - target}%` }}
+                />
+              </div>
               <input
                 type="range"
                 min={2}
@@ -452,7 +485,7 @@ export function DiceGame() {
                   >
                     {last.win
                       ? `+${formatCoins(payout)}`
-                      : `−${formatCoins(stake)}`}
+                      : `−${formatCoins(last.stake)}`}
                   </span>
                 </div>
                 <p className="num mt-1 text-[11px] text-white/40">
@@ -466,15 +499,15 @@ export function DiceGame() {
         </>
       }
     >
-      <div className="flex min-h-[370px] flex-col justify-center px-2 py-5 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-h-[235px] flex-col justify-center rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] px-3 py-3 sm:min-h-[370px] sm:px-6 sm:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300/60">
-              Результат броска
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#FFA200] sm:text-[11px]">
+              LUMEN CASINO · DICE
             </p>
             <div
               className={cn(
-                "num mt-1 font-display text-[52px] font-extrabold leading-none tracking-tight sm:text-[66px]",
+                "num mt-0.5 font-display text-[42px] font-extrabold leading-none tracking-tight sm:mt-1 sm:text-[66px]",
                 rolling
                   ? "text-gold-100"
                   : last
@@ -486,14 +519,14 @@ export function DiceGame() {
             >
               {value.toFixed(2)}
             </div>
-            <p className="mt-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gold-300/75">
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gold-300/75 sm:mt-1.5 sm:text-[11.5px]">
               {mode === "under"
                 ? `Победа меньше ${target.toFixed(2)}`
                 : `Победа больше ${target.toFixed(2)}`}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <DieFace pips={dieA} rolling={rolling} />
             <DieFace pips={dieB} dark rolling={rolling} />
           </div>
@@ -501,7 +534,7 @@ export function DiceGame() {
 
         {caliperRuler}
 
-        <div className="mt-5 grid grid-cols-3 divide-x divide-gold-400/15 border-y border-gold-400/15 py-3">
+        <div className="mt-3 grid grid-cols-3 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2 sm:mt-5 sm:py-3">
           {[
             { label: "Ставка", value: formatCoins(stake) },
             { label: "Множитель", value: formatMultiplier(multiplier) },

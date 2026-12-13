@@ -1,10 +1,10 @@
 import type { GameArtKind, AccentKey } from "@/types";
 
 const ACCENT_HEX: Record<AccentKey, string> = {
-  jade: "#10E88A",
-  gold: "#F5C451",
+  jade: "#10D981",
+  gold: "#FFA200",
   orchid: "#9F88FF",
-  ruby: "#FF5C75",
+  ruby: "#EF4444",
   sky: "#38C0FF",
 };
 
@@ -28,9 +28,9 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
     >
       <defs>
         <radialGradient id={`${id}-glow`} cx="50%" cy="46%" r="65%">
-          <stop offset="0%" stopColor={c} stopOpacity="0.28" />
-          <stop offset="55%" stopColor="#141C33" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#090D18" stopOpacity="1" />
+          <stop offset="0%" stopColor={c} stopOpacity="0.3" />
+          <stop offset="55%" stopColor="#1E2334" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#131622" stopOpacity="1" />
         </radialGradient>
         <pattern
           id={`${id}-dots`}
@@ -38,10 +38,10 @@ export function GameArt({ kind, accent, seed = 1, className }: ArtProps) {
           height="24"
           patternUnits="userSpaceOnUse"
         >
-          <circle cx="12" cy="12" r="1" fill="rgba(186,206,255,0.12)" />
+          <circle cx="12" cy="12" r="1" fill="rgba(255,255,255,0.08)" />
         </pattern>
       </defs>
-      <rect width="400" height="240" fill="#090D18" />
+      <rect width="400" height="240" fill="#131622" />
       <rect width="400" height="240" fill={`url(#${id}-glow)`} />
       <rect width="400" height="240" fill={`url(#${id}-dots)`} />
       <Body kind={kind} c={c} seed={seed} />
@@ -286,7 +286,7 @@ function Body({
             letterSpacing="1.6"
             fill={c}
           >
-            5×5 ARENA
+            5×5 MINES
           </text>
         </g>
       );

@@ -11,13 +11,13 @@ import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 
 const variantStyles = {
-  win: "border-[#10E88A]/45 shadow-[0_14px_34px_rgba(16,232,138,0.14)]",
+  win: "border-[#10D981]/45 shadow-[0_14px_34px_rgba(16,217,129,0.16)]",
   lose: "border-ruby-400/45 shadow-[0_14px_34px_rgba(255,92,108,0.12)]",
-  info: "border-[#F1F5FF]/20 shadow-[0_14px_34px_rgba(0,0,0,0.45)]",
+  info: "border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.45)]",
   achievement:
-    "border-gold-400/50 shadow-[0_14px_34px_rgba(255,193,69,0.16)]",
-  level: "border-[#B47EFF]/50 shadow-[0_14px_34px_rgba(180,126,255,0.16)]",
-  deposit: "border-[#10E88A]/45 shadow-[0_14px_34px_rgba(16,232,138,0.14)]",
+    "border-[#FFA200]/50 shadow-[0_14px_34px_rgba(255,162,0,0.18)]",
+  level: "border-[#9F88FF]/50 shadow-[0_14px_34px_rgba(159,136,255,0.16)]",
+  deposit: "border-[#10D981]/45 shadow-[0_14px_34px_rgba(16,217,129,0.16)]",
 } as const;
 
 export function Toasts() {

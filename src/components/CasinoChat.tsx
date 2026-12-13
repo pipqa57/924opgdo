@@ -187,7 +187,7 @@ export function CasinoChatPanel({
           id: `me-${Date.now()}`,
           author: profile.nickname,
           playerId: profile.id.replace("LMN-", ""),
-          role: "vip",
+          role: "vip" as const,
           avatarBg: "#422E12",
           avatarGlyph: profile.avatar,
           text,
@@ -265,14 +265,12 @@ export function CasinoChatPanel({
         )}
       </AnimatePresence>
 
-      {/* Закреплённое объявление как в референсе */}
-      <div className="relative shrink-0 border-b border-white/[0.08] bg-[#202434] px-3.5 py-2.5">
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-[3px] bg-[#EF4444]"
-        />
-        <p className="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wide text-[#FFA200]">
-          <Pin size={12} className="shrink-0 text-[#EF4444]" />
+      {/* Закреплённое объявление */}
+      <div className="shrink-0 border-b border-white/[0.08] bg-gradient-to-r from-[#FFA200]/[0.11] via-[#202434] to-[#202434] px-3.5 py-2.5">
+        <p className="flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-wide text-[#FFC65C]">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#FFA200]/20 text-[#FFA200]">
+            <Pin size={11} />
+          </span>
           <span className="truncate">
             ТУРНИР НА 15 000 000 L — УЧАСТВУЙ В ЗАЛЕ
           </span>
@@ -289,7 +287,7 @@ export function CasinoChatPanel({
           {messages.map((m) => (
             <div
               key={m.id}
-              className="flex items-start gap-2.5 rounded-xl bg-[#202434]/85 p-2.5 transition-colors hover:bg-[#252A3D]"
+              className="flex items-start gap-2.5 rounded-xl border border-white/[0.05] bg-[#1F2333]/90 p-2.5 transition-colors hover:border-white/[0.1] hover:bg-[#252A3D]"
             >
               <div
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 text-base shadow-sm"
@@ -300,8 +298,13 @@ export function CasinoChatPanel({
               </div>
               <div className="min-w-0 flex-1">
                 {m.role === "mod" && (
-                  <span className="block text-[11px] font-bold text-[#EF4444]">
-                    [Модератор]
+                  <span className="mb-0.5 inline-block rounded bg-[#EF4444]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#F87171]">
+                    Модератор
+                  </span>
+                )}
+                {m.role === "vip" && (
+                  <span className="mb-0.5 inline-block rounded bg-[#FFA200]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#FFA200]">
+                    VIP
                   </span>
                 )}
                 <div className="flex items-baseline gap-1.5">
@@ -310,6 +313,9 @@ export function CasinoChatPanel({
                   </span>
                   <span className="num shrink-0 font-mono text-[10.5px] text-[#8F96B2]">
                     {m.playerId}
+                  </span>
+                  <span className="num ml-auto shrink-0 font-mono text-[10px] text-[#8F96B2]/70">
+                    {m.time}
                   </span>
                 </div>
                 <p className="mt-1 break-words text-[12.5px] leading-snug text-[#D6DDF0]">

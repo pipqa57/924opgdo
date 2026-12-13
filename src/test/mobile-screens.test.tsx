@@ -21,6 +21,7 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/stats', /Статистика/],
   ['/achievements', /Достижения/],
   ['/bonuses', /Бонус/],
+  ['/fox-shop', /Магазин лисы/],
   ['/settings', /Настройки/],
   ['/game/plinko', /Plinko/],
   ['/game/rocket', /Rocket|Ракета/i],

@@ -61,7 +61,7 @@ export function InstallCard() {
 
   if (standalone) {
     return (
-      <div className="flex items-center gap-2.5 rounded-xl border border-[#10E88A]/35 bg-[#10E88A]/10 p-3 text-[12px] text-[#10E88A]">
+      <div className="flex items-center gap-2.5 rounded-xl border border-[#10D981]/35 bg-[#10D981]/10 p-3 text-[12px] text-[#10D981]">
         <Check size={16} className="shrink-0" />
         Приложение открыто в полноэкранном режиме — как установленное
       </div>
@@ -71,19 +71,19 @@ export function InstallCard() {
   if (dismissed) return null;
 
   return (
-    <div className="rounded-xl border border-[#F1F5FF]/12 bg-[#090D18] p-3.5">
+    <div className="rounded-xl border border-white/10 bg-[#151824] p-3.5">
       <div className="flex items-start gap-3">
         <div
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#F1F5FF]/12 bg-[#141B2D]"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#232738]"
           style={{ color: "var(--accent)" }}
         >
           <Smartphone size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[13.5px] font-bold text-[#F1F5FF]">
+          <p className="font-display text-[13.5px] font-bold text-[#F5F7FC]">
             Установить на телефон
           </p>
-          <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#F1F5FF]/55">
+          <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#8F96B2]">
             {installed
               ? "Готово — приложение уже на домашнем экране."
               : isIos
@@ -97,13 +97,13 @@ export function InstallCard() {
               <button
                 type="button"
                 onClick={install}
-                className="btn-primary px-3 py-2 text-[12px]"
+                className="btn-primary tap h-9 px-3 py-2 text-[12px]"
               >
                 <Download size={14} /> Установить
               </button>
             )}
             {isIos && (
-              <span className="chip text-[#F1F5FF]/65">
+              <span className="chip text-[#C5CCE2]">
                 <Share size={12} /> Поделиться → На экран Домой
               </span>
             )}
@@ -111,7 +111,7 @@ export function InstallCard() {
               type="button"
               onClick={() => setDismissed(true)}
               className={cn(
-                "btn-ghost px-3 py-2 text-[12px]",
+                "btn-ghost tap h-9 px-3 py-2 text-[12px]",
                 !deferred && !isIos && "ml-0",
               )}
             >

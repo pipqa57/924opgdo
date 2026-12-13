@@ -32,9 +32,9 @@ export const SEGMENTS: Record<Risk, number[]> = {
 };
 
 const COLORS: Record<Risk, string[]> = {
-  low: ["#00B570", "#0C6B49"],
-  medium: ["#E5BF73", "#9E7324"],
-  high: ["#A78BFA", "#5B21B6"],
+  low: ["#10D981", "#0C7A4C"],
+  medium: ["#FFA200", "#B56200"],
+  high: ["#9F88FF", "#5B3CC4"],
 };
 
 function buildSegments(risk: Risk) {
@@ -105,8 +105,8 @@ export function WheelGame() {
 
     const index = randomInt(segments.length);
     const multiplier = segments[index];
-    const center = index * segAngle + segAngle / 2;
-    const jitter = randomBetween(-0.5, 0.5) * segAngle * 0.55;
+    const center = index * segAngle;
+    const jitter = randomBetween(-0.42, 0.42) * segAngle * 0.55;
     const turns = 6 + randomInt(3);
     const base = rotRef.current;
     const delta = ((360 - center) - (base % 360) + 360) % 360;
@@ -212,14 +212,15 @@ export function WheelGame() {
             stake={stake}
             onStake={setStake}
             disabled={stake > balance || spinning}
+            locked={spinning}
             footer={
               <>
-                <div className="mb-2.5 grid grid-cols-2 divide-x divide-gold-400/15 border-y border-gold-400/15 py-2">
+                <div className="mb-2.5 grid grid-cols-2 divide-x divide-white/10 border-y border-white/10 py-2">
                   <div className="pr-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/35">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8F96B2]">
                       Шанс на 0×
                     </p>
-                    <p className="num text-[13px] font-bold text-white/80">
+                    <p className="num text-[13px] font-bold text-white">
                       {(
                         (segments.filter((s) => s === 0).length /
                           segments.length) *
@@ -229,10 +230,10 @@ export function WheelGame() {
                     </p>
                   </div>
                   <div className="pl-3">
-                    <p className="text-[10px] uppercase tracking-wider text-white/35">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8F96B2]">
                       Макс.
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-[13px] font-bold text-[#FFA200]">
                       {formatMultiplier(Math.max(...segments))}
                     </p>
                   </div>
@@ -265,10 +266,10 @@ export function WheelGame() {
                       sfx.click();
                     }}
                     className={cn(
-                      "tap h-10 rounded-lg border text-[12px] font-semibold active:scale-[0.98]",
+                      "tap h-10 rounded-xl border text-[12px] font-bold active:scale-[0.98]",
                       risk === k
-                        ? "border-gold-400/60 bg-gold-400/15 text-gold-200"
-                        : "border-white/[0.08] bg-white/[0.03] text-white/50 hover:text-gold-100",
+                        ? "border-[#FFA200] bg-[#FFA200] text-[#140D02] shadow-[0_4px_12px_-4px_rgba(255,162,0,0.65)]"
+                        : "border-white/10 bg-[#232738] text-[#C5CCE2] hover:border-white/25 hover:text-white",
                     )}
                   >
                     {k === "low"
@@ -280,7 +281,7 @@ export function WheelGame() {
                 ))}
               </div>
             </Field>
-            <p className="text-[10.5px] leading-snug text-white/40">
+            <p className="text-[10.5px] leading-snug text-[#8F96B2]">
               Низкий риск: частые выплаты от 0.4× до 2.0×. Высокий: много
               пустых секторов, но шанс на 25×.
             </p>
@@ -295,15 +296,15 @@ export function WheelGame() {
                 className={cn(
                   "surface border p-4",
                   last.multiplier > 0
-                    ? "border-jade-400/30"
-                    : "border-white/[0.08]",
+                    ? "border-[#10D981]/35"
+                    : "border-white/10",
                 )}
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={cn(
                       "text-[12.5px] font-bold",
-                      last.multiplier > 0 ? "text-jade-300" : "text-white/55",
+                      last.multiplier > 0 ? "text-[#10D981]" : "text-[#8F96B2]",
                     )}
                   >
                     {last.multiplier > 0
@@ -313,7 +314,7 @@ export function WheelGame() {
                   <span
                     className={cn(
                       "num font-display text-lg font-extrabold",
-                      last.multiplier > 0 ? "text-jade-300" : "text-white/40",
+                      last.multiplier > 0 ? "text-[#10D981]" : "text-[#8F96B2]",
                     )}
                   >
                     {last.multiplier > 0
@@ -327,9 +328,8 @@ export function WheelGame() {
         </>
       }
     >
-      <div className="flex flex-col items-center py-4">
-        <div className="relative aspect-square w-full max-w-[340px]">
-          {/* Анимированный латунный флажок-отсекатель сверху */}
+      <div className="flex flex-col items-center py-1.5 sm:py-4">
+        <div className="relative aspect-square w-full max-w-[235px] sm:max-w-[340px]">
           <motion.div
             animate={
               spinning
@@ -342,11 +342,11 @@ export function WheelGame() {
                 : { type: "spring", stiffness: 320 }
             }
             style={{ transformOrigin: "50% 0%" }}
-            className="absolute left-1/2 -top-1 z-20 -translate-x-1/2"
+            className="absolute -top-1 left-1/2 z-20 -translate-x-1/2"
           >
-            <svg width="26" height="34" viewBox="0 0 26 34" className="wheel-pointer">
-              <circle cx="13" cy="6" r="5" fill="#FBF0D1" stroke="#6D4D16" strokeWidth="1.5" />
-              <path d="M5 10 L13 33 L21 10 Z" fill="#E5BF73" stroke="#FFF8EB" strokeWidth="1" />
+            <svg width="28" height="36" viewBox="0 0 28 36" className="wheel-pointer">
+              <circle cx="14" cy="6" r="5" fill="#FFF3D6" stroke="#B56200" strokeWidth="1.5" />
+              <path d="M5 10 L14 34 L23 10 Z" fill="#FFA200" stroke="#FFF8EB" strokeWidth="1.2" />
             </svg>
           </motion.div>
 
@@ -377,26 +377,24 @@ export function WheelGame() {
                 />
               </filter>
               <linearGradient id="brass-bezel" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#FBF0D1" />
-                <stop offset="50%" stopColor="#C99B44" />
-                <stop offset="100%" stopColor="#6D4D16" />
+                <stop offset="0%" stopColor="#FFE08C" />
+                <stop offset="50%" stopColor="#FFA200" />
+                <stop offset="100%" stopColor="#9A5000" />
               </linearGradient>
               <radialGradient id="wheel-center" cx="40%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#2C2214" />
-                <stop offset="100%" stopColor="#08060B" />
+                <stop offset="0%" stopColor="#262B3D" />
+                <stop offset="100%" stopColor="#13151F" />
               </radialGradient>
             </defs>
             <g filter="url(#wheel-shadow)">
-              {/* Латунный обод барабана */}
               <circle
                 cx={cx}
                 cy={cy}
                 r={r + 22}
-                fill="#0A080E"
+                fill="#161925"
                 stroke="url(#brass-bezel)"
-                strokeWidth="4"
+                strokeWidth="4.5"
               />
-              {/* 24 заклёпки по периметру */}
               {Array.from({ length: 24 }).map((_, i) => {
                 const a = (i / 24) * Math.PI * 2;
                 return (
@@ -404,9 +402,9 @@ export function WheelGame() {
                     key={i}
                     cx={cx + Math.cos(a) * (r + 14)}
                     cy={cy + Math.sin(a) * (r + 14)}
-                    r="2.1"
-                    fill="#FBF0D1"
-                    opacity="0.75"
+                    r="2.2"
+                    fill={i % 2 === 0 ? "#FFA200" : "#FFF3D6"}
+                    opacity="0.85"
                   />
                 );
               })}
@@ -421,11 +419,10 @@ export function WheelGame() {
                 const y1 = cy + Math.sin(a1) * r;
                 const isZero = m === 0;
                 const isHit = landedIndex === i;
-                const base = isZero ? "#17141E" : colors[i % 2];
-                const mid =
-                  (i * segAngle + segAngle / 2 - 90) * (Math.PI / 180);
-                const tx = cx + Math.cos(mid) * r * 0.72;
-                const ty = cy + Math.sin(mid) * r * 0.72;
+                const base = isZero ? "#1D2130" : colors[i % 2];
+                const mid = (i * segAngle - 90) * (Math.PI / 180);
+                const tx = cx + Math.cos(mid) * r * 0.75;
+                const ty = cy + Math.sin(mid) * r * 0.75;
                 const px = cx + Math.cos(a0) * (r + 5);
                 const py = cy + Math.sin(a0) * (r + 5);
                 return (
@@ -433,16 +430,15 @@ export function WheelGame() {
                     <path
                       d={`M${cx} ${cy} L${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1} Z`}
                       fill={base}
-                      stroke={isHit ? "#FFF8EB" : "#08060B"}
-                      strokeWidth={isHit ? "2.2" : "0.9"}
-                      opacity={isZero ? 0.94 : 0.98}
+                      stroke={isHit ? "#FFFFFF" : "#11131C"}
+                      strokeWidth={isHit ? "2.4" : "1"}
                     />
                     <circle
                       cx={px}
                       cy={py}
-                      r="1.5"
-                      fill="#E5BF73"
-                      opacity="0.75"
+                      r="1.6"
+                      fill="#FFA200"
+                      opacity="0.85"
                     />
                     <text
                       x={tx}
@@ -451,8 +447,8 @@ export function WheelGame() {
                       dominantBaseline="middle"
                       fontSize={segAngle > 8 ? 10 : 8.5}
                       fontWeight="800"
-                      fill={isZero ? "rgba(255,255,255,0.34)" : "#120D05"}
-                      transform={`rotate(${i * segAngle + segAngle / 2} ${tx} ${ty})`}
+                      fill={isZero ? "rgba(255,255,255,0.45)" : "#0F1016"}
+                      transform={`rotate(${i * segAngle} ${tx} ${ty})`}
                     >
                       {m === 0 ? "0" : Number(m.toFixed(m < 10 ? 1 : 0))}
                     </text>
@@ -468,25 +464,38 @@ export function WheelGame() {
                 stroke="url(#brass-bezel)"
                 strokeWidth="3"
               />
-              <circle cx={cx} cy={cy} r="28" fill="none" stroke="rgba(229,191,115,0.25)" />
-              <circle cx={cx} cy={cy} r="8" fill="#FBF0D1" />
+              <circle cx={cx} cy={cy} r="28" fill="none" stroke="rgba(255,162,0,0.35)" />
+              <circle cx={cx} cy={cy} r="8" fill="#FFA200" />
             </g>
           </svg>
+
+          {!spinning && last && (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <span
+                className={cn(
+                  "num rounded-full bg-[#13151F]/90 px-2.5 py-1 font-mono text-[13px] font-black",
+                  last.multiplier > 0 ? "text-[#10D981]" : "text-[#8F96B2]",
+                )}
+              >
+                {formatMultiplier(last.multiplier)}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 w-full max-w-md">
-          <div className="mb-1.5 flex justify-between text-[10.5px] font-semibold uppercase tracking-wider text-white/35">
+          <div className="mb-1.5 flex justify-between text-[10.5px] font-semibold uppercase tracking-wider text-[#8F96B2]">
             <span>Мин {formatMultiplier(Math.min(...segments))}</span>
             <span>{segments.length} секторов</span>
             <span>Макс {formatMultiplier(Math.max(...segments))}</span>
           </div>
-          <div className="flex h-2 overflow-hidden rounded-full border border-gold-400/20">
+          <div className="flex h-2 overflow-hidden rounded-full border border-white/10">
             {segments.map((m, i) => (
               <div
                 key={i}
                 className="flex-1"
                 style={{
-                  background: m === 0 ? "#17141E" : colors[i % 2],
+                  background: m === 0 ? "#1D2130" : colors[i % 2],
                   opacity: landedIndex === i ? 1 : 0.85,
                 }}
               />

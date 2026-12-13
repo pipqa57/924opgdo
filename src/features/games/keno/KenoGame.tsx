@@ -31,6 +31,7 @@ interface Round {
   picks: number[];
   drawn: number[];
   hits: number;
+  stake: number;
   multiplier: number;
   payout: number;
 }
@@ -133,6 +134,7 @@ export function KenoGame() {
           picks: roundPicks,
           drawn: result,
           hits,
+          stake: roundStake,
           multiplier,
           payout,
         };
@@ -231,6 +233,7 @@ export function KenoGame() {
             game={game}
             stake={stake}
             onStake={setStake}
+            locked={revealing}
             disabled={stake > balance || revealing}
             footer={
               <>
@@ -337,28 +340,28 @@ export function KenoGame() {
         </>
       }
     >
-      <div className="px-0 py-1 sm:px-1">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] p-2.5 sm:p-5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
-              Салонный Лототрон 1–40
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFA200] sm:text-[10.5px]">
+              LUMEN CASINO · KENO 1–40
             </p>
-            <p className="text-[12.5px] text-white/55">
+            <p className="text-[11.5px] text-white/60 sm:text-[12.5px]">
               {picks.length === 0
                 ? "Выберите от 1 до 10 шаров на поле"
                 : `${picks.length} выбрано · ${DRAWS} шаров в розыгрыше`}
             </p>
           </div>
           <div className="flex items-center gap-3 text-[12px]">
-            <span className="text-white/45">
+            <span className="text-white/50">
               Попадания:{" "}
-              <strong className="num text-jade-300">{hitCount}</strong>
+              <strong className="num text-[#10D981]">{hitCount}</strong>
             </span>
             {lastResult && (
               <strong
                 className={cn(
                   "num",
-                  lastResult.payout > 0 ? "text-gold-300" : "text-white/45",
+                  lastResult.payout > 0 ? "text-[#FFA200]" : "text-white/45",
                 )}
               >
                 {lastResult.payout > 0
@@ -370,8 +373,8 @@ export function KenoGame() {
         </div>
 
         {/* Live Drawn Spheres Tray */}
-        <div className="mb-3 rounded-xl border border-gold-400/20 bg-[linear-gradient(180deg,rgba(24,20,30,0.9),rgba(10,8,14,0.95))] px-3 py-2.5">
-          <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-gold-300/60">
+        <div className="mb-2 rounded-xl border border-white/[0.08] bg-[#0D0F17] px-2.5 py-1.5 sm:mb-3 sm:px-3 sm:py-2.5">
+          <div className="mb-1 flex items-center justify-between text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#FFA200]/75 sm:mb-1.5 sm:text-[10px]">
             <span>Лоток выпавших шаров</span>
             <span className="num text-white/45">{drawn.length} / {DRAWS}</span>
           </div>
@@ -392,19 +395,19 @@ export function KenoGame() {
                       className={cn(
                         "num grid h-full w-full max-w-[30px] place-items-center rounded-full border text-[10.5px] font-extrabold shadow-inner",
                         isHit
-                          ? "border-jade-300 text-[#041810]"
-                          : "border-gold-400/45 text-gold-100",
+                          ? "border-[#10D981] text-[#041810]"
+                          : "border-[#FFA200]/45 text-white",
                       )}
                       style={{
                         background: isHit
-                          ? "radial-gradient(circle at 32% 28%, #b9ffe3, #00e58a 58%, #007a49 100%)"
-                          : "radial-gradient(circle at 32% 28%, #3c344a, #1d1826 65%, #0c0912 100%)",
+                          ? "radial-gradient(circle at 32% 28%, #9BF6D1, #10D981 58%, #047857 100%)"
+                          : "radial-gradient(circle at 32% 28%, #343A4F, #202434 65%, #12141E 100%)",
                       }}
                     >
                       {ball}
                     </motion.span>
                   ) : (
-                    <span className="h-5 w-5 rounded-full border border-white/[0.07] bg-black/40" />
+                    <span className="h-5 w-5 rounded-full border border-white/[0.08] bg-[#171A26]" />
                   )}
                 </div>
               );
@@ -412,9 +415,9 @@ export function KenoGame() {
           </div>
         </div>
 
-        {/* 1-40 Spherical Orb Board */}
-        <div className="rounded-2xl border border-gold-400/20 bg-[radial-gradient(circle_at_50%_0%,rgba(229,191,115,0.08),rgba(9,7,13,0.96)_72%)] p-2.5 sm:p-3.5">
-          <div className="grid grid-cols-8 gap-1.5 sm:gap-2">
+        {/* 1-40 Casino Board */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0D0F17] p-1.5 sm:p-3.5">
+          <div className="grid grid-cols-8 gap-1 sm:gap-2">
             {Array.from({ length: POOL }, (_, i) => i + 1).map((n) => {
               const picked = picks.includes(n);
               const isDrawn = drawn.includes(n);
@@ -429,24 +432,15 @@ export function KenoGame() {
                   animate={isDrawn ? { scale: [1, 1.12, 1] } : {}}
                   transition={{ duration: 0.28 }}
                   className={cn(
-                    "tap keno-cell num relative grid aspect-square place-items-center rounded-full border text-[12px] font-extrabold sm:text-[13.5px]",
+                    "tap keno-cell num relative grid aspect-square place-items-center rounded-xl border text-[12px] font-extrabold sm:text-[13.5px]",
                     isHit
-                      ? "border-jade-200 text-[#03140c] shadow-[0_0_22px_-2px_rgba(0,229,138,0.85)]"
+                      ? "border-[#10D981] bg-[#10D981] text-[#04140D] shadow-[0_0_20px_-2px_rgba(16,217,129,0.75)]"
                       : isDrawn
-                        ? "border-orchid-400/65 text-orchid-100 shadow-[0_0_16px_-4px_rgba(167,139,250,0.55)]"
+                        ? "border-indigo-400/65 bg-[#2A3052] text-indigo-100 shadow-[0_0_14px_-4px_rgba(129,140,248,0.5)]"
                         : picked
-                          ? "border-gold-300 text-[#221604] shadow-[0_0_16px_-4px_rgba(229,191,115,0.65)]"
-                          : "border-white/[0.1] text-white/60 hover:border-gold-400/45 hover:text-gold-100",
+                          ? "border-[#FFA200] bg-[#FFA200] text-[#1A1102] shadow-[0_0_14px_-4px_rgba(255,162,0,0.65)]"
+                          : "border-white/[0.08] bg-[#1B1E2B] text-white/65 hover:border-[#FFA200]/45 hover:text-white",
                   )}
-                  style={{
-                    background: isHit
-                      ? "radial-gradient(circle at 30% 26%, #d5ffed 0%, #00e58a 52%, #007d4b 100%)"
-                      : isDrawn
-                        ? "radial-gradient(circle at 30% 26%, #6d55a6 0%, #2f234c 62%, #130d20 100%)"
-                        : picked
-                          ? "radial-gradient(circle at 30% 26%, #fff5d6 0%, #e5bf73 56%, #8f6218 100%)"
-                          : "radial-gradient(circle at 30% 26%, #292434 0%, #16131d 65%, #0c0a10 100%)",
-                  }}
                   aria-pressed={picked}
                   aria-label={`Число ${n}`}
                 >
@@ -455,7 +449,7 @@ export function KenoGame() {
                     <motion.span
                       initial={{ scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full border border-[#2a1e08]/30 bg-gold-300 text-[8px] font-black text-[#2a1e08]"
+                      className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full border border-[#04140D]/30 bg-[#FFA200] text-[8px] font-black text-[#1A1102]"
                     >
                       ✓
                     </motion.span>
@@ -465,6 +459,30 @@ export function KenoGame() {
             })}
           </div>
         </div>
+
+        {/* Коэффициенты выплат для текущего выбора */}
+        {paytable.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {paytable.map((mult, h) => {
+              if (mult <= 0 && h < paytable.length - 1 && picks.length > 4)
+                return null;
+              const isCurrent = hitCount === h && drawn.length > 0;
+              return (
+                <span
+                  key={h}
+                  className={cn(
+                    "num rounded-lg border px-2 py-1 text-[10.5px] font-bold transition-colors",
+                    isCurrent
+                      ? "border-[#10D981]/60 bg-[#10D981]/15 text-[#10D981]"
+                      : "border-white/[0.08] bg-[#1B1E2B] text-white/60",
+                  )}
+                >
+                  {h}× · {formatMultiplier(mult)}
+                </span>
+              );
+            })}
+          </div>
+        )}
 
         <AnimatePresence>
           {lastResult && (
@@ -505,7 +523,7 @@ export function KenoGame() {
               >
                 {lastResult.payout > 0
                   ? `+${formatCoins(lastResult.payout)}`
-                  : `−${formatCoins(stake)}`}
+                  : `−${formatCoins(lastResult.stake)}`}
               </span>
             </motion.div>
           )}

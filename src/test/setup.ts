@@ -92,7 +92,9 @@ window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 
 /* WebAudio-заглушка */
 class FakeParam {
+  value = 0;
   setValueAtTime() {}
+  linearRampToValueAtTime() {}
   exponentialRampToValueAtTime() {}
   setTargetAtTime() {}
 }
@@ -101,6 +103,8 @@ class FakeNode {
   disconnect() {}
   gain = new FakeParam();
   frequency = new FakeParam();
+  Q = new FakeParam();
+  delayTime = new FakeParam();
   type = "";
   buffer: unknown = null;
   start() {}
@@ -119,6 +123,9 @@ class FakeNode {
     return new FakeNode();
   }
   createBiquadFilter() {
+    return new FakeNode();
+  }
+  createDelay() {
     return new FakeNode();
   }
   createBuffer() {

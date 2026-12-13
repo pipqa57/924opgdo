@@ -27,13 +27,19 @@ function Reel({
   column,
   pool,
   spinning,
-  justStopped,
+  landSeq,
+  winCells,
+  reelIndex,
+  accent,
   theme,
 }: {
   column: SlotSymbol[];
   pool: SlotSymbol[];
   spinning: boolean;
-  justStopped: boolean;
+  landSeq: number;
+  winCells: Set<string>;
+  reelIndex: number;
+  accent: string;
   theme: SlotConfig["theme"];
 }) {
   const strip = useMemo(() => {
@@ -50,10 +56,10 @@ function Reel({
       )}
       style={{ height: REEL_H }}
     >
-      {/* Цилиндрическая подсветка и глубокое затенение барабана */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-11 bg-gradient-to-b from-black/95 via-black/55 to-transparent" />
+      {/* Цилиндрическая подсветка и затенение барабана */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-[#0A0C12]/95 via-[#0A0C12]/45 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-20 -translate-y-1/2 bg-gradient-to-b from-transparent via-white/[0.045] to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-11 bg-gradient-to-t from-black/95 via-black/55 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-10 bg-gradient-to-t from-[#0A0C12]/95 via-[#0A0C12]/45 to-transparent" />
       {/* Разделительные швы барабанной ленты */}
       <div className="pointer-events-none absolute inset-x-2 top-1/3 z-10 h-px bg-white/[0.07]" />
       <div className="pointer-events-none absolute inset-x-2 top-2/3 z-10 h-px bg-white/[0.07]" />
@@ -72,14 +78,41 @@ function Reel({
         </div>
       ) : (
         <div
-          className={cn("sr-only", justStopped && "animate-reel-land")}
-          aria-hidden="true"
+          key={`land-${reelIndex}-${landSeq}`}
+          className={cn("grid h-full", landSeq > 0 && "animate-reel-land")}
+          style={{
+            gridTemplateRows: `repeat(${column.length}, 1fr)`,
+          }}
         >
-          {column.map((s) => s.name).join(" ")}
+          {column.map((symbol, row) => {
+            const isWin = winCells.has(`${reelIndex}-${row}`);
+            return (
+              <div
+                key={row}
+                className={cn(
+                  "relative grid place-items-center transition-all duration-200",
+                  isWin && "z-10",
+                )}
+              >
+                <SymbolFace symbol={symbol} highlighted={isWin} big />
+                {isWin && (
+                  <motion.span
+                    initial={{ opacity: 0, scale: 0.65 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="pointer-events-none absolute inset-1 rounded-lg border-2"
+                    style={{
+                      borderColor: accent,
+                      boxShadow: `0 0 20px ${accent}85, inset 0 0 14px ${accent}35`,
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
       {spinning && (
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-gold-300/[0.08] to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#FFA200]/[0.08] to-transparent" />
       )}
     </div>
   );
@@ -161,7 +194,9 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
   const [stoppedReels, setStoppedReels] = useState<boolean[]>(() =>
     Array(config.reels).fill(true),
   );
-  const [landedKey, setLandedKey] = useState(0);
+  const [reelLandSeq, setReelLandSeq] = useState<number[]>(() =>
+    Array(config.reels).fill(0),
+  );
   const [evaluation, setEvaluation] = useState<SpinEvaluation | null>(() =>
     mockRound ? mockRound.ev : null,
   );
@@ -206,6 +241,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
     setActiveSlotId(nextId);
     setGrid(spinGrid(nextCfg));
     setStoppedReels(Array(nextCfg.reels).fill(true));
+    setReelLandSeq(Array(nextCfg.reels).fill(0));
     setEvaluation(null);
     setLastWin(null);
   };
@@ -259,7 +295,9 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
           prev.map((col, idx) => (idx === r ? nextGrid[r] : col)),
         );
         setStoppedReels((prev) => prev.map((s, idx) => (idx === r ? true : s)));
-        setLandedKey((k) => k + 1);
+        setReelLandSeq((prev) =>
+          prev.map((seq, idx) => (idx === r ? seq + 1 : seq)),
+        );
       }, baseDelay + r * gap);
       timersRef.current.push(t);
     });
@@ -427,6 +465,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.max(game.minBet, v))}
+            locked={spinning || auto > 0}
             disabled={stake > balance || spinning}
             title="Общая ставка"
             footer={
@@ -598,13 +637,15 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
           <div className="pointer-events-none absolute bottom-2.5 right-2.5 h-2 w-2 rounded-full border border-white/25 bg-gradient-to-br from-white/50 to-black/60" />
 
           {/* 1. ВЕРХНИЙ СВЕТЯЩИЙСЯ КОЗЫРЁК АВТОМАТА (MARQUEE CROWN) */}
-          <div className="relative mb-3 overflow-hidden rounded-2xl border border-gold-400/35 bg-gradient-to-b from-[#17121E] via-[#0E0B14] to-[#08060B] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(251,240,209,0.18)]">
+          <div className="relative mb-2 overflow-hidden rounded-2xl border border-[#FFA200]/30 bg-gradient-to-b from-[#1D2130] via-[#171A26] to-[#11141E] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:mb-3 sm:px-3 sm:py-2.5">
             {/* Светодиодные лампочки по верхнему краю козырька */}
-            <div className="mb-2 flex items-center justify-between px-2">
+            <div className="mb-1.5 hidden items-center justify-between px-2 sm:mb-2 sm:flex">
               {Array.from({ length: 11 }).map((_, idx) => {
+                const activeBulb =
+                  reelLandSeq.reduce((a, b) => a + b, 0) % 2;
                 const lit =
                   (evaluation && evaluation.totalPayout > 0) ||
-                  (spinning && idx % 2 === landedKey % 2) ||
+                  (spinning && idx % 2 === activeBulb) ||
                   (!spinning && idx % 3 === 0);
                 return (
                   <span
@@ -625,16 +666,16 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <span
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-gold-400/35 bg-black/60"
+                  className="grid h-7 w-7 place-items-center rounded-lg border border-gold-400/35 bg-black/60 sm:h-8 sm:w-8"
                   style={{ color: config.theme.accent }}
                 >
-                  <Crown size={15} />
+                  <Crown size={14} />
                 </span>
                 <div>
                   <h2
-                    className="font-display text-[15px] font-black uppercase tracking-[0.18em] sm:text-[17px]"
+                    className="font-display text-[13.5px] font-black uppercase tracking-[0.14em] sm:text-[17px] sm:tracking-[0.18em]"
                     style={{
                       color: config.theme.accent,
                       textShadow: `0 0 18px ${config.theme.accent}45`,
@@ -642,25 +683,25 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                   >
                     {config.name}
                   </h2>
-                  <p className="text-[10.5px] font-medium text-white/50">
+                  <p className="hidden text-[10.5px] font-medium text-white/50 sm:block">
                     {config.tagline} · {config.lines.length} линий
                   </p>
                 </div>
               </div>
 
               {/* Счётчик Джекпота */}
-              <div className="rounded-xl border border-gold-400/30 bg-[#050408] px-3 py-1.5 text-right shadow-[inset_0_2px_8px_rgba(0,0,0,0.9)]">
-                <p className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-gold-300/75">
-                  MAX JACKPOT · {config.maxWinMultiplier}×
+              <div className="rounded-xl border border-gold-400/30 bg-[#050408] px-2.5 py-1 text-right shadow-[inset_0_2px_8px_rgba(0,0,0,0.9)] sm:px-3 sm:py-1.5">
+                <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-gold-300/75 sm:text-[8.5px] sm:tracking-[0.22em]">
+                  MAX · {config.maxWinMultiplier}×
                 </p>
-                <p className="num font-display text-[15px] font-extrabold leading-tight text-gold-200 sm:text-[17px]">
+                <p className="num font-display text-[13.5px] font-extrabold leading-tight text-gold-200 sm:text-[17px]">
                   {formatCoins(jackpotPool, { compact: true })} L
                 </p>
               </div>
             </div>
 
             {/* Переключатель моделей кабинетов */}
-            <div className="mt-2.5 flex flex-wrap gap-1 border-t border-white/[0.07] pt-2">
+            <div className="scrollbar-none mt-1.5 flex flex-nowrap gap-1 overflow-x-auto border-t border-white/[0.07] pt-1.5 sm:mt-2.5 sm:flex-wrap sm:pt-2">
               {Object.values(SLOT_CONFIGS).map((m) => (
                 <button
                   key={m.id}
@@ -668,7 +709,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                   disabled={spinning}
                   onClick={() => switchMachine(m.id)}
                   className={cn(
-                    "tap h-9 rounded-lg border px-2.5 text-[11px] font-bold transition-all disabled:opacity-45 sm:h-7 sm:px-2.5",
+                    "tap h-9 shrink-0 rounded-lg border px-2.5 text-[11px] font-bold transition-all disabled:opacity-45 sm:h-7 sm:px-2.5",
                     activeSlotId === m.id
                       ? "border-gold-400/60 bg-gold-400/18 text-gold-100 shadow-[0_0_12px_rgba(229,191,115,0.22)]"
                       : "border-white/[0.08] bg-white/[0.03] text-white/50 hover:text-white",
@@ -680,8 +721,8 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
             </div>
           </div>
 
-          {/* 2. ВИТРИНА БАРАБАНОВ С ХРОМИРОВАННОЙ РАМОЙ И БОКОВЫМИ ЛАМПАМИ ЛИНИЙ */}
-          <div className="relative flex items-stretch gap-1.5 rounded-2xl border-2 border-white/[0.12] bg-[#040307] p-1.5 shadow-[inset_0_6px_30px_rgba(0,0,0,0.98)] sm:gap-2 sm:p-2.5">
+          {/* 2. ВИТРИНА БАРАБАНОВ С РАМОЙ И БОКОВЫМИ ЛАМПАМИ ЛИНИЙ */}
+          <div className="relative flex items-stretch gap-1.5 rounded-2xl border-2 border-white/[0.1] bg-[#0D0F17] p-1.5 shadow-[inset_0_6px_30px_rgba(0,0,0,0.9)] sm:gap-2 sm:p-2.5">
             {/* Левая колонка номеров линий */}
             <div className="hidden flex-col justify-between py-1 sm:flex">
               {visiblePaylines.map((_, i) => {
@@ -712,9 +753,9 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
             </div>
 
             {/* Отсек барабанов */}
-            <div className="relative flex-1 overflow-hidden rounded-xl border border-gold-400/20 bg-[#050408] p-1 sm:p-1.5">
+            <div className="relative flex-1 overflow-hidden rounded-xl border border-[#FFA200]/20 bg-[#0A0C12] p-1 sm:p-1.5">
               {/* Стеклянный блик витрины автомата */}
-              <div className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(125deg,rgba(255,255,255,0.06)_0%,transparent_32%,transparent_68%,rgba(255,255,255,0.025)_100%)]" />
+              <div className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(125deg,rgba(255,255,255,0.05)_0%,transparent_32%,transparent_68%,rgba(255,255,255,0.02)_100%)]" />
 
               <div
                 className="grid gap-1.5 sm:gap-2"
@@ -730,45 +771,12 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                         column={column}
                         pool={config.symbols}
                         spinning={reelSpinning}
-                        justStopped={!reelSpinning && stoppedReels[r]}
+                        landSeq={reelLandSeq[r] ?? 0}
+                        winCells={winCells}
+                        reelIndex={r}
+                        accent={config.theme.accent}
                         theme={config.theme}
                       />
-                      {!reelSpinning && (
-                        <div
-                          key={`${r}-${landedKey}`}
-                          className="animate-reel-land absolute inset-0 grid"
-                          style={{
-                            gridTemplateRows: `repeat(${config.rows}, 1fr)`,
-                          }}
-                        >
-                          {column.map((symbol, row) => (
-                            <div
-                              key={row}
-                              className={cn(
-                                "relative grid place-items-center transition-all duration-200",
-                                winCells.has(`${r}-${row}`) && "z-10",
-                              )}
-                            >
-                              <SymbolFace
-                                symbol={symbol}
-                                highlighted={winCells.has(`${r}-${row}`)}
-                                big
-                              />
-                              {winCells.has(`${r}-${row}`) && (
-                                <motion.span
-                                  initial={{ opacity: 0, scale: 0.65 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  className="pointer-events-none absolute inset-1 rounded-lg border-2"
-                                  style={{
-                                    borderColor: config.theme.accent,
-                                    boxShadow: `0 0 22px ${config.theme.accent}90, inset 0 0 16px ${config.theme.accent}35`,
-                                  }}
-                                />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -891,14 +899,14 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
           </div>
 
           {/* 3. НИЖНЯЯ ПРИБОРНАЯ ПАНЕЛЬ КАБИНЕТА (КРЕДИТ / СТАВКА / ВЫИГРЫШ + КНОПКИ АВТОМАТА) */}
-          <div className="mt-3 rounded-2xl border border-white/[0.1] bg-gradient-to-b from-[#171822] to-[#0B0C12] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:p-3">
+          <div className="mt-3 rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1D2130] to-[#13151F] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-3">
             {/* Цифровые LED-табло автомата */}
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-white/[0.07] bg-[#040407] px-2.5 py-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.95)]">
+              <div className="rounded-xl border border-white/[0.07] bg-[#0D0F17] px-2.5 py-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
                   КРЕДИТ
                 </p>
-                <p className="num truncate font-mono text-[13px] font-bold text-gold-200 sm:text-[15px]">
+                <p className="num truncate font-mono text-[13px] font-bold text-[#FFA200] sm:text-[15px]">
                   {formatCoins(balance, { compact: true })}
                 </p>
               </div>

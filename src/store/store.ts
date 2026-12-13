@@ -3,6 +3,8 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type {
   ActivityItem,
   BetRecord,
+  FoxSlot,
+  FoxWardrobeState,
   Profile,
   Settings,
   Stats,
@@ -13,9 +15,13 @@ import {
   levelFromXp,
   vipTierForLevel,
 } from "@/data/achievements";
+import {
+  FOX_ITEMS_BY_ID,
+  foxCashbackFromEquipped,
+} from "@/data/foxWardrobe";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { randomHex, uid as rngUid } from "@/lib/rng";
-import { configureSound } from "@/lib/sound";
+import { configureMusic, configureSound } from "@/lib/sound";
 import { applyAccent } from "@/lib/theme";
 
 export const START_BALANCE = 10_000;
@@ -68,6 +74,7 @@ interface State {
   achievements: Record<string, string>;
   daily: DailyState;
   rakebackClaimedWager: number;
+  foxWardrobe: FoxWardrobeState;
   activity: ActivityItem[];
   settings: Settings;
   pending: Record<string, PendingBet>;
@@ -93,6 +100,9 @@ interface State {
   refundBet: (betId: string) => void;
 
   // meta
+  buyFoxItem: (itemId: string) => { ok: boolean; error?: string };
+  equipFoxItem: (slot: FoxSlot, itemId: string | null) => void;
+  foxCashbackPct: () => number;
   claimDaily: () => {
     ok: boolean;
     amount?: number;
@@ -154,6 +164,8 @@ const defaultProfile = (): Profile => ({
 const defaultSettings = (): Settings => ({
   soundEnabled: true,
   volume: 0.5,
+  musicEnabled: true,
+  musicVolume: 0.35,
   accent: "gold",
   reducedMotion: false,
   compact: false,
@@ -216,6 +228,7 @@ export const useStore = create<State>()(
       achievements: {},
       daily: { lastClaim: null, streak: 0, claims: 0 },
       rakebackClaimedWager: 0,
+      foxWardrobe: { owned: [], equipped: {} },
       activity: [
         {
           id: rngUid("act_"),
@@ -557,6 +570,78 @@ export const useStore = create<State>()(
         });
       },
 
+      buyFoxItem: (itemId) => {
+        const s = get();
+        const item = FOX_ITEMS_BY_ID[itemId];
+        if (!item) return { ok: false, error: "Предмет не найден" };
+        const wardrobe = s.foxWardrobe ?? { owned: [], equipped: {} };
+        if (wardrobe.owned.includes(itemId)) {
+          return { ok: false, error: "Уже куплено" };
+        }
+        if (s.balance < item.price) {
+          get().pushToast({
+            title: "Недостаточно монет",
+            description: `Нужно ${item.price.toLocaleString("ru-RU")} L`,
+            variant: "lose",
+          });
+          return { ok: false, error: "Недостаточно монет" };
+        }
+        const balance = round2(s.balance - item.price);
+        const nextWardrobe: FoxWardrobeState = {
+          owned: [...wardrobe.owned, itemId],
+          equipped: { ...wardrobe.equipped, [item.slot]: itemId },
+        };
+        const tx: Transaction = {
+          id: rngUid("tx_"),
+          type: "shop",
+          amount: -item.price,
+          balanceAfter: balance,
+          note: `Гардероб лисы · ${item.name}`,
+          createdAt: new Date().toISOString(),
+        };
+        set({
+          balance,
+          foxWardrobe: nextWardrobe,
+          transactions: [tx, ...s.transactions].slice(0, MAX_TX),
+          activity: [
+            {
+              id: rngUid("act_"),
+              kind: "settings" as const,
+              title: `Обновка для лисы: ${item.name}`,
+              detail: `Кешбек к пополнению теперь +${foxCashbackFromEquipped(nextWardrobe.equipped)}%`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.activity,
+          ].slice(0, MAX_ACTIVITY),
+        });
+        get().pushToast({
+          title: `Куплено: ${item.name}`,
+          description: `Надето на лису · кешбек +${foxCashbackFromEquipped(nextWardrobe.equipped)}%`,
+          variant: "achievement",
+        });
+        return { ok: true };
+      },
+
+      equipFoxItem: (slot, itemId) => {
+        const s = get();
+        const wardrobe = s.foxWardrobe ?? { owned: [], equipped: {} };
+        if (itemId !== null && !wardrobe.owned.includes(itemId)) return;
+        const equipped = { ...wardrobe.equipped };
+        if (itemId === null) {
+          delete equipped[slot];
+        } else {
+          const item = FOX_ITEMS_BY_ID[itemId];
+          if (!item || item.slot !== slot) return;
+          equipped[slot] = itemId;
+        }
+        set({
+          foxWardrobe: { ...wardrobe, equipped },
+        });
+      },
+
+      foxCashbackPct: () =>
+        foxCashbackFromEquipped(get().foxWardrobe?.equipped),
+
       dailyReward: () => {
         const { daily } = get();
         const nextStreak = Math.min(30, daily.streak + 1);
@@ -681,6 +766,10 @@ export const useStore = create<State>()(
         set((s) => ({ settings: { ...s.settings, ...patch } }));
         const merged = { ...get().settings, ...patch };
         configureSound({ enabled: merged.soundEnabled, volume: merged.volume });
+        configureMusic({
+          enabled: merged.musicEnabled ?? true,
+          volume: merged.musicVolume ?? 0.35,
+        });
         if (patch.accent) applyAccent(patch.accent);
         document.documentElement.dataset.motion = merged.reducedMotion
           ? "reduced"
@@ -710,6 +799,7 @@ export const useStore = create<State>()(
           achievements: {},
           daily: { lastClaim: null, streak: 0, claims: 0 },
           rakebackClaimedWager: 0,
+          foxWardrobe: { owned: [], equipped: {} },
           activity: [
             {
               id: rngUid("act_"),
@@ -810,9 +900,25 @@ export const useStore = create<State>()(
         // возвращаются на баланс, чтобы монеты не «зависали».
         refundOpenPending(useStore);
         if (state) {
+          const musicEnabled = state.settings.musicEnabled ?? true;
+          const musicVolume = state.settings.musicVolume ?? 0.35;
+          if (
+            state.settings.musicEnabled === undefined ||
+            state.settings.musicVolume === undefined ||
+            !state.foxWardrobe
+          ) {
+            useStore.setState({
+              settings: { ...state.settings, musicEnabled, musicVolume },
+              foxWardrobe: state.foxWardrobe ?? { owned: [], equipped: {} },
+            });
+          }
           configureSound({
             enabled: state.settings.soundEnabled,
             volume: state.settings.volume,
+          });
+          configureMusic({
+            enabled: musicEnabled,
+            volume: musicVolume,
           });
           applyAccent(state.settings.accent);
           document.documentElement.dataset.motion = state.settings.reducedMotion

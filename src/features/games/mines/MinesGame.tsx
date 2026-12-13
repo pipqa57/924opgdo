@@ -67,6 +67,7 @@ export function MinesGame() {
     betId: "",
     active: false,
   });
+  const roundStakeRef = useRef(stake);
 
   useEffect(() => {
     return () => {
@@ -105,9 +106,10 @@ export function MinesGame() {
     [mines, opened.length],
   );
 
-  const cashValue = Math.round(stake * currentMultiplier * 100) / 100;
+  const activeStake = active ? roundStakeRef.current : stake;
+  const cashValue = Math.round(activeStake * currentMultiplier * 100) / 100;
   const shownMultiplier = minesMultiplier(mines, openedShown.length);
-  const shownCash = Math.round(stake * shownMultiplier * 100) / 100;
+  const shownCash = Math.round(activeStake * shownMultiplier * 100) / 100;
   const safeLeft = CELLS - mines - opened.length;
 
   const start = () => {
@@ -119,6 +121,7 @@ export function MinesGame() {
     }
     const res = startBet(game.id, stake);
     if (!res.ok || !res.betId) return;
+    roundStakeRef.current = stake;
     const positions = shuffle(Array.from({ length: CELLS }, (_, i) => i));
     setMineMap(new Set(positions.slice(0, mines)));
     setOpened([]);
@@ -134,6 +137,7 @@ export function MinesGame() {
   const openCell = (index: number) => {
     if (!active || opened.includes(index) || exploded !== null || !betId)
       return;
+    const roundStake = roundStakeRef.current;
     if (mineMap.has(index)) {
       setExploded(index);
       setActive(false);
@@ -147,7 +151,7 @@ export function MinesGame() {
       sfx.explosion();
       pushToast({
         title: "Мина!",
-        description: `Потеряно ${formatCoins(stake)} · открыто ${opened.length}`,
+        description: `Потеряно ${formatCoins(roundStake)} · открыто ${opened.length}`,
         variant: "lose",
       });
       return;
@@ -157,7 +161,7 @@ export function MinesGame() {
     sfx.reveal();
     if (next.length === CELLS - mines) {
       const m = minesMultiplier(mines, next.length);
-      const payout = Math.round(stake * m * 100) / 100;
+      const payout = Math.round(roundStake * m * 100) / 100;
       activeBetRef.current = { betId: "", active: false };
       finishBet(betId, {
         payout,
@@ -191,7 +195,7 @@ export function MinesGame() {
   const cashOut = () => {
     if (!active || !betId || opened.length === 0) return;
     const m = currentMultiplier;
-    const payout = Math.round(stake * m * 100) / 100;
+    const payout = Math.round(roundStakeRef.current * m * 100) / 100;
     activeBetRef.current = { betId: "", active: false };
     finishBet(betId, {
       payout,
@@ -240,6 +244,7 @@ export function MinesGame() {
             game={game}
             stake={stake}
             onStake={setStake}
+            locked={active}
             disabled={stake > balance || active}
             title={active ? "Раунд идёт" : "Ставка"}
             footer={
@@ -346,8 +351,8 @@ export function MinesGame() {
           <div className="surface p-4 text-[12px]">
             <div className="flex items-center justify-between">
               <span className="text-white/40">Ставка</span>
-              <span className="num font-bold text-gold-100">
-                {formatCoins(stake)}
+              <span className="num font-bold text-[#FFA200]">
+                {formatCoins(activeStake)}
               </span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
@@ -372,30 +377,30 @@ export function MinesGame() {
         </>
       }
     >
-      <div className="mx-auto max-w-[520px] px-0 py-2">
-        <div className="mb-3 flex items-center justify-between px-1">
+      <div className="mx-auto max-w-[520px] px-0 py-0.5 sm:py-2">
+        <div className="mb-1.5 flex items-center justify-between px-1 sm:mb-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-300/60">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-300/60 sm:text-[11px]">
               Множитель
             </p>
-            <p className="num font-display text-3xl font-extrabold text-jade-300">
+            <p className="num font-display text-2xl font-extrabold text-jade-300 sm:text-3xl">
               {formatMultiplier(
                 opened.length ? currentMultiplier : shownMultiplier,
               )}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-300/60">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-300/60 sm:text-[11px]">
               Выплата
             </p>
-            <p className="num font-display text-3xl font-extrabold text-gold-200">
+            <p className="num font-display text-2xl font-extrabold text-gold-200 sm:text-3xl">
               {formatCoins(opened.length ? cashValue : shownCash)}
             </p>
           </div>
         </div>
 
         {/* Линия следующих шагов */}
-        <div className="mb-3 grid grid-cols-4 divide-x divide-gold-400/15 border-y border-gold-400/15 py-1.5 text-center">
+        <div className="mb-2 grid grid-cols-4 divide-x divide-gold-400/15 border-y border-gold-400/15 py-1 text-center sm:mb-3 sm:py-1.5">
           {upcomingSteps.map((s, idx) => (
             <div key={s.step} className="px-1">
               <p className="text-[9.5px] uppercase tracking-wider text-white/35">
@@ -403,7 +408,7 @@ export function MinesGame() {
               </p>
               <p
                 className={cn(
-                  "num text-[12px] font-bold",
+                  "num text-[11.5px] font-bold sm:text-[12px]",
                   idx === 0 ? "text-gold-200" : "text-white/65",
                 )}
               >
@@ -413,8 +418,8 @@ export function MinesGame() {
           ))}
         </div>
 
-        <div className="rounded-2xl border border-gold-400/20 bg-black/45 p-2 sm:p-3">
-          <div className="grid grid-cols-5 gap-1.5 min-[360px]:gap-2 sm:gap-2.5">
+        <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] to-[#13151F] p-1.5 sm:p-3.5">
+          <div className="grid grid-cols-5 gap-1.5 min-[360px]:gap-1.5 sm:gap-2.5">
             {Array.from({ length: CELLS }).map((_, i) => {
               const isOpened = openedShown.includes(i);
               const isMine = mineMap.has(i) || mockMines.has(i);
@@ -435,12 +440,14 @@ export function MinesGame() {
                   className={cn(
                     "tap mines-tile relative grid aspect-square place-items-center rounded-xl border transition-colors",
                     showGem
-                      ? "border-jade-400/60 bg-gradient-to-br from-jade-500/25 to-jade-700/15 shadow-[0_0_22px_-6px_rgba(0,229,138,0.5)]"
+                      ? "border-[#10D981]/70 bg-gradient-to-br from-[#10D981]/25 to-[#065F46]/30 shadow-[0_0_22px_-6px_rgba(16,217,129,0.5)]"
                       : showMine
                         ? isExploded
-                          ? "border-ruby-400/75 bg-gradient-to-br from-ruby-500/45 to-ruby-700/30 shadow-[0_0_24px_-6px_rgba(244,63,94,0.7)]"
-                          : "border-ruby-400/30 bg-ruby-500/10 opacity-75"
-                        : "border-gold-400/15 text-gold-300/25",
+                          ? "border-rose-400/80 bg-gradient-to-br from-rose-500/45 to-rose-800/35 shadow-[0_0_24px_-6px_rgba(244,63,94,0.75)]"
+                          : "border-rose-400/35 bg-rose-500/12 opacity-80"
+                        : active
+                          ? "border-white/[0.12] bg-[#232738] text-white/35 hover:border-[#FFA200]/55 hover:bg-[#2A2F42]"
+                          : "border-white/[0.08] bg-[#181B28] text-white/25",
                     active && !isOpened && "cursor-pointer",
                   )}
                   aria-label={`Клетка ${i + 1}`}

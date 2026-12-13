@@ -121,16 +121,16 @@ export function GamesPage() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-3 pb-12 sm:px-6 lg:px-8">
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-b border-[#F1F5FF]/10 pb-4">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-4">
         <div>
           <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#FFA200]">
             Лобби казино
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 font-display text-[24px] font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-[24px] font-extrabold tracking-tight text-[#F5F7FC] sm:text-3xl">
             <LayoutGrid size={22} style={{ color: "var(--accent)" }} /> Каталог
             игр
           </h1>
-          <p className="mt-0.5 text-[12px] text-[#F1F5FF]/55">
+          <p className="mt-0.5 text-[12px] text-[#8F96B2]">
             {GAMES.length} авторских режимов · честная математика CSPRNG
           </p>
         </div>
@@ -146,7 +146,7 @@ export function GamesPage() {
           <div className="relative w-full sm:w-72">
             <Search
               size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#F1F5FF]/45"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8F96B2]"
             />
             <input
               type="search"
@@ -164,7 +164,7 @@ export function GamesPage() {
                 type="button"
                 aria-label="Очистить"
                 onClick={() => setQuery("")}
-                className="tap absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#F1F5FF]/45 hover:text-white"
+                className="tap absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#8F96B2] hover:text-white"
               >
                 <X size={14} />
               </button>
@@ -239,11 +239,11 @@ export function GamesPage() {
 
       {filtered.length === 0 ? (
         <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#1B1E2B]/70 py-16 text-center">
-          <LayoutGrid size={28} className="mb-3 text-[#F1F5FF]/30" />
-          <p className="text-sm font-semibold text-[#F1F5FF]/80">
+          <LayoutGrid size={28} className="mb-3 text-[#8F96B2]/50" />
+          <p className="text-sm font-semibold text-[#F5F7FC]">
             Ничего не найдено
           </p>
-          <p className="mt-1 text-xs text-[#F1F5FF]/45">
+          <p className="mt-1 text-xs text-[#8F96B2]">
             Попробуйте изменить фильтры или поисковый запрос
           </p>
         </div>

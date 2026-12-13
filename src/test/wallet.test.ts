@@ -200,4 +200,29 @@ describe("виртуальный кошелёк", () => {
     expect(useStore.getState().balance).toBe(after);
     expect(after).toBe(start);
   });
+
+  it("магазин лисы: покупка списывает монеты, надевает предмет и повышает кешбек", () => {
+    const start = useStore.getState().balance;
+    expect(useStore.getState().foxCashbackPct()).toBe(0);
+
+    const buyCap = useStore.getState().buyFoxItem("cap-street");
+    expect(buyCap.ok).toBe(true);
+    expect(useStore.getState().balance).toBe(start - 500);
+    expect(useStore.getState().foxWardrobe.owned).toContain("cap-street");
+    expect(useStore.getState().foxWardrobe.equipped.headwear).toBe("cap-street");
+    expect(useStore.getState().foxCashbackPct()).toBe(2);
+
+    // покупка более дорогого головного убора заменяет слот и увеличивает кешбек
+    useStore.getState().deposit(20000);
+    const buyCrown = useStore.getState().buyFoxItem("crown-gold");
+    expect(buyCrown.ok).toBe(true);
+    expect(useStore.getState().foxWardrobe.equipped.headwear).toBe("crown-gold");
+    expect(useStore.getState().foxCashbackPct()).toBe(8);
+
+    // снятие снижает кешбек до 0, повторное надевание возвращает 8%
+    useStore.getState().equipFoxItem("headwear", null);
+    expect(useStore.getState().foxCashbackPct()).toBe(0);
+    useStore.getState().equipFoxItem("headwear", "crown-gold");
+    expect(useStore.getState().foxCashbackPct()).toBe(8);
+  });
 });

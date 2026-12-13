@@ -62,12 +62,14 @@ describe("страницы", () => {
     expect(screen.getByText("Живой генератор CSPRNG")).toBeInTheDocument();
 
     // Фильтр единого зала на главной работает (например, вкладка Слоты)
-    const slotsTabs = screen.getAllByRole("tab", { name: /Слоты/i });
+    const lobby = document.getElementById("lobby");
+    expect(lobby).not.toBeNull();
+    const slotsTabs = within(lobby!).getAllByRole("tab", { name: /Слоты/i });
     for (const tab of slotsTabs) {
       await user.click(tab);
     }
-    expect(screen.getAllByText(/^Slots$/).length).toBeGreaterThan(0);
-    expect(screen.queryAllByText(/^Mines$/).length).toBe(0);
+    expect(within(lobby!).getAllByText(/^Slots$/).length).toBeGreaterThan(0);
+    expect(within(lobby!).queryAllByText(/^Mines$/).length).toBe(0);
   });
 
   it("каталог показывает все игры и фильтры работают", async () => {

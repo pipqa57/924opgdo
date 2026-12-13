@@ -61,6 +61,10 @@ export function GameCard({
                 : "aspect-[4/3]",
           )}
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-60 transition-opacity group-hover:via-[#FFA200]/80 group-hover:opacity-100"
+          />
           <GameArt
             kind={game.art}
             accent={game.accent}
@@ -68,9 +72,9 @@ export function GameCard({
             className="h-full w-full transition-transform duration-300 group-hover:scale-[1.06]"
           />
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1B1E2B] via-[#1B1E2B]/45 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1B1E2B] via-[#1B1E2B]/50 to-transparent" />
 
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-2.5">
             <div className="flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em]">
               {game.badge && (
                 <span
@@ -90,8 +94,8 @@ export function GameCard({
             </div>
           </div>
 
-          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[#13151F]/60 opacity-0 backdrop-blur-[2px] transition-opacity duration-150 group-hover:opacity-100">
-            <span className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-[12.5px] font-extrabold">
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-[#13151F]/65 opacity-0 backdrop-blur-[2px] transition-opacity duration-150 group-hover:opacity-100">
+            <span className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-[12.5px] font-extrabold shadow-[0_10px_28px_rgba(255,162,0,0.45)]">
               <Play size={13} fill="currentColor" /> Играть
             </span>
           </div>

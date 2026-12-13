@@ -8,11 +8,14 @@ import {
   History,
   Infinity as InfinityIcon,
   Plus,
+  Shirt,
   Sparkles,
   Wallet,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Modal, AmountInput } from "@/components/ui";
+import { FoxLogo3D } from "@/components/FoxLogo3D";
+import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
@@ -31,6 +34,11 @@ export function DepositModal({
 }) {
   const deposit = useStore((s) => s.deposit);
   const balance = useStore((s) => s.balance);
+  const foxEquipped = useStore((s) => s.foxWardrobe?.equipped);
+  const foxCashbackPct = useMemo(
+    () => foxCashbackFromEquipped(foxEquipped),
+    [foxEquipped],
+  );
   const [amount, setAmount] = useState(10000);
   const [custom, setCustom] = useState("");
   const [tab, setTab] = useState<CashTab>("add");
@@ -45,20 +53,31 @@ export function DepositModal({
     }
   }, [open]);
 
-  const effectiveCredit = useMemo(() => {
+  const { cryptoBonus, foxBonus, effectiveCredit } = useMemo(() => {
     const base = Math.max(1, Math.floor(amount));
-    return method === "crypto" ? Math.round(base * 1.05) : base;
-  }, [amount, method]);
+    const cryptoB = method === "crypto" ? Math.round(base * 0.05) : 0;
+    const foxB =
+      foxCashbackPct > 0 ? Math.round(base * (foxCashbackPct / 100)) : 0;
+    return {
+      cryptoBonus: cryptoB,
+      foxBonus: foxB,
+      effectiveCredit: base + cryptoB + foxB,
+    };
+  }, [amount, method, foxCashbackPct]);
 
   const add = () => {
     const v = effectiveCredit;
+    const parts: string[] = [];
+    if (method === "crypto") parts.push("+5% крипто");
+    if (foxCashbackPct > 0) parts.push(`+${foxCashbackPct}% кешбек лисы`);
+    const suffix = parts.length ? ` (${parts.join(", ")})` : "";
     deposit(
       v,
-      method === "crypto"
-        ? "Крипто-симулятор (+5% бонус)"
+      (method === "crypto"
+        ? "Крипто-симулятор"
         : v >= 100000
           ? "Крупное пополнение"
-          : "Пополнение баланса",
+          : "Пополнение баланса") + suffix,
     );
     sfx.coin();
     onClose();
@@ -189,19 +208,46 @@ export function DepositModal({
           </Link>
         </div>
 
-        {/* Текущий баланс компактной строкой */}
-        <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#161925] px-4 py-3">
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#8F96B2]">
-              Текущий баланс
-            </p>
-            <p className="num mt-0.5 font-display text-xl font-extrabold text-white">
-              {formatCoins(balance)} <span className="text-[#FFA200]">L</span>
-            </p>
+        {/* Текущий баланс + кешбек от наряда лисы */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#161925] px-4 py-3">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#8F96B2]">
+                Текущий баланс
+              </p>
+              <p className="num mt-0.5 font-display text-xl font-extrabold text-white">
+                {formatCoins(balance)} <span className="text-[#FFA200]">L</span>
+              </p>
+            </div>
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFA200]/15 text-[#FFA200]">
+              <Wallet size={18} />
+            </div>
           </div>
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFA200]/15 text-[#FFA200]">
-            <Wallet size={18} />
-          </div>
+
+          {tab === "add" && (
+            <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#FFA200]/30 bg-[#1B1F2E] px-3 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <FoxLogo3D size={38} className="rounded-lg" />
+                <div className="min-w-0">
+                  <p className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFC65C]">
+                    Кешбек от лисы: +{foxCashbackPct}%
+                  </p>
+                  <p className="truncate text-[11.5px] text-[#B6BFE0]">
+                    {foxBonus > 0
+                      ? `+${formatCoins(foxBonus)} L сверху к этому пополнению${cryptoBonus > 0 ? ` (+${formatCoins(cryptoBonus)} крипто)` : ""}`
+                      : "Украшайте лису в магазине — до +50% к пополнению"}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/fox-shop"
+                onClick={onClose}
+                className="tap flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#FFA200]/40 bg-[#FFA200]/14 px-2.5 text-[11px] font-bold text-[#FFC65C] hover:bg-[#FFA200]/24"
+              >
+                <Shirt size={13} /> Наряды
+              </Link>
+            </div>
+          )}
         </div>
 
         {tab === "add" ? (

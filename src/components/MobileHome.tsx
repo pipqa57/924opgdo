@@ -12,7 +12,6 @@ import {
   Heart,
   History,
   Play,
-  Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -29,7 +28,6 @@ import {
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
-import { DepositModal } from "@/features/wallet/DepositModal";
 import { sfx } from "@/lib/sound";
 import {
   ACHIEVEMENTS,
@@ -56,7 +54,6 @@ export function MobileHome() {
   const claimRakeback = useStore((s) => s.claimRakeback);
   const achievements = useStore((s) => s.achievements);
 
-  const [depositOpen, setDepositOpen] = useState(false);
   const [lobbyTab, setLobbyTab] = useState<MobileLobbyTab>("all");
   const [sample, setSample] = useState(() => ({
     seed: randomHex(4),
@@ -145,18 +142,14 @@ export function MobileHome() {
             </button>
           </div>
 
-          <button
-            type="button"
-            aria-label="Пополнить виртуальный баланс"
-            onClick={() => {
-              sfx.chip();
-              setDepositOpen(true);
-            }}
-            className="btn-primary tap shrink-0 px-4 text-[13px]"
+          <Link
+            to="/wallet"
+            onClick={() => sfx.click()}
+            className="btn-ghost tap shrink-0 border-[#FFA200]/35 px-3.5 text-[12.5px]"
           >
-            <Plus size={16} strokeWidth={2.8} />
-            Пополнить
-          </button>
+            <Wallet size={15} className="text-[#FFA200]" />
+            Кошелёк
+          </Link>
         </div>
 
         <div className="mt-2.5 flex items-center gap-2.5 border-t border-white/[0.08] pt-2.5">
@@ -246,6 +239,38 @@ export function MobileHome() {
           </Link>
         ))}
       </div>
+
+      {/* 3.5 ПРОМО-БАННЕР КАССЫ */}
+      <Link
+        to="/wallet"
+        onClick={() => sfx.click()}
+        className="tap relative flex w-full items-center justify-between overflow-hidden rounded-2xl border border-[#FFA200]/35 bg-gradient-to-br from-[#1B1D29] via-[#281F18] to-[#522806] p-4 text-left shadow-[0_12px_28px_-14px_rgba(255,140,0,0.5)]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-5 -right-3 grid h-24 w-24 rotate-12 place-items-center rounded-full border-[4px] border-[#FFB830]/55 bg-[#FFA200]/20"
+        >
+          <span className="font-display text-3xl font-black text-[#FFD675]/80">
+            L
+          </span>
+        </div>
+        <div className="relative z-10 max-w-[82%]">
+          <p className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#FFC65C]">
+            LUMEN CASINO · КАССА
+          </p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="font-display text-[30px] font-black leading-none text-[#FFA200]">
+              +5%
+            </span>
+            <span className="font-display text-[14px] font-extrabold uppercase leading-tight text-white">
+              за крипто депозит
+            </span>
+          </div>
+          <span className="mt-2 inline-block rounded-md bg-[#13151F]/80 px-2 py-0.5 text-[10.5px] font-medium text-[#D6DDF0]">
+            без вейджера и лимитов на игры зала
+          </span>
+        </div>
+      </Link>
 
       {/* 4. КОЛЕСО ФОРТУНЫ КАЗИНО */}
       <LuckyGamePicker compact />
@@ -501,8 +526,6 @@ export function MobileHome() {
       <p className="px-1 pt-2 text-center font-mono text-[10px] leading-relaxed text-[#8F96B2]/70">
         Виртуальное казино без реальных денег · вывод отсутствует · 18+
       </p>
-
-      <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />
     </div>
   );
 }

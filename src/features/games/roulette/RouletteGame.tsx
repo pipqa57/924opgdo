@@ -107,12 +107,14 @@ export function RouletteGame() {
   const [selected, setSelected] = useState<RouletteBetKey[]>(["red"]);
   const [spinning, setSpinning] = useState(false);
   const [wheelAngle, setWheelAngle] = useState(0);
+  const [ballAngle, setBallAngle] = useState(0);
   const [landedNumber, setLandedNumber] = useState<number | null>(null);
   const [lastResult, setLastResult] = useState<{
     won: boolean;
     payout: number;
     multiplier: number;
   } | null>(null);
+  const [numbersOpen, setNumbersOpen] = useState(false);
   const [history, setHistory] = useState<number[]>([17, 0, 32, 8, 21, 14]);
 
   const spinningRef = useRef(false);
@@ -158,6 +160,9 @@ export function RouletteGame() {
     if (!res.ok || !res.betId) return;
 
     const betId = res.betId;
+    const roundSelected = [...selected];
+    const roundStakePerSpot = stakePerSpot;
+    const roundTotalStake = totalStake;
     betIdRef.current = betId;
     spinningRef.current = true;
     setSpinning(true);
@@ -173,6 +178,7 @@ export function RouletteGame() {
       1440 +
       ((targetMod - (wheelAngle % 360) + 360) % 360);
     setWheelAngle(nextAngle);
+    setBallAngle((b) => b - 1800);
 
     timerRef.current = window.setTimeout(() => {
       spinningRef.current = false;
@@ -180,19 +186,19 @@ export function RouletteGame() {
       betIdRef.current = null;
 
       let totalPayout = 0;
-      for (const spot of selected) {
-        totalPayout += stakePerSpot * evaluateRouletteSpot(spot, rolled);
+      for (const spot of roundSelected) {
+        totalPayout += roundStakePerSpot * evaluateRouletteSpot(spot, rolled);
       }
       totalPayout = Math.round(totalPayout * 100) / 100;
-      const mult = Math.round((totalPayout / totalStake) * 100) / 100;
-      const won = totalPayout > totalStake;
+      const mult = Math.round((totalPayout / roundTotalStake) * 100) / 100;
+      const won = totalPayout > roundTotalStake;
 
       setLandedNumber(rolled);
       setLastResult({ won, payout: totalPayout, multiplier: mult });
       finishBet(betId, {
         payout: totalPayout,
         multiplier: mult,
-        meta: { rolled, spots: selected.join(",") },
+        meta: { rolled, spots: roundSelected.join(",") },
       });
       setHistory((h) => [rolled, ...h].slice(0, 18));
 
@@ -207,38 +213,38 @@ export function RouletteGame() {
   };
 
   const segDeg = 360 / EUROPEAN_WHEEL.length;
-  const wheelSlices = useMemo(
-    () =>
-      EUROPEAN_WHEEL.map((num, idx) => {
-        const a0 = ((idx * segDeg - 90) * Math.PI) / 180;
-        const a1 = (((idx + 1) * segDeg - 90) * Math.PI) / 180;
-        const rOuter = 104;
-        const rInner = 64;
-        const x0 = Math.cos(a0) * rOuter;
-        const y0 = Math.sin(a0) * rOuter;
-        const x1 = Math.cos(a1) * rOuter;
-        const y1 = Math.sin(a1) * rOuter;
-        const xi0 = Math.cos(a0) * rInner;
-        const yi0 = Math.sin(a0) * rInner;
-        const xi1 = Math.cos(a1) * rInner;
-        const yi1 = Math.sin(a1) * rInner;
-        const col = pocketColor(num);
-        const fill =
-          col === "green" ? "#059669" : col === "red" ? "#B91C1C" : "#121017";
-        const midA = (((idx + 0.5) * segDeg - 90) * Math.PI) / 180;
-        const tx = Math.cos(midA) * 86;
-        const ty = Math.sin(midA) * 86;
-        return {
-          num,
-          fill,
-          d: `M${xi0} ${yi0} L${x0} ${y0} A${rOuter} ${rOuter} 0 0 1 ${x1} ${y1} L${xi1} ${yi1} A${rInner} ${rInner} 0 0 0 ${xi0} ${yi0} Z`,
-          tx,
-          ty,
-          rot: (idx + 0.5) * segDeg,
-        };
-      }),
-    [segDeg],
-  );
+  const wheelSlices = useMemo(() => {
+    const cx = 120;
+    const cy = 120;
+    const rOuter = 104;
+    const rInner = 64;
+    return EUROPEAN_WHEEL.map((num, idx) => {
+      const a0 = ((idx * segDeg - 90) * Math.PI) / 180;
+      const a1 = (((idx + 1) * segDeg - 90) * Math.PI) / 180;
+      const x0 = cx + Math.cos(a0) * rOuter;
+      const y0 = cy + Math.sin(a0) * rOuter;
+      const x1 = cx + Math.cos(a1) * rOuter;
+      const y1 = cy + Math.sin(a1) * rOuter;
+      const xi0 = cx + Math.cos(a0) * rInner;
+      const yi0 = cy + Math.sin(a0) * rInner;
+      const xi1 = cx + Math.cos(a1) * rInner;
+      const yi1 = cy + Math.sin(a1) * rInner;
+      const col = pocketColor(num);
+      const fill =
+        col === "green" ? "#059669" : col === "red" ? "#C81E2B" : "#181B27";
+      const midA = (((idx + 0.5) * segDeg - 90) * Math.PI) / 180;
+      const tx = cx + Math.cos(midA) * 86;
+      const ty = cy + Math.sin(midA) * 86;
+      return {
+        num,
+        fill,
+        d: `M${xi0} ${yi0} L${x0} ${y0} A${rOuter} ${rOuter} 0 0 1 ${x1} ${y1} L${xi1} ${yi1} A${rInner} ${rInner} 0 0 0 ${xi0} ${yi0} Z`,
+        tx,
+        ty,
+        rot: (idx + 0.5) * segDeg,
+      };
+    });
+  }, [segDeg]);
 
   return (
     <GameShell
@@ -283,15 +289,16 @@ export function RouletteGame() {
             game={game}
             stake={stakePerSpot}
             onStake={(v) => setStakePerSpot(Math.min(max, v))}
-            disabled={!spinning && totalStake > balance}
+            disabled={spinning || totalStake > balance}
+            locked={spinning}
             title="Ставка на сектор"
             footer={
               <div className="space-y-2">
-                <div className="flex items-center justify-between border-y border-gold-400/15 py-2 text-[12px]">
-                  <span className="text-white/50">
+                <div className="flex items-center justify-between border-y border-white/10 py-2 text-[12px]">
+                  <span className="text-[#8F96B2]">
                     Выбрано секторов: {selected.length}
                   </span>
-                  <span className="num font-bold text-gold-200">
+                  <span className="num font-bold text-[#FFA200]">
                     Итого {formatCoins(totalStake)}
                   </span>
                 </div>
@@ -320,7 +327,7 @@ export function RouletteGame() {
                     type="button"
                     disabled={spinning}
                     onClick={() => setSelected([selected[0]])}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-gold-300/75 hover:text-gold-100"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-[#FFA200] hover:underline"
                   >
                     <Trash2 size={11} /> Оставить 1
                   </button>
@@ -329,12 +336,15 @@ export function RouletteGame() {
             >
               <div className="flex flex-wrap gap-1.5">
                 {selected.map((s) => (
-                  <span
+                  <button
                     key={s}
-                    className="rounded-md border border-gold-400/35 bg-gold-400/12 px-2 py-1 text-[11px] font-semibold text-gold-100"
+                    type="button"
+                    disabled={spinning || selected.length === 1}
+                    onClick={() => toggleSpot(s)}
+                    className="rounded-md border border-[#FFA200]/40 bg-[#FFA200]/15 px-2 py-1 text-[11px] font-semibold text-[#FFE08C] transition-colors hover:border-[#FFA200]"
                   >
                     {spotLabel(s)}
-                  </span>
+                  </button>
                 ))}
               </div>
             </Field>
@@ -350,37 +360,52 @@ export function RouletteGame() {
         </>
       }
     >
-      <div className="grid items-center gap-5 rounded-2xl border border-gold-400/20 bg-gradient-to-b from-[#131018] via-[#0b0910] to-[#070609] p-3 sm:p-5 lg:grid-cols-[260px_1fr]">
-        {/* Колесо европейской рулетки */}
+      <div className="grid items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-b from-[#1A1E2B] via-[#141722] to-[#11131C] p-2.5 sm:gap-5 sm:p-5 lg:grid-cols-[260px_1fr]">
+        {/* Колесо европейской рулетки с вращением вокруг точного центра */}
         <div className="relative mx-auto flex flex-col items-center">
-          <div className="relative h-56 w-56 sm:h-60 sm:w-60">
+          <div className="relative h-32 w-32 sm:h-60 sm:w-60">
             <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
-              <div className="h-0 w-0 border-x-[7px] border-t-[13px] border-x-transparent border-t-gold-200 drop-shadow-[0_0_8px_rgba(251,240,209,0.8)]" />
+              <div className="h-0 w-0 border-x-[7px] border-t-[13px] border-x-transparent border-t-[#FFA200] drop-shadow-[0_0_8px_rgba(255,162,0,0.85)]" />
             </div>
 
-            <svg viewBox="-118 -118 236 236" className="h-full w-full">
-              <circle
-                r="112"
-                fill="#1b120e"
-                stroke="#E5BF73"
-                strokeOpacity="0.6"
-                strokeWidth="3.5"
-              />
-              <g
-                style={{
-                  transform: `rotate(${wheelAngle}deg)`,
-                  transformOrigin: "0px 0px",
-                  transition: spinning
-                    ? "transform 2.1s cubic-bezier(0.12, 0.85, 0.16, 1)"
-                    : "none",
-                }}
-              >
+            {/* Кольцо шарика */}
+            <div
+              className="pointer-events-none absolute inset-0 z-10"
+              style={{
+                transform: `rotate(${ballAngle}deg)`,
+                transition: spinning
+                  ? "transform 2.1s cubic-bezier(0.14, 0.86, 0.2, 1)"
+                  : "none",
+              }}
+            >
+              <span className="absolute left-1/2 top-[11px] h-3 w-3 -translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+            </div>
+
+            <div
+              className="h-full w-full"
+              style={{
+                transform: `rotate(${wheelAngle}deg)`,
+                transition: spinning
+                  ? "transform 2.1s cubic-bezier(0.12, 0.85, 0.16, 1)"
+                  : "none",
+              }}
+            >
+              <svg viewBox="0 0 240 240" className="h-full w-full">
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="112"
+                  fill="#191D2A"
+                  stroke="#FFA200"
+                  strokeOpacity="0.65"
+                  strokeWidth="3.5"
+                />
                 {wheelSlices.map((s) => (
                   <g key={s.num}>
                     <path
                       d={s.d}
                       fill={s.fill}
-                      stroke="#E5BF73"
+                      stroke="#FFA200"
                       strokeOpacity="0.35"
                       strokeWidth="0.6"
                     />
@@ -398,23 +423,23 @@ export function RouletteGame() {
                     </text>
                   </g>
                 ))}
-                <circle r="63" fill="#120E14" stroke="#E5BF73" strokeWidth="1.8" />
-                <line x1="-30" y1="0" x2="30" y2="0" stroke="#E5BF73" strokeWidth="2.4" />
-                <line x1="0" y1="-30" x2="0" y2="30" stroke="#E5BF73" strokeWidth="2.4" />
-              </g>
-              <circle r="24" fill="#0D0A12" stroke="#E5BF73" strokeWidth="2" />
-            </svg>
+                <circle cx="120" cy="120" r="63" fill="#141722" stroke="#FFA200" strokeWidth="1.8" />
+                <line x1="90" y1="120" x2="150" y2="120" stroke="#FFA200" strokeWidth="2.4" />
+                <line x1="120" y1="90" x2="120" y2="150" stroke="#FFA200" strokeWidth="2.4" />
+                <circle cx="120" cy="120" r="24" fill="#13151F" stroke="#FFA200" strokeWidth="2" />
+              </svg>
+            </div>
 
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
               <span
                 className={cn(
                   "num font-display text-xl font-extrabold",
                   landedNumber === null
-                    ? "text-gold-200"
+                    ? "text-[#FFA200]"
                     : pocketColor(landedNumber) === "green"
-                      ? "text-jade-300"
+                      ? "text-[#10D981]"
                       : pocketColor(landedNumber) === "red"
-                        ? "text-ruby-300"
+                        ? "text-[#FF6B78]"
                         : "text-white",
                 )}
               >
@@ -422,7 +447,7 @@ export function RouletteGame() {
               </span>
             </div>
           </div>
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300/65">
+          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FFA200]">
             {spinning
               ? "Шарик в игре…"
               : landedNumber !== null
@@ -431,7 +456,7 @@ export function RouletteGame() {
           </p>
         </div>
 
-        {/* Сукно ставок */}
+        {/* Сукно ставок в европейской раскладке 3 ряда + внешние ставки */}
         <div className="space-y-2.5">
           <div className="grid grid-cols-3 gap-1.5">
             {OUTSIDE_BETS.map((b) => {
@@ -445,42 +470,57 @@ export function RouletteGame() {
                   className={cn(
                     "tap flex min-h-[44px] items-center justify-between rounded-xl border px-2.5 py-2 text-[12px] font-bold transition-all",
                     active
-                      ? "border-gold-300 bg-gold-400/20 text-gold-100 shadow-[0_0_16px_-6px_rgba(229,191,115,0.6)]"
+                      ? "border-[#FFA200] bg-[#FFA200]/20 text-[#FFE08C] shadow-[0_0_16px_-6px_rgba(255,162,0,0.65)]"
                       : b.key === "red"
-                        ? "border-ruby-400/35 bg-ruby-500/12 text-ruby-200 hover:border-ruby-400/65"
+                        ? "border-[#EF4444]/40 bg-[#C81E2B]/18 text-[#FCA5A5] hover:border-[#EF4444]"
                         : b.key === "black"
-                          ? "border-white/15 bg-black/55 text-white/80 hover:border-gold-400/40"
-                          : "border-white/[0.08] bg-white/[0.03] text-white/70 hover:border-gold-400/35",
+                          ? "border-white/15 bg-[#1C2030] text-white hover:border-[#FFA200]/50"
+                          : "border-white/10 bg-[#202434] text-[#D6DDF0] hover:border-[#FFA200]/45",
                   )}
                 >
                   <span className="truncate">{b.label}</span>
-                  <span className="num text-[10px] opacity-75">{b.mult}</span>
+                  <span className="num text-[10px] opacity-80">{b.mult}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="border-t border-gold-400/15 pt-2.5">
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/40">
-                Прямые числа (36×)
-              </span>
+          <div className="border-t border-white/10 pt-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-2">
+              <button
+                type="button"
+                onClick={() => setNumbersOpen((v) => !v)}
+                className="tap flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-[#1B1E2B] px-2.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#C5CCE2] sm:pointer-events-none sm:border-transparent sm:bg-transparent sm:px-0 sm:text-[#8F96B2]"
+              >
+                <span>Числа 1–36 (36×)</span>
+                <span className="text-[#FFA200] sm:hidden">
+                  {numbersOpen ? "Скрыть" : "Показать"}
+                </span>
+              </button>
               <button
                 type="button"
                 disabled={spinning}
                 onClick={() => toggleSpot("n-0")}
                 className={cn(
-                  "tap h-8 rounded-lg border px-3 text-[11px] font-bold transition-all",
+                  "tap h-9 rounded-lg border px-3.5 text-[11.5px] font-extrabold transition-all",
                   selected.includes("n-0")
-                    ? "border-gold-300 bg-jade-500/25 text-jade-200"
-                    : "border-jade-400/35 bg-jade-500/10 text-jade-300 hover:border-jade-400/65",
+                    ? "border-[#FFA200] bg-[#10D981]/30 text-white"
+                    : "border-[#10D981]/45 bg-[#10D981]/15 text-[#10D981] hover:border-[#10D981]",
                 )}
               >
                 0 · Зеро
               </button>
             </div>
-            <div className="grid grid-cols-6 gap-1 sm:grid-cols-9">
-              {Array.from({ length: 36 }, (_, i) => i + 1).map((num) => {
+            {/* Европейская сетка: 3 ряда (верхний 3,6..36; средний 2,5..35; нижний 1,4..34) */}
+            <div
+              className={cn(
+                "grid grid-cols-6 gap-1 sm:grid-cols-12",
+                !numbersOpen && "hidden sm:grid",
+              )}
+            >
+              {[3, 2, 1].flatMap((rowOffset) =>
+                Array.from({ length: 12 }, (_, col) => col * 3 + rowOffset),
+              ).map((num) => {
                 const key: RouletteBetKey = `n-${num}`;
                 const active = selected.includes(key);
                 const red = RED_NUMBERS.has(num);
@@ -494,12 +534,12 @@ export function RouletteGame() {
                     className={cn(
                       "num tap h-9 rounded-lg border text-[11.5px] font-bold transition-all",
                       active
-                        ? "border-gold-300 bg-gold-400/25 text-gold-100 ring-1 ring-gold-300/60"
+                        ? "border-[#FFA200] bg-[#FFA200]/25 text-[#FFE08C] ring-1 ring-[#FFA200]"
                         : hit
-                          ? "border-jade-300 bg-jade-500/25 text-jade-200"
+                          ? "border-[#10D981] bg-[#10D981]/30 text-white"
                           : red
-                            ? "border-ruby-400/25 bg-ruby-500/12 text-ruby-200/90 hover:border-ruby-400/60"
-                            : "border-white/10 bg-black/45 text-white/75 hover:border-gold-400/35",
+                            ? "border-[#EF4444]/35 bg-[#C81E2B]/18 text-[#FCA5A5] hover:border-[#EF4444]"
+                            : "border-white/10 bg-[#1B1E2B] text-[#E2E8F0] hover:border-[#FFA200]/50",
                     )}
                   >
                     {num}

@@ -41,6 +41,7 @@ export function BlackjackGame() {
 
   const openBets = useRef<string[]>([]);
   const timersRef = useRef<number[]>([]);
+  const roundStakeRef = useRef<number>(stake);
 
   const schedule = (fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -138,6 +139,7 @@ export function BlackjackGame() {
     if (!res.ok || !res.betId) return;
     const roundBetId = res.betId;
     const roundStake = stake;
+    roundStakeRef.current = roundStake;
     clearTimers();
 
     let deck = shoe.length < 20 ? newShoe() : shoe;
@@ -166,6 +168,7 @@ export function BlackjackGame() {
 
     if (p.total === 21 && playerHand.length === 2) {
       schedule(() => {
+        if (!openBets.current.includes(roundBetId)) return;
         openBets.current = openBets.current.filter((x) => x !== roundBetId);
         if (d.total === 21) {
           finishBet(roundBetId, {
@@ -230,7 +233,8 @@ export function BlackjackGame() {
   };
 
   const hit = () => {
-    if (phase !== "player" || !betId) return;
+    if (phase !== "player" || !betId || !openBets.current.includes(betId)) return;
+    clearTimers();
     let deck = shoe.length < 10 ? newShoe() : shoe;
     const card = deck[0];
     deck = deck.slice(1);
@@ -239,19 +243,22 @@ export function BlackjackGame() {
     setPlayer(next);
     sfx.card();
     const v = handValue(next);
+    const baseStake = roundStakeRef.current;
     if (v.total > 21) {
-      settle(next, dealer, doubled ? stake * 2 : stake, betId, doubled);
+      settle(next, dealer, doubled ? baseStake * 2 : baseStake, betId, doubled);
     } else if (v.total === 21) {
       standWith(next);
     }
   };
 
   const standWith = (playerHand: Card[]) => {
-    if (!betId) return;
+    if (!betId || !openBets.current.includes(betId)) return;
+    clearTimers();
     setPhase("dealer");
     let deck = shoe.length < 20 ? newShoe() : shoe;
     let dealerHand = [...dealer];
-    const total = doubled ? stake * 2 : stake;
+    const baseStake = roundStakeRef.current;
+    const total = doubled ? baseStake * 2 : baseStake;
     const currentBetId = betId;
 
     const playDealer = () => {
@@ -279,17 +286,25 @@ export function BlackjackGame() {
   };
 
   const double = () => {
-    if (phase !== "player" || player.length !== 2 || !betId) return;
-    if (balance < stake) {
+    const baseStake = roundStakeRef.current;
+    if (
+      phase !== "player" ||
+      player.length !== 2 ||
+      !betId ||
+      !openBets.current.includes(betId)
+    )
+      return;
+    if (balance < baseStake) {
       pushToast({ title: "Недостаточно монет для удвоения", variant: "lose" });
       sfx.error();
       return;
     }
-    const extra = doublePendingBet(betId, stake);
+    const extra = doublePendingBet(betId, baseStake);
     if (!extra.ok) return;
+    clearTimers();
 
     const currentBetId = betId;
-    const total = stake * 2;
+    const total = baseStake * 2;
     setDoubled(true);
     let deck = shoe.length < 10 ? newShoe() : shoe;
     const card = deck[0];
@@ -385,7 +400,8 @@ export function BlackjackGame() {
     sfx.click();
   };
 
-  const total = doubled ? stake * 2 : stake;
+  const activeBase = phase === "bet" ? stake : roundStakeRef.current;
+  const total = doubled ? activeBase * 2 : activeBase;
 
   return (
     <GameShell
@@ -393,7 +409,7 @@ export function BlackjackGame() {
       history={
         <div className="flex flex-wrap gap-1.5">
           {history.length === 0 && (
-            <span className="px-1 py-2 text-[12px] text-white/30">
+            <span className="px-1 py-2 text-[12px] text-[#8F96B2]">
               Сыграйте первую раздачу
             </span>
           )}
@@ -403,9 +419,9 @@ export function BlackjackGame() {
               className={cn(
                 "num rounded-md border px-2 py-1 text-[11px] font-bold",
                 h.kind === "win" || h.kind === "blackjack"
-                  ? "border-jade-400/35 bg-jade-400/10 text-jade-300"
+                  ? "border-[#10D981]/35 bg-[#10D981]/12 text-[#10D981]"
                   : h.kind === "push"
-                    ? "border-gold-400/20 bg-white/[0.04] text-gold-200"
+                    ? "border-[#FFA200]/25 bg-white/[0.04] text-[#FFE08C]"
                     : "border-ruby-400/25 bg-ruby-500/[0.07] text-ruby-400/80",
               )}
             >
@@ -424,7 +440,7 @@ export function BlackjackGame() {
             Цель — набрать 21 очко или ближе к нему, чем дилер, без перебора.
             Дилер добирает до 17, включая «мягкие» 17.
           </p>
-          <ul className="space-y-1 text-[12px] text-white/45">
+          <ul className="space-y-1 text-[12px] text-[#8F96B2]">
             <li>• Блэкджек с первых двух карт платит 3:2</li>
             <li>• Удвоение увеличивает ставку в 2 раза и даёт одну карту</li>
             <li>• Ничья возвращает ставку</li>
@@ -439,6 +455,7 @@ export function BlackjackGame() {
             stake={stake}
             onStake={setStake}
             disabled={stake > balance || phase !== "bet"}
+            locked={phase !== "bet"}
             title={doubled ? "Ставка ×2" : "Ставка"}
             footer={
               phase === "bet" ? (
@@ -462,14 +479,14 @@ export function BlackjackGame() {
                   <button
                     type="button"
                     onClick={stand}
-                    className="btn-soft tap border-gold-400/35 py-3 text-[12.5px] text-gold-200"
+                    className="btn-soft tap border-[#FFA200]/40 py-3 text-[12.5px] text-[#FFE08C]"
                   >
                     Хватит
                   </button>
                   <button
                     type="button"
                     onClick={double}
-                    disabled={player.length !== 2 || balance < stake}
+                    disabled={player.length !== 2 || balance < activeBase}
                     className="btn-ghost tap py-3 text-[12.5px]"
                   >
                     Удвоить
@@ -527,7 +544,7 @@ export function BlackjackGame() {
         </>
       }
     >
-      <div className="relative min-h-[410px] overflow-hidden rounded-2xl border-2 border-gold-400/30 bg-[#081510] px-3 py-4 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:px-6 sm:py-5">
+      <div className="relative min-h-[280px] overflow-hidden rounded-2xl border-2 border-gold-400/30 bg-[#081510] px-2.5 py-2.5 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:min-h-[410px] sm:px-6 sm:py-5">
         {feltOk && (
           <img
             src={CASINO_ART.cardTableFelt}
@@ -565,15 +582,15 @@ export function BlackjackGame() {
           />
         </svg>
 
-        <div className="pointer-events-none relative mb-4 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-gold-300/75">
+        <div className="pointer-events-none relative mb-2 text-center sm:mb-4">
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.22em] text-gold-300/75 sm:text-[10px] sm:tracking-[0.28em]">
             BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON 17
           </p>
         </div>
 
         {/* дилер */}
-        <div className="relative mb-6">
-          <div className="mb-2.5 flex items-center gap-2.5">
+        <div className="relative mb-3 sm:mb-6">
+          <div className="mb-1.5 flex items-center gap-2.5 sm:mb-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300/75">
               Дилер
             </span>
@@ -588,9 +605,9 @@ export function BlackjackGame() {
               </span>
             )}
           </div>
-          <div className="min-h-[104px]">
+          <div className="min-h-[84px] sm:min-h-[104px]">
             {dealer.length === 0 ? (
-              <div className="flex h-[104px] items-center gap-2 text-white/25">
+              <div className="flex h-[84px] items-center gap-2 text-white/25 sm:h-[104px]">
                 <Minus size={16} />{" "}
                 <span className="text-[12px]">Ожидание раздачи</span>
               </div>
@@ -600,16 +617,16 @@ export function BlackjackGame() {
           </div>
         </div>
 
-        <div className="relative my-3 flex items-center gap-3">
-          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-gold-400/30" />
-          <span className="font-serif text-[11px] italic tracking-[0.2em] text-gold-300/50">
-            SALON PRIVÉ
+        <div className="relative my-2 flex items-center gap-3 sm:my-3">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#FFA200]/35" />
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFA200]/65 sm:text-[10.5px] sm:tracking-[0.22em]">
+            LUMEN CASINO · 3 TO 2
           </span>
-          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-gold-400/30" />
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#FFA200]/35" />
         </div>
 
         {/* игрок */}
-        <div className="relative mt-5">
+        <div className="relative mt-2.5 sm:mt-5">
           <div className="mb-2.5 flex items-center gap-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-jade-300">
               Вы
@@ -634,9 +651,9 @@ export function BlackjackGame() {
               </span>
             )}
           </div>
-          <div className="min-h-[104px]">
+          <div className="min-h-[84px] sm:min-h-[104px]">
             {player.length === 0 ? (
-              <div className="flex h-[104px] items-center gap-2 text-white/25">
+              <div className="flex h-[84px] items-center gap-2 text-white/25 sm:h-[104px]">
                 <Minus size={16} />{" "}
                 <span className="text-[12px]">
                   Сделайте ставку и раздайте карты

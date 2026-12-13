@@ -77,6 +77,7 @@ export function TowerGame() {
   const betIdRef = useRef<string | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const roundStakeRef = useRef(stake);
 
   useEffect(() => {
     return () => {
@@ -96,7 +97,8 @@ export function TowerGame() {
     () => towerMultiplier(diff, Math.min(cfg.floors, currentFloor + 1)),
     [diff, cfg.floors, currentFloor],
   );
-  const cashoutValue = Math.round(stake * currentMult * 100) / 100;
+  const activeStake = phase === "playing" ? roundStakeRef.current : stake;
+  const cashoutValue = Math.round(activeStake * currentMult * 100) / 100;
 
   const startRound = () => {
     if (phase === "playing") return;
@@ -112,6 +114,7 @@ export function TowerGame() {
     const res = startBet(game.id, stake);
     if (!res.ok || !res.betId) return;
     betIdRef.current = res.betId;
+    roundStakeRef.current = stake;
     setTower(buildTower(diff));
     setCurrentFloor(0);
     setLastResult(null);
@@ -124,7 +127,7 @@ export function TowerGame() {
     if (!betId) return;
     betIdRef.current = null;
     const mult = towerMultiplier(diff, floorCount);
-    const payout = Math.round(stake * mult * 100) / 100;
+    const payout = Math.round(roundStakeRef.current * mult * 100) / 100;
     setPhase("won");
     setLastResult({ won: true, payout, multiplier: mult });
     finishBet(betId, {
@@ -222,7 +225,8 @@ export function TowerGame() {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.min(max, v))}
-            disabled={phase !== "playing" && stake > balance}
+            locked={phase === "playing"}
+            disabled={phase === "playing" || stake > balance}
             footer={
               phase === "playing" ? (
                 <button
@@ -295,20 +299,20 @@ export function TowerGame() {
         </>
       }
     >
-      <div className="rounded-2xl border border-gold-400/20 bg-gradient-to-b from-[#13101a] via-[#0c0a12] to-[#070609] p-3 sm:p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-gold-400/15 pb-2.5">
+      <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] p-2 sm:p-5">
+        <div className="mb-2 flex items-center justify-between border-b border-white/[0.08] pb-1.5 sm:mb-3 sm:pb-2.5">
           <div className="flex items-center gap-2">
-            <Crown size={16} className="text-gold-300" />
-            <span className="font-display text-[13px] font-bold uppercase tracking-[0.16em] text-gold-100">
-              Золотая башня · {cfg.label}
+            <Crown size={15} className="text-[#FFA200]" />
+            <span className="font-display text-[12px] font-bold uppercase tracking-[0.14em] text-white sm:text-[13px] sm:tracking-[0.16em]">
+              LUMEN TOWER · {cfg.label}
             </span>
           </div>
-          <span className="num text-[13px] font-bold text-jade-300">
+          <span className="num rounded-lg border border-[#10D981]/30 bg-[#10D981]/10 px-2.5 py-0.5 text-[12px] font-bold text-[#10D981] sm:text-[12.5px]">
             {currentFloor > 0 ? formatMultiplier(currentMult) : "Старт"}
           </span>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 sm:space-y-1.5">
           {floorIndexesTopToBottom.map((floorIdx) => {
             const floorPlan = tower[floorIdx];
             const isActive = phase === "playing" && floorIdx === currentFloor;
@@ -320,12 +324,12 @@ export function TowerGame() {
               <div
                 key={floorIdx}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-all",
+                  "flex items-center gap-1.5 rounded-xl border px-1.5 py-0.5 transition-all sm:gap-2 sm:px-2 sm:py-1.5",
                   isActive
-                    ? "border-gold-400/55 bg-gold-400/[0.08] shadow-[0_0_24px_-10px_rgba(229,191,115,0.6)]"
+                    ? "border-[#FFA200]/65 bg-[#FFA200]/[0.09] shadow-[0_0_24px_-10px_rgba(255,162,0,0.55)]"
                     : isCleared
-                      ? "border-jade-400/25 bg-jade-500/[0.05]"
-                      : "border-white/[0.05] bg-white/[0.015]",
+                      ? "border-[#10D981]/30 bg-[#10D981]/[0.06]"
+                      : "border-white/[0.06] bg-[#161925]",
                 )}
               >
                 <span className="num w-6 shrink-0 text-center text-[11px] font-bold text-white/40">
@@ -363,8 +367,8 @@ export function TowerGame() {
                                 : showSafe
                                   ? "border-jade-400/20 bg-jade-500/[0.06] text-jade-300/60"
                                   : isActive
-                                    ? "border-gold-400/40 bg-ink-850 text-gold-200 hover:border-gold-300 hover:bg-gold-400/15"
-                                    : "border-white/[0.06] bg-black/35 text-white/20",
+                                    ? "border-[#FFA200]/50 bg-[#232738] text-[#FFA200] hover:border-[#FFA200] hover:bg-[#FFA200]/15"
+                                    : "border-white/[0.06] bg-[#11141E] text-white/25",
                         )}
                       >
                         {showTrap ? (

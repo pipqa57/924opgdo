@@ -11,6 +11,7 @@ interface BetPanelProps {
   stake: number;
   onStake: (v: number) => void;
   disabled?: boolean;
+  locked?: boolean;
   children?: ReactNode;
   footer?: ReactNode;
   title?: string;
@@ -32,6 +33,7 @@ export function BetPanel({
   stake,
   onStake,
   disabled,
+  locked = false,
   children,
   footer,
   title = "Ставка",
@@ -41,80 +43,93 @@ export function BetPanel({
   const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)));
 
   return (
-    <div className="surface p-4 sm:p-5">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="label mb-0">{title}</span>
-        <span
-          className="num truncate font-mono text-[11.5px] font-bold"
-          style={{ color: "var(--accent)" }}
-        >
-          {formatCoins(balance)} L
-        </span>
-      </div>
-      <AmountInput
-        value={stake}
-        onChange={(v) => onStake(clamp(v))}
-        min={min}
-        step={game.minBet}
-        suffix="монет"
-      />
-      <div
-        className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2"
-        data-mobile-action
-      >
-        <button
-          type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
-          onClick={() => {
-            onStake(clamp(stake / 2));
-            sfx.click();
-          }}
-        >
-          ½
-        </button>
-        <button
-          type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
-          onClick={() => {
-            onStake(clamp(stake * 2));
-            sfx.click();
-          }}
-        >
-          2×
-        </button>
-        <button
-          type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
-          onClick={() => {
-            onStake(min);
-            sfx.click();
-          }}
-        >
-          Мин
-        </button>
-        <button
-          type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
-          onClick={() => {
-            onStake(clamp(balance));
-            sfx.click();
-          }}
-        >
-          Макс
-        </button>
-      </div>
+    <div className="surface p-3 sm:p-5">
+      <div className="flex flex-col lg:block">
+        {/* На мобильном главная кнопка действия (Играть/Забрать/Крутить) идёт первой, сразу под полем */}
+        {footer && (
+          <div className="order-1 mb-2.5 lg:order-none lg:mb-0 lg:mt-4">
+            {footer}
+          </div>
+        )}
 
-      {children && (
-        <div className="mt-3.5 space-y-3 border-t border-[#F1F5FF]/10 pt-3.5">
-          {children}
+        <div className="order-2 lg:order-none">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="label mb-0">{title}</span>
+            <span className="num truncate font-mono text-[11.5px] font-bold text-[#FFA200]">
+              {formatCoins(balance)} L
+            </span>
+          </div>
+          <AmountInput
+            value={stake}
+            onChange={(v) => onStake(clamp(v))}
+            min={min}
+            step={game.minBet}
+            suffix="монет"
+            disabled={locked}
+          />
+          <div
+            className="mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:grid-cols-4 sm:gap-2"
+            data-mobile-action
+          >
+            <button
+              type="button"
+              disabled={locked}
+              className="btn-soft tap py-1.5 text-[12px] font-semibold sm:py-1.5 sm:text-[11.5px]"
+              onClick={() => {
+                onStake(clamp(stake / 2));
+                sfx.click();
+              }}
+            >
+              ½
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              className="btn-soft tap py-1.5 text-[12px] font-semibold sm:py-1.5 sm:text-[11.5px]"
+              onClick={() => {
+                onStake(clamp(stake * 2));
+                sfx.click();
+              }}
+            >
+              2×
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              className="btn-soft tap py-1.5 text-[12px] font-semibold sm:py-1.5 sm:text-[11.5px]"
+              onClick={() => {
+                onStake(min);
+                sfx.click();
+              }}
+            >
+              Мин
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              className="btn-soft tap py-1.5 text-[12px] font-semibold sm:py-1.5 sm:text-[11.5px]"
+              onClick={() => {
+                onStake(clamp(balance));
+                sfx.click();
+              }}
+            >
+              Макс
+            </button>
+          </div>
+          {!locked && stake > balance && (
+            <p className="mt-2 text-[11px] font-medium text-ruby-400">
+              Недостаточно монет для этой ставки
+            </p>
+          )}
+          {disabled && !locked && stake <= balance && null}
         </div>
-      )}
-      {footer && <div className="mt-4">{footer}</div>}
-      {disabled && stake > balance && (
-        <p className="mt-2 text-[11px] font-medium text-ruby-400">
-          Недостаточно монет для этой ставки
-        </p>
-      )}
+
+        {children && (
+          <div className="order-3 mt-3 space-y-2.5 border-t border-white/[0.08] pt-3 lg:order-none lg:mt-3.5 lg:space-y-3 lg:pt-3.5">
+            {children}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -138,7 +153,7 @@ export function Field({
       </div>
       {children}
       {hint && (
-        <p className="mt-1 text-[10.5px] leading-snug text-[#F1F5FF]/45">
+        <p className="mt-1 text-[10.5px] leading-snug text-[#8F96B2]">
           {hint}
         </p>
       )}
@@ -176,19 +191,11 @@ export function OptionRow<T extends string | number>({
               onChange(o.value);
             }}
             className={cn(
-              "tap h-9 rounded-xl border text-[12px] font-semibold transition-all disabled:opacity-40",
+              "tap h-9 rounded-xl border text-[12px] font-bold transition-all disabled:opacity-40",
               active
-                ? "text-[#F1F5FF]"
-                : "border-[#F1F5FF]/12 bg-[#141B2D] text-[#F1F5FF]/60 hover:border-[#F1F5FF]/28 hover:text-white",
+                ? "border-[#FFA200] bg-[#FFA200] text-[#140D02] shadow-[0_4px_12px_-4px_rgba(255,162,0,0.65)]"
+                : "border-white/10 bg-[#232738] text-[#C5CCE2] hover:border-white/25 hover:text-white",
             )}
-            style={
-              active
-                ? {
-                    borderColor: "var(--accent)",
-                    backgroundColor: "rgba(var(--accent-rgb), 0.16)",
-                  }
-                : {}
-            }
           >
             {o.label}
           </button>
@@ -215,7 +222,7 @@ export function ResultBadge({
       className={cn(
         "flex items-center justify-between rounded-xl border px-3.5 py-2.5",
         won
-          ? "border-[#10E88A]/45 bg-[#10E88A]/12"
+          ? "border-[#10D981]/45 bg-[#10D981]/12"
           : "border-ruby-400/40 bg-ruby-500/10",
       )}
     >
@@ -223,13 +230,13 @@ export function ResultBadge({
         <p
           className={cn(
             "text-[13px] font-bold",
-            won ? "text-[#10E88A]" : "text-ruby-400",
+            won ? "text-[#10D981]" : "text-ruby-400",
           )}
         >
           {extra ?? (won ? "Победа" : "Поражение")}
         </p>
         {multiplier !== undefined && (
-          <p className="num font-mono text-[11px] text-[#F1F5FF]/60">
+          <p className="num font-mono text-[11px] text-[#8F96B2]">
             Множитель ×{multiplier.toFixed(2)}
           </p>
         )}
@@ -237,8 +244,8 @@ export function ResultBadge({
       {payout !== undefined && (
         <span
           className={cn(
-            "num font-display text-lg font-bold",
-            won ? "text-[#10E88A]" : "text-[#F1F5FF]/50",
+            "num font-display text-lg font-extrabold",
+            won ? "text-[#10D981]" : "text-[#8F96B2]",
           )}
         >
           {won ? "+" : ""}
@@ -265,7 +272,7 @@ export function CollapseSection({
       <button
         type="button"
         onClick={onToggle}
-        className="tap flex w-full items-center justify-between px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F1F5FF]/75 hover:text-white"
+        className="tap flex w-full items-center justify-between px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C5CCE2] hover:text-white"
       >
         {title}
         <ChevronDown
@@ -274,7 +281,7 @@ export function CollapseSection({
         />
       </button>
       {open && (
-        <div className="border-t border-[#F1F5FF]/10 p-4">{children}</div>
+        <div className="border-t border-white/[0.08] p-4">{children}</div>
       )}
     </div>
   );

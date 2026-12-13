@@ -14,9 +14,11 @@ import {
   LayoutGrid,
   Menu,
   MessageSquare,
+  Music,
   Plus,
   Search,
   Settings,
+  Shirt,
   Sparkles,
   TrendingUp,
   Trophy,
@@ -27,13 +29,15 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "./Logo";
+import { FoxLogo3D } from "./FoxLogo3D";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { levelFromXp, vipTierForLevel } from "@/data/achievements";
 import { GAMES } from "@/data/games";
+import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
 import { pick } from "@/lib/rng";
 import { GameArt } from "./GameArt";
-import { sfx } from "@/lib/sound";
+import { sfx, unlockAudio } from "@/lib/sound";
 import { DepositModal } from "@/features/wallet/DepositModal";
 import { AnimatedCoins } from "./ui";
 
@@ -64,6 +68,11 @@ export function Header({
   const achievements = useStore((s) => s.achievements);
   const favorites = useStore((s) => s.favorites);
   const xp = useStore((s) => s.xp);
+  const foxEquipped = useStore((s) => s.foxWardrobe?.equipped);
+  const foxCashbackPct = useMemo(
+    () => foxCashbackFromEquipped(foxEquipped),
+    [foxEquipped],
+  );
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -105,9 +114,9 @@ export function Header({
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#161925]/95 pt-safe backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between gap-2.5 px-3 sm:h-[70px] sm:px-5 lg:px-6">
-          {/* ЗОНА 1: Меню + Логотип с реальной анимированной 3D лисой */}
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex h-14 max-w-[1920px] items-center justify-between gap-2 px-2.5 sm:h-[70px] sm:gap-2.5 sm:px-5 lg:px-6">
+          {/* ЗОНА 1: Меню + Логотип */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               aria-label="Ещё разделы"
@@ -115,9 +124,9 @@ export function Header({
                 sfx.click();
                 onMenu();
               }}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#D6DDF0] active:bg-[#2B3045] lg:hidden"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#D6DDF0] active:bg-[#2B3045] sm:h-10 sm:w-10 lg:hidden"
             >
-              <Menu size={19} />
+              <Menu size={18} />
             </button>
 
             <Link
@@ -129,11 +138,7 @@ export function Header({
               className="flex shrink-0 items-center"
               aria-label="LUMEN — на главную"
             >
-              <Logo
-                size={46}
-                celebrateKey={foxCelebrate}
-                textClassName="hidden sm:block"
-              />
+              <Logo compact />
             </Link>
           </div>
 
@@ -172,7 +177,7 @@ export function Header({
           </nav>
 
           {/* ЗОНА 3: Случайная игра, Поиск, Касса (Пополнение) и Чат */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={launchRandomGame}
@@ -189,21 +194,21 @@ export function Header({
               onClick={() => setSearchOpen(true)}
               aria-label="Поиск игр"
               title="Поиск (/)"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#B6BFE0] transition-colors hover:border-[#FFA200]/55 hover:text-white"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#B6BFE0] transition-colors hover:border-[#FFA200]/55 hover:text-white sm:h-10 sm:w-10"
             >
-              <Search size={17} />
+              <Search size={16} />
             </button>
 
             <div className="flex items-center rounded-xl border border-white/12 bg-[#1F2333] p-0.5 shadow-inset">
               <Link
                 to="/wallet"
                 aria-label={`Баланс ${formatCoins(balance)} виртуальных монет`}
-                className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3"
+                className="flex items-center gap-1.5 px-2 py-1 sm:px-3"
               >
                 <span className="grid h-5 w-5 place-items-center rounded-md bg-[#FFA200] font-mono text-[10px] font-black text-[#140D02]">
                   L
                 </span>
-                <span className="num max-w-[76px] truncate font-mono text-[13px] font-extrabold tracking-tight text-white sm:max-w-[132px] sm:text-[14px]">
+                <span className="num max-w-[66px] truncate font-mono text-[12.5px] font-extrabold tracking-tight text-white sm:max-w-[132px] sm:text-[14px]">
                   {settings.hideBalance ? (
                     "••••••"
                   ) : (
@@ -247,6 +252,36 @@ export function Header({
             <button
               type="button"
               onClick={() => {
+                unlockAudio();
+                sfx.click();
+                updateSettings({
+                  musicEnabled: !(settings.musicEnabled ?? true),
+                });
+              }}
+              aria-label={
+                (settings.musicEnabled ?? true)
+                  ? "Выключить музыку пианино"
+                  : "Включить музыку пианино"
+              }
+              aria-pressed={settings.musicEnabled ?? true}
+              title={
+                (settings.musicEnabled ?? true)
+                  ? "Музыка: пианино вкл"
+                  : "Музыка: выкл"
+              }
+              className={cn(
+                "hidden h-10 w-10 shrink-0 place-items-center rounded-xl border transition-colors sm:grid",
+                (settings.musicEnabled ?? true)
+                  ? "border-[#FFA200]/45 bg-[#FFA200]/14 text-[#FFA200] hover:bg-[#FFA200]/22"
+                  : "border-white/10 bg-[#212536] text-[#8F96B2] hover:border-white/25 hover:text-white",
+              )}
+            >
+              <Music size={16} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 sfx.click();
                 onToggleChat();
               }}
@@ -268,15 +303,18 @@ export function Header({
                 type="button"
                 onClick={() => {
                   sfx.click();
+                  setFoxCelebrate((c) => c + 1);
                   setMenuOpen((v) => !v);
                 }}
-                className="flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-[#212536] px-2 transition-colors hover:border-[#FFA200]/55"
+                className="flex h-10 items-center gap-2 rounded-xl border border-[#FFA200]/35 bg-[#212536] pl-0.5 pr-2 transition-colors hover:border-[#FFA200]/70"
                 aria-expanded={menuOpen}
                 aria-label="Меню аккаунта"
               >
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#2D3248] text-base">
-                  {profile.avatar}
-                </span>
+                <FoxLogo3D
+                  size={36}
+                  celebrateKey={foxCelebrate}
+                  className="rounded-[10px] border-0 shadow-none"
+                />
                 <span className="hidden max-w-[84px] truncate text-left text-[12.5px] font-bold text-white 2xl:block">
                   {profile.nickname}
                 </span>
@@ -339,6 +377,15 @@ export function Header({
                       {[
                         { to: "/profile", label: "Профиль", icon: User },
                         {
+                          to: "/fox-shop",
+                          label: "Магазин лисы",
+                          icon: Shirt,
+                          badge:
+                            foxCashbackPct > 0
+                              ? `+${foxCashbackPct}%`
+                              : undefined,
+                        },
+                        {
                           to: "/wallet",
                           label: "Касса и кошелёк",
                           icon: Wallet,
@@ -368,6 +415,11 @@ export function Header({
                         >
                           <item.icon size={15} className="text-[#8F96B2]" />
                           {item.label}
+                          {item.badge && (
+                            <span className="num ml-auto rounded-md bg-[#10D981]/15 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-[#10D981]">
+                              {item.badge}
+                            </span>
+                          )}
                           {item.count !== undefined && item.count > 0 && (
                             <span className="num ml-auto rounded-md bg-[#FFA200]/15 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-[#FFA200]">
                               {item.count}
@@ -390,6 +442,27 @@ export function Header({
                           <VolumeX size={15} className="text-[#8F96B2]" />
                         )}
                         Звук: {settings.soundEnabled ? "Вкл" : "Выкл"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          unlockAudio();
+                          updateSettings({
+                            musicEnabled: !(settings.musicEnabled ?? true),
+                          });
+                        }}
+                        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold text-[#D6DDF0] transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Music
+                          size={15}
+                          className={
+                            (settings.musicEnabled ?? true)
+                              ? "text-[#FFA200]"
+                              : "text-[#8F96B2]"
+                          }
+                        />
+                        Музыка (пианино):{" "}
+                        {(settings.musicEnabled ?? true) ? "Вкл" : "Выкл"}
                       </button>
                       <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#FFA200]/30 bg-[#FFA200]/10 px-3 py-2.5">
                         <div>

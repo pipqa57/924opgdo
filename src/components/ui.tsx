@@ -249,7 +249,7 @@ export function AmountInput({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 rounded-xl border border-[rgba(186,206,255,0.18)] bg-[#080B14] px-1.5 transition-all focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(var(--accent-rgb),0.14)]",
+        "flex items-center gap-1 rounded-xl border border-white/12 bg-[#13151F] px-1.5 transition-all focus-within:border-[#FFA200] focus-within:shadow-[0_0_0_3px_rgba(255,162,0,0.16)]",
         disabled && "opacity-50",
         className,
       )}
@@ -264,7 +264,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-[#B6C3E6]/70 hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-[#8F96B2] hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
       >
         <Minus size={14} />
       </button>
@@ -284,7 +284,7 @@ export function AmountInput({
           }}
           className="num w-full bg-transparent py-2.5 text-center font-mono text-[15px] font-bold text-white outline-none"
         />
-        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 font-mono text-[10px] sm:text-[9px] uppercase tracking-wider text-[#9EB0DB]/55">
+        <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 font-mono text-[10px] sm:text-[9px] uppercase tracking-wider text-[#8F96B2]/65">
           {suffix}
         </span>
       </div>
@@ -299,7 +299,7 @@ export function AmountInput({
           setText(String(next));
           sfx.click();
         }}
-        className="grid h-9 w-8 place-items-center rounded-lg text-[#B6C3E6]/70 hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
+        className="grid h-9 w-8 place-items-center rounded-lg text-[#8F96B2] hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
       >
         <Plus size={14} />
       </button>
@@ -331,8 +331,8 @@ export function Toggle({
       className={cn(
         "relative h-7 w-12 shrink-0 rounded-full border transition-all duration-150",
         checked
-          ? "border-accent bg-accent shadow-[0_0_14px_-2px_rgba(var(--accent-rgb),0.6)]"
-          : "border-[rgba(186,206,255,0.22)] bg-[#090C16]",
+          ? "border-[#FFA200] bg-[#FFA200] shadow-[0_0_14px_-2px_rgba(255,162,0,0.6)]"
+          : "border-white/15 bg-[#13151F]",
       )}
     >
       <motion.span
@@ -340,7 +340,7 @@ export function Toggle({
         transition={{ type: "spring", stiffness: 520, damping: 34 }}
         className={cn(
           "absolute top-0.5 h-5 w-5 rounded-full shadow-sm",
-          checked ? "left-[24px] bg-[#04170E]" : "left-0.5 bg-[#D6E0FA]/80",
+          checked ? "left-[24px] bg-[#140D02]" : "left-0.5 bg-[#C5CCE2]",
         )}
       />
     </button>
@@ -365,7 +365,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "scrollbar-none inline-flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl border border-[rgba(186,206,255,0.14)] bg-[#080B14] p-1",
+        "scrollbar-none inline-flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl border border-white/10 bg-[#13151F] p-1",
         className,
       )}
     >
@@ -385,8 +385,8 @@ export function Segmented<T extends string>({
                 ? "h-9 px-3 text-[11.5px]"
                 : "h-9 px-4 text-[12.5px]",
               active
-                ? "bg-accent text-[#04170E] shadow-[0_4px_14px_-4px_rgba(var(--accent-rgb),0.65)]"
-                : "text-[#B6C3E6]/70 hover:bg-white/[0.04] hover:text-white",
+                ? "bg-[#FFA200] text-[#140D02] shadow-[0_4px_14px_-4px_rgba(255,162,0,0.65)]"
+                : "text-[#8F96B2] hover:bg-white/[0.05] hover:text-white",
             )}
           >
             <span className="relative z-10">{o.label}</span>
@@ -414,18 +414,18 @@ export function StatTile({
 }) {
   const tones = {
     neutral: "text-white",
-    jade: "text-jade-300",
-    gold: "text-gold-300",
+    jade: "text-[#10D981]",
+    gold: "text-[#FFA200]",
     ruby: "text-ruby-400",
     orchid: "text-orchid-300",
   };
   return (
     <div className="surface px-4 py-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#9EB0DB]">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#8F96B2]">
           {label}
         </span>
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/[0.05] text-[#D6E0FA]/70">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/[0.06] text-[#C5CCE2]">
           {icon}
         </span>
       </div>
@@ -438,7 +438,7 @@ export function StatTile({
         {value}
       </div>
       {hint && (
-        <div className="mt-1 font-mono text-[10.5px] text-[#9EB0DB]/70">
+        <div className="mt-1 font-mono text-[10.5px] text-[#8F96B2]/80">
           {hint}
         </div>
       )}
@@ -510,7 +510,7 @@ export function CoinAmount({
   return (
     <span className={cn("num inline-flex items-center gap-1.5", className)}>
       {showIcon && (
-        <span className="grid h-4 w-4 place-items-center rounded-md bg-accent font-mono text-[10px] font-black text-[#04170E]">
+        <span className="grid h-4 w-4 place-items-center rounded-md bg-[#FFA200] font-mono text-[10px] font-black text-[#140D02]">
           L
         </span>
       )}
@@ -535,13 +535,13 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-[rgba(186,206,255,0.18)] bg-[#141A2B] text-[#9EB0DB]">
+      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-white/12 bg-[#232738] text-[#8F96B2]">
         {icon}
       </div>
       <div>
         <p className="font-display text-base font-bold text-white">{title}</p>
         {hint && (
-          <p className="mt-1 max-w-xs text-xs text-[#9EB0DB]">{hint}</p>
+          <p className="mt-1 max-w-xs text-xs text-[#8F96B2]">{hint}</p>
         )}
       </div>
       {action}

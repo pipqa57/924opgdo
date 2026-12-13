@@ -138,6 +138,7 @@ export function HiLoGame() {
   const betIdRef = useRef<string | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const roundStakeRef = useRef(stake);
 
   useEffect(() => {
     return () => {
@@ -153,7 +154,8 @@ export function HiLoGame() {
     [currentCard.rank],
   );
 
-  const currentPayout = Math.round(stake * multiplier * 100) / 100;
+  const activeStake = phase === "playing" ? roundStakeRef.current : stake;
+  const currentPayout = Math.round(activeStake * multiplier * 100) / 100;
 
   const startRound = () => {
     if (phase === "playing") return;
@@ -169,6 +171,7 @@ export function HiLoGame() {
     const res = startBet(game.id, stake);
     if (!res.ok || !res.betId) return;
     betIdRef.current = res.betId;
+    roundStakeRef.current = stake;
     const starter = drawSingleCard();
     setCurrentCard(starter);
     setTrail([{ card: starter }]);
@@ -227,7 +230,7 @@ export function HiLoGame() {
     if (phase !== "playing" || steps === 0 || !betIdRef.current) return;
     const betId = betIdRef.current;
     betIdRef.current = null;
-    const payout = Math.round(stake * multiplier * 100) / 100;
+    const payout = Math.round(roundStakeRef.current * multiplier * 100) / 100;
     const mult = Math.round(multiplier * 100) / 100;
     setPhase("cashed");
     setLastResult({ won: true, payout, multiplier: mult });
@@ -285,7 +288,8 @@ export function HiLoGame() {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.min(max, v))}
-            disabled={phase !== "playing" && stake > balance}
+            locked={phase === "playing"}
+            disabled={phase === "playing" || stake > balance}
             footer={
               phase === "playing" ? (
                 <div className="space-y-2">
@@ -353,14 +357,14 @@ export function HiLoGame() {
         </>
       }
     >
-      <div className="relative overflow-hidden rounded-2xl border border-gold-400/20 bg-gradient-to-b from-[#130f1a] via-[#0b0910] to-[#070609] p-4 sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] p-3 sm:p-6">
         {/* Верхняя лента показателей */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-gold-400/15 pb-3">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2 sm:mb-4 sm:pb-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
-              Дуэль карт · Hi-Lo
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFA200]">
+              LUMEN CASINO · HI-LO
             </p>
-            <p className="num font-display text-xl font-extrabold text-white">
+            <p className="num font-display text-lg font-extrabold text-white sm:text-xl">
               {phase === "playing"
                 ? `Банк ${formatCoins(currentPayout)}`
                 : "Выберите ставку и начните серию"}
@@ -379,20 +383,42 @@ export function HiLoGame() {
                 <RefreshCw size={13} /> Новая карта
               </button>
             )}
-            <span className="num rounded-lg border border-gold-400/25 bg-gold-400/10 px-2.5 py-1 text-[12px] font-bold text-gold-200">
+            <span className="num rounded-lg border border-[#FFA200]/30 bg-[#FFA200]/10 px-2.5 py-1 text-[12px] font-bold text-[#FFA200]">
               {formatMultiplier(multiplier)}
             </span>
           </div>
         </div>
 
+        {/* Шкала вероятностей Выше / Ниже */}
+        <div className="mb-3 sm:mb-5">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold sm:mb-1.5">
+            <span className="text-[#10D981]">
+              {odds.highShort} · {(odds.highChance * 100).toFixed(0)}%
+            </span>
+            <span className="text-rose-400">
+              {odds.lowShort} · {(odds.lowChance * 100).toFixed(0)}%
+            </span>
+          </div>
+          <div className="flex h-2 overflow-hidden rounded-full bg-[#232738]">
+            <div
+              className="bg-[#10D981] transition-all duration-300"
+              style={{ width: `${odds.highChance * 100}%` }}
+            />
+            <div
+              className="bg-rose-500 transition-all duration-300"
+              style={{ width: `${odds.lowChance * 100}%` }}
+            />
+          </div>
+        </div>
+
         {/* Центральная карта и кнопки прогноза */}
-        <div className="grid items-center gap-5 sm:grid-cols-[1fr_auto_1fr]">
+        <div className="grid items-center gap-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-5">
           <button
             type="button"
             disabled={phase !== "playing"}
             onClick={() => handleGuess("high")}
             className={cn(
-              "tap group flex min-h-[78px] flex-col items-center justify-center rounded-2xl border p-4 text-center transition-all",
+              "tap group flex min-h-[56px] flex-col items-center justify-center rounded-2xl border p-2.5 text-center transition-all sm:min-h-[78px] sm:p-4",
               phase === "playing"
                 ? "border-jade-400/35 bg-jade-500/[0.08] hover:border-jade-400/70 hover:bg-jade-500/15 active:scale-[0.98]"
                 : "border-white/[0.06] bg-white/[0.02] opacity-45",
@@ -437,7 +463,7 @@ export function HiLoGame() {
             disabled={phase !== "playing"}
             onClick={() => handleGuess("low")}
             className={cn(
-              "tap group flex min-h-[78px] flex-col items-center justify-center rounded-2xl border p-4 text-center transition-all",
+              "tap group flex min-h-[56px] flex-col items-center justify-center rounded-2xl border p-2.5 text-center transition-all sm:min-h-[78px] sm:p-4",
               phase === "playing"
                 ? "border-ruby-400/35 bg-ruby-500/[0.08] hover:border-ruby-400/70 hover:bg-ruby-500/15 active:scale-[0.98]"
                 : "border-white/[0.06] bg-white/[0.02] opacity-45",
@@ -461,7 +487,7 @@ export function HiLoGame() {
         </div>
 
         {/* История карт текущей серии */}
-        <div className="mt-6 border-t border-gold-400/15 pt-3">
+        <div className="mt-3 border-t border-gold-400/15 pt-2.5 sm:mt-6 sm:pt-3">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
             История карт в раунде
           </p>

@@ -105,15 +105,15 @@ export function AchievementsPage() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-4 pb-12 sm:px-6 lg:px-8">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#F1F5FF]/10 pb-4">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
-          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#FF6B2B]">
+          <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#FFA200]">
             Коллекция почёта
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F5F7FC] sm:text-3xl">
             <Trophy size={22} style={{ color: "var(--accent)" }} /> Достижения
           </h1>
-          <p className="mt-0.5 text-[12px] text-[#F1F5FF]/55">
+          <p className="mt-0.5 text-[12px] text-[#8F96B2]">
             Открыто {unlockedCount} из {ACHIEVEMENTS.length} · награды{" "}
             {formatCoins(earnedRewards)} / {formatCoins(totalRewards)}
           </p>
@@ -136,22 +136,22 @@ export function AchievementsPage() {
       <div className="surface-gold mt-5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-[#F1F5FF]/18 bg-[#090D18]">
+            <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-white/15 bg-[#151824]">
               <span
                 className="font-display text-2xl font-extrabold"
                 style={{ color: "var(--accent)" }}
               >
                 {level.level}
               </span>
-              <span className="absolute -bottom-2 rounded-lg border border-[#F1F5FF]/18 bg-[#070910] px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#F1F5FF]/75">
+              <span className="absolute -bottom-2 rounded-lg border border-white/15 bg-[#13151F] px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#C5CCE2]">
                 уровень
               </span>
             </div>
             <div>
-              <p className="font-display text-[15.5px] font-bold text-[#F1F5FF]">
+              <p className="font-display text-[15.5px] font-bold text-[#F5F7FC]">
                 Зал трофеев · Прогресс уровня
               </p>
-              <p className="num font-mono text-[12px] text-[#F1F5FF]/60">
+              <p className="num font-mono text-[12px] text-[#8F96B2]">
                 {formatCoins(xp)} XP · до {level.level + 1} уровня{" "}
                 {formatCoins(
                   Math.max(0, totalXpForLevel(level.level + 1) - xp),
@@ -161,11 +161,11 @@ export function AchievementsPage() {
             </div>
           </div>
           <div className="w-full max-w-xs">
-            <div className="mb-1 flex justify-between font-mono text-[10.5px] text-[#F1F5FF]/55">
+            <div className="mb-1 flex justify-between font-mono text-[10.5px] text-[#8F96B2]">
               <span>{level.current}</span>
               <span>{level.needed}</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-[#192338]">
+            <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.max(2, level.progress * 100)}%` }}
@@ -174,7 +174,7 @@ export function AchievementsPage() {
                 style={{ backgroundColor: "var(--accent)" }}
               />
             </div>
-            <p className="mt-1 text-[10.5px] text-[#F1F5FF]/45">
+            <p className="mt-1 text-[10.5px] text-[#8F96B2]">
               XP начисляется за каждую ставку и победу
             </p>
           </div>
@@ -198,8 +198,8 @@ export function AchievementsPage() {
               className={cn(
                 "rounded-2xl border p-4 transition-colors",
                 isUnlocked
-                  ? "border-[#F1F5FF]/20 bg-[#12192A]"
-                  : "border-[#F1F5FF]/10 bg-[#0B0F1A]",
+                  ? "border-[#FFA200]/35 bg-[#1B1E2B]"
+                  : "border-white/[0.08] bg-[#151824]",
               )}
             >
               <div className="flex items-start gap-3">
@@ -208,12 +208,12 @@ export function AchievementsPage() {
                     "grid h-11 w-11 shrink-0 place-items-center rounded-xl border",
                     isUnlocked
                       ? "border-transparent"
-                      : "border-[#F1F5FF]/12 bg-[#141B2D]",
+                      : "border-white/10 bg-[#232738]",
                   )}
                   style={
                     isUnlocked
                       ? { background: `${tier.color}22`, color: tier.color }
-                      : { color: "rgba(241,245,255,0.35)" }
+                      : { color: "rgba(143,150,178,0.65)" }
                   }
                 >
                   {isUnlocked ? <Icon size={19} /> : <Lock size={16} />}
@@ -223,7 +223,7 @@ export function AchievementsPage() {
                     <p
                       className={cn(
                         "truncate font-display text-[13.5px] font-bold",
-                        isUnlocked ? "text-[#F1F5FF]" : "text-[#F1F5FF]/70",
+                        isUnlocked ? "text-[#F5F7FC]" : "text-[#C5CCE2]",
                       )}
                     >
                       {a.title}
@@ -235,7 +235,7 @@ export function AchievementsPage() {
                       {tier.label}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[#F1F5FF]/50">
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#8F96B2]">
                     {a.description}
                   </p>
                 </div>
@@ -243,7 +243,7 @@ export function AchievementsPage() {
 
               <div className="mt-3">
                 <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-                  <span className="text-[#F1F5FF]/50">
+                  <span className="text-[#8F96B2]">
                     {isUnlocked
                       ? "Получено"
                       : `${formatCoins(Math.min(current, a.goal), { compact: true })} / ${formatCoins(a.goal, { compact: true })}`}
@@ -251,7 +251,7 @@ export function AchievementsPage() {
                   <span
                     className="num font-semibold"
                     style={{
-                      color: isUnlocked ? tier.color : "rgba(241,245,255,0.5)",
+                      color: isUnlocked ? tier.color : "rgba(143,150,178,0.8)",
                     }}
                   >
                     {isUnlocked
@@ -259,28 +259,28 @@ export function AchievementsPage() {
                       : `${Math.round(progress * 100)}%`}
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-[#192338]">
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${Math.max(2, progress * 100)}%`,
                       background: isUnlocked
                         ? tier.color
-                        : "rgba(241,245,255,0.25)",
+                        : "rgba(143,150,178,0.35)",
                     }}
                   />
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center gap-2 border-t border-[#F1F5FF]/10 pt-2.5 font-mono text-[10.5px]">
-                <span className="flex items-center gap-1 font-semibold text-[#FFC145]">
+              <div className="mt-3 flex items-center gap-2 border-t border-white/[0.08] pt-2.5 font-mono text-[10.5px]">
+                <span className="flex items-center gap-1 font-semibold text-[#FFA200]">
                   <Gem size={11} /> {formatCoins(a.reward)}
                 </span>
-                <span className="flex items-center gap-1 font-semibold text-[#B47EFF]">
+                <span className="flex items-center gap-1 font-semibold text-[#9F88FF]">
                   <TrendingUp size={11} /> {a.xp} XP
                 </span>
                 {isUnlocked && (
-                  <span className="ml-auto flex items-center gap-1 text-[10px] font-bold text-[#10E88A]">
+                  <span className="ml-auto flex items-center gap-1 text-[10px] font-bold text-[#10D981]">
                     <Check size={11} /> открыто
                   </span>
                 )}

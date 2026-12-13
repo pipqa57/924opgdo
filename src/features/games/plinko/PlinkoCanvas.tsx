@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 export interface FallingBall {
   id: string;
   bucket: number;
+  steps: (0 | 1)[];
   startedAt: number;
   duration: number;
 }
@@ -16,12 +17,13 @@ interface Props {
   accent: string;
 }
 
-const BUCKET_COLORS = [
-  ["#F3DBA2", "#C99B44"],
-  ["#FB7185", "#9F1239"],
-];
+const BUCKET_COLORS = {
+  high: ["#FFA200", "#D97706"],
+  mid: ["#10D981", "#059669"],
+  low: ["#EF4444", "#991B1B"],
+};
 
-/** Доска Plinko на canvas: шлейф шаров, вспышки штырьков при касании, отдача корзин. */
+/** Доска Plinko с настоящей порядовой физикой отскока от штырьков в точную корзину. */
 export function PlinkoCanvas({
   rows,
   buckets,
@@ -78,18 +80,18 @@ export function PlinkoCanvas({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const paddingX = Math.min(34, w * 0.06);
-      const top = 30;
-      const bucketH = Math.min(46, Math.max(30, h * 0.11));
-      const bucketArea = h - bucketH - 14;
-      const pegAreaTop = top + 12;
-      const pegAreaBottom = bucketArea - 16;
-      const rowGap = (pegAreaBottom - pegAreaTop) / rows;
-      const spacing = (w - paddingX * 2) / (rows + 3);
+      const paddingX = Math.min(28, w * 0.05);
+      const top = 26;
+      const bucketH = Math.min(44, Math.max(28, h * 0.1));
+      const bucketArea = h - bucketH - 12;
+      const pegAreaTop = top + 14;
+      const pegAreaBottom = bucketArea - 18;
+      const rowGap = (pegAreaBottom - pegAreaTop) / Math.max(1, rows - 1);
+      const spacing = (w - paddingX * 2) / (rows + 2);
       const centerX = w / 2;
 
-      const bucketW = (w - paddingX * 2) / buckets;
-      const bucketX = (i: number) => paddingX + bucketW * (i + 0.5);
+      const bucketW = spacing * 0.92;
+      const bucketX = (i: number) => centerX + (i - rows / 2) * spacing;
 
       const pegPositions: { x: number; y: number; row: number; key: string }[] =
         [];
@@ -102,21 +104,30 @@ export function PlinkoCanvas({
         }
       }
 
-      // Свечение у точки сброса (шампанская латунь)
-      const grad = ctx.createRadialGradient(centerX, 4, 0, centerX, 4, w * 0.52);
-      grad.addColorStop(0, "rgba(229,191,115,0.16)");
-      grad.addColorStop(0.5, "rgba(0,229,138,0.06)");
-      grad.addColorStop(1, "rgba(7,6,9,0)");
+      // Свечение точки запуска сверху
+      const grad = ctx.createRadialGradient(centerX, 6, 0, centerX, 6, w * 0.48);
+      grad.addColorStop(0, "rgba(255,162,0,0.18)");
+      grad.addColorStop(0.55, "rgba(16,217,129,0.06)");
+      grad.addColorStop(1, "rgba(19,21,31,0)");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, pegAreaTop + 68);
+      ctx.fillRect(0, 0, w, pegAreaTop + 60);
+
+      // Воронка старта сверху
+      ctx.beginPath();
+      ctx.arc(centerX, 14, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,162,0,0.28)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,162,0,0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
       const now = performance.now();
 
-      // Штырьки со вспышками при касании шаром
+      // Штырьки пирамиды
       for (const p of pegPositions) {
         const flashAt = pegFlashRef.current.get(p.key);
         const flash =
-          flashAt !== undefined ? Math.max(0, 1 - (now - flashAt) / 360) : 0;
+          flashAt !== undefined ? Math.max(0, 1 - (now - flashAt) / 340) : 0;
         if (flashAt !== undefined && flash <= 0) {
           pegFlashRef.current.delete(p.key);
         }
@@ -124,47 +135,48 @@ export function PlinkoCanvas({
         if (flash > 0) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, 4 + flash * 8, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(251,240,209,${flash * 0.5})`;
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = `rgba(255,162,0,${flash * 0.65})`;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
         }
 
-        const fade = 0.42 + (p.row / rows) * 0.48;
+        const fade = 0.45 + (p.row / rows) * 0.45;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.7 + flash * 0.9, 0, Math.PI * 2);
         ctx.fillStyle =
           flash > 0
-            ? `rgba(255,248,225,${0.7 + flash * 0.3})`
-            : `rgba(229,191,115,${fade * 0.72})`;
+            ? "#FFA200"
+            : `rgba(224,230,248,${fade * 0.8})`;
         ctx.fill();
       }
 
-      // Корзины
+      // Корзины множителей
       for (let i = 0; i < buckets; i++) {
-        const x = paddingX + bucketW * i;
+        const cx = bucketX(i);
         const y = bucketArea;
         const m = multipliers[i] ?? 1;
-        const isHigh = m >= 2;
+        const isHigh = m >= 3;
         const isLow = m < 1;
         const hitAt = hitBucketsRef.current.get(i);
         const hitPulse =
-          hitAt !== undefined ? Math.max(0, 1 - (now - hitAt) / 520) : 0;
+          hitAt !== undefined ? Math.max(0, 1 - (now - hitAt) / 480) : 0;
         if (hitAt !== undefined && hitPulse <= 0) {
           hitBucketsRef.current.delete(i);
         }
 
         const base = isHigh
-          ? BUCKET_COLORS[0]
+          ? BUCKET_COLORS.high
           : isLow
-            ? BUCKET_COLORS[1]
-            : ["#3B3347", "#1C1824"];
+            ? BUCKET_COLORS.low
+            : BUCKET_COLORS.mid;
         const bg = ctx.createLinearGradient(0, y, 0, y + bucketH);
-        bg.addColorStop(0, `${base[0]}${isHigh || isLow ? "45" : "35"}`);
-        bg.addColorStop(1, `${base[1]}${isHigh || isLow ? "1e" : "14"}`);
+        bg.addColorStop(0, `${base[0]}55`);
+        bg.addColorStop(1, `${base[1]}25`);
+
         const radius = 6;
-        const bx = x + 1.5;
-        const bw = bucketW - 3;
-        const pressY = hitPulse * 3.5;
+        const bx = cx - bucketW / 2;
+        const bw = bucketW;
+        const pressY = hitPulse * 4;
         ctx.beginPath();
         ctx.moveTo(bx + radius, y + pressY);
         ctx.lineTo(bx + bw - radius, y + pressY);
@@ -185,10 +197,8 @@ export function PlinkoCanvas({
         ctx.fill();
         ctx.strokeStyle =
           hitPulse > 0
-            ? `rgba(251,240,209,${0.45 + hitPulse * 0.55})`
-            : isHigh || isLow
-              ? `${base[0]}68`
-              : "rgba(229,191,115,0.14)";
+            ? `rgba(255,255,255,${0.55 + hitPulse * 0.45})`
+            : `${base[0]}85`;
         ctx.lineWidth = hitPulse > 0 ? 1.8 : 1;
         ctx.stroke();
 
@@ -197,17 +207,17 @@ export function PlinkoCanvas({
             ? `${Math.round(m)}×`
             : `${Number(m.toFixed(m < 10 ? 2 : 1))}×`;
         ctx.fillStyle = isHigh
-          ? base[0]
+          ? "#FFD675"
           : isLow
-            ? "#FDA4AF"
-            : "rgba(244,239,230,0.72)";
-        ctx.font = `700 ${Math.max(8, Math.min(11, bucketW * 0.36))}px Inter, sans-serif`;
+            ? "#FCA5A5"
+            : "#6EE7B7";
+        ctx.font = `800 ${Math.max(7.5, Math.min(10.5, bucketW * 0.34))}px "JetBrains Mono", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(label, bucketX(i), y + pressY + (bucketH - pressY) / 2);
+        ctx.fillText(label, cx, y + pressY + (bucketH - pressY) / 2);
       }
 
-      // Шары + кометные следы
+      // Очистка завершённых следов
       const activeIds = new Set(ballsRef.current.map((b) => b.id));
       for (const id of Array.from(landedRef.current)) {
         if (!activeIds.has(id)) {
@@ -216,57 +226,87 @@ export function PlinkoCanvas({
         }
       }
 
+      // Шары с порядовыми отскоками
       for (const ball of ballsRef.current) {
-        const t = Math.min(
-          1,
-          Math.max(0, (now - ball.startedAt) / ball.duration),
-        );
-        const eased = t < 0.82 ? t * 1.06 : 0.87 + (t - 0.82) * 0.72;
-        const p = Math.min(1, eased + 0.02);
-        const fromX = centerX;
-        const toX = bucketX(ball.bucket);
-        const wobblePhase = p * rows * Math.PI;
-        const wobble = Math.sin(wobblePhase) * spacing * 0.32 * (1 - p * 0.55);
-        const x = fromX + (toX - fromX) * p + wobble;
-        const y = pegAreaTop - 8 + (bucketArea - pegAreaTop + 12) * p;
-        const bounce = Math.abs(Math.sin(p * rows * Math.PI)) * 3.5;
-        const drawY = y - bounce;
+        if (now < ball.startedAt) continue;
 
-        // Вспышка ближайшего штырька при прохождении
-        for (const peg of pegPositions) {
-          const dx = peg.x - x;
-          const dy = peg.y - drawY;
-          if (dx * dx + dy * dy < 160 && !pegFlashRef.current.has(peg.key)) {
-            pegFlashRef.current.set(peg.key, now);
+        const t = Math.min(1, (now - ball.startedAt) / ball.duration);
+        // Всего (rows + 1) фаз: падение на 0-й штырь, rows отскоков, и вход в корзину
+        const totalSegments = rows + 1;
+        const pos = t * totalSegments;
+        const segIdx = Math.min(totalSegments - 1, Math.floor(pos));
+        const localT = pos - segIdx;
+
+        let x = centerX;
+        let drawY = top;
+
+        if (segIdx === 0) {
+          // Спуск от воронки до первого центрального штырька (row 0)
+          const eased = localT * localT;
+          x = centerX;
+          drawY = 14 + (pegAreaTop - 14) * eased;
+          if (localT > 0.85) {
+            const key = "0-1";
+            if (!pegFlashRef.current.has(key)) {
+              pegFlashRef.current.set(key, now);
+            }
+          }
+        } else {
+          // Проходим штырек за штырьком согласно steps[0..rows-1]
+          const stepIndex = segIdx - 1;
+          let sumBefore = 0;
+          for (let k = 0; k < stepIndex; k++) {
+            sumBefore += ball.steps[k] ?? 0;
+          }
+          const dir = ball.steps[stepIndex] ?? 0;
+          const xStart = centerX + (sumBefore - stepIndex / 2) * spacing;
+          const xEnd =
+            centerX + (sumBefore + dir - (stepIndex + 1) / 2) * spacing;
+          const yStart = pegAreaTop + stepIndex * rowGap;
+          const yEnd =
+            stepIndex < rows - 1
+              ? pegAreaTop + (stepIndex + 1) * rowGap
+              : bucketArea + 4;
+
+          // Парабола отскока от штырька (вспрыг вверх + падение вниз)
+          const hop = 4 * localT * (1 - localT) * Math.min(10, rowGap * 0.28);
+          x = xStart + (xEnd - xStart) * localT;
+          drawY = yStart + (yEnd - yStart) * (localT * localT * 0.4 + localT * 0.6) - hop;
+
+          if (localT > 0.82 && stepIndex + 1 < rows) {
+            const nextPegIdx = sumBefore + dir + 1;
+            const key = `${stepIndex + 1}-${nextPegIdx}`;
+            if (!pegFlashRef.current.has(key)) {
+              pegFlashRef.current.set(key, now);
+            }
           }
         }
 
-        // Обновляем след кометы
+        // След кометы
         const trail = trailsRef.current.get(ball.id) ?? [];
         trail.push({ x, y: drawY });
-        if (trail.length > 9) trail.shift();
+        if (trail.length > 8) trail.shift();
         trailsRef.current.set(ball.id, trail);
 
         for (let k = 0; k < trail.length - 1; k++) {
           const pt = trail[k];
-          const alpha = ((k + 1) / trail.length) * 0.38;
+          const alpha = ((k + 1) / trail.length) * 0.42;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 1.8 + (k / trail.length) * 3.4, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(229,191,115,${alpha})`;
+          ctx.fillStyle = `rgba(255,162,0,${alpha})`;
           ctx.fill();
         }
 
-        const landed = p >= 1;
         ctx.beginPath();
-        ctx.arc(x, drawY, 6.4, 0, Math.PI * 2);
-        const glow = ctx.createRadialGradient(x, drawY, 0, x, drawY, 17);
-        glow.addColorStop(0, "rgba(251,240,209,0.62)");
-        glow.addColorStop(1, "rgba(229,191,115,0)");
+        const glow = ctx.createRadialGradient(x, drawY, 0, x, drawY, 15);
+        glow.addColorStop(0, "rgba(255,162,0,0.68)");
+        glow.addColorStop(1, "rgba(255,162,0,0)");
+        ctx.arc(x, drawY, 15, 0, Math.PI * 2);
         ctx.fillStyle = glow;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(x, drawY, 6.2, 0, Math.PI * 2);
+        ctx.arc(x, drawY, 5.8, 0, Math.PI * 2);
         const ballGrad = ctx.createLinearGradient(
           x - 6,
           drawY - 6,
@@ -274,15 +314,15 @@ export function PlinkoCanvas({
           drawY + 6,
         );
         ballGrad.addColorStop(0, "#FFFDF5");
-        ballGrad.addColorStop(0.55, "#E5BF73");
+        ballGrad.addColorStop(0.55, "#FFA200");
         ballGrad.addColorStop(1, accent);
         ctx.fillStyle = ballGrad;
         ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.72)";
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
-        if (landed && !landedRef.current.has(ball.id)) {
+        if (t >= 1 && !landedRef.current.has(ball.id)) {
           landedRef.current.add(ball.id);
           hitBucketsRef.current.set(ball.bucket, now);
           onLand(ball.id, ball.bucket);
@@ -302,7 +342,7 @@ export function PlinkoCanvas({
   return (
     <div
       ref={wrapRef}
-      className="relative h-[min(52vh,420px)] min-h-[280px] w-full sm:h-[500px] lg:h-[560px]"
+      className="relative h-[min(38dvh,290px)] min-h-[230px] w-full sm:h-[500px] lg:h-[560px]"
     >
       <canvas
         ref={canvasRef}

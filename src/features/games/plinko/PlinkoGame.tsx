@@ -5,7 +5,7 @@ import { BetPanel, Field, OptionRow, useStakeBounds } from "../BetPanel";
 import { PlinkoCanvas, type FallingBall } from "./PlinkoCanvas";
 import { GAMES_BY_ID } from "@/data/games";
 import { useStore } from "@/store/store";
-import { binomial, randomBetween, uid } from "@/lib/rng";
+import { randomBetween, randomInt, uid } from "@/lib/rng";
 import { cn, formatCoins, formatMultiplier } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 import { AmountInput } from "@/components/ui";
@@ -186,12 +186,20 @@ export function PlinkoGame() {
 
     const now = performance.now();
     const newBalls: FallingBall[] = Array.from({ length: ballCount }).map(
-      (_, i) => ({
-        id: uid("ball_"),
-        bucket: binomial(rows),
-        startedAt: now + i * 110,
-        duration: 1150 + rows * 32 + randomBetween(0, 140),
-      }),
+      (_, i) => {
+        const steps = Array.from(
+          { length: rows },
+          () => (randomInt(2) ? 1 : 0) as 0 | 1,
+        );
+        const bucket = steps.reduce<number>((sum, s) => sum + s, 0);
+        return {
+          id: uid("ball_"),
+          bucket,
+          steps,
+          startedAt: now + i * 110,
+          duration: 1120 + rows * 30 + randomBetween(0, 120),
+        };
+      },
     );
     setBalls((prev) => [...prev, ...newBalls]);
 
@@ -272,22 +280,23 @@ export function PlinkoGame() {
             stake={stake}
             onStake={setStake}
             disabled={insufficient || running}
+            locked={running}
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-white/[0.08] bg-[#13151F] px-2.5 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8F96B2]">
                       Ставка за раунд
                     </p>
                     <p className="num text-[13px] font-bold text-white">
                       {formatCoins(stakeTotal)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/30">
+                  <div className="rounded-lg border border-white/[0.08] bg-[#13151F] px-2.5 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8F96B2]">
                       Макс. выигрыш
                     </p>
-                    <p className="num text-[13px] font-bold text-gold-300">
+                    <p className="num text-[13px] font-bold text-[#FFA200]">
                       {formatCoins(
                         stake * Math.max(...multipliers) * ballCount,
                       )}
@@ -420,14 +429,14 @@ export function PlinkoGame() {
         multipliers={multipliers}
         balls={balls}
         onLand={onLand}
-        accent="#00E58A"
+        accent="#10D981"
       />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-white/40">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#8F96B2]">
         <span className="flex items-center gap-1.5">
-          <RotateCcw size={11} className="text-jade-400" /> RTP 99% · CSPRNG ·
+          <RotateCcw size={11} className="text-[#10D981]" /> RTP 99% · CSPRNG ·
           биномиальная сетка
         </span>
-        <span className="num text-white/35">
+        <span className="num text-[#8F96B2]">
           Мин {formatCoins(min)} · Макс {formatCoins(max)} · в раунде{" "}
           {formatCoins(stakeTotal)}
         </span>

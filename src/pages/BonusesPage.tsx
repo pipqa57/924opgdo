@@ -78,16 +78,16 @@ export function BonusesPage() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-4 pb-12 sm:px-6 lg:px-8">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#F1F5FF]/10 pb-4">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
           <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#FFA200]">
             VIP-программа и награды казино
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F5F7FC] sm:text-3xl">
             <Crown size={22} style={{ color: "var(--accent)" }} /> VIP клуб и
             бонусы
           </h1>
-          <p className="mt-0.5 text-[12px] text-[#F1F5FF]/55">
+          <p className="mt-0.5 text-[12px] text-[#8F96B2]">
             Мгновенный рейкбек с оборота, ежедневная серия, квесты и сундук Лисы
           </p>
         </div>
@@ -110,30 +110,30 @@ export function BonusesPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#FFC145]">
+                <p className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#FFA200]">
                   <Crown size={12} /> Текущая лига ·{" "}
                   {(tier.rakebackPct * 100).toFixed(1)}% рейкбек
                 </p>
-                <h2 className="mt-1.5 font-display text-2xl font-extrabold text-[#F1F5FF] sm:text-3xl">
+                <h2 className="mt-1.5 font-display text-2xl font-extrabold text-[#F5F7FC] sm:text-3xl">
                   {tier.name}{" "}
-                  <span className="font-mono text-[15px] font-semibold text-[#FFC145]">
+                  <span className="font-mono text-[15px] font-semibold text-[#FFA200]">
                     · Уровень {level.level}
                   </span>
                 </h2>
-                <p className="mt-1 text-[12.5px] text-[#F1F5FF]/70">
+                <p className="mt-1 text-[12.5px] text-[#D6DDF0]">
                   {tier.perk}. Возврат накапливается автоматически с каждой
                   ставки в зале.
                 </p>
 
                 <div className="mt-3 max-w-md">
-                  <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[#F1F5FF]/60">
+                  <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[#8F96B2]">
                     <span>До уровня {level.level + 1}</span>
-                    <span className="num font-semibold text-[#F1F5FF]">
+                    <span className="num font-semibold text-[#F5F7FC]">
                       {formatCoins(level.current)} / {formatCoins(level.needed)}{" "}
                       XP
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#192338]">
+                  <div className="h-2 overflow-hidden rounded-full bg-white/10">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -147,10 +147,10 @@ export function BonusesPage() {
 
               <div className="surface-2 flex w-full flex-col justify-between gap-3 p-4 sm:w-56">
                 <div>
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F1F5FF]/55">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8F96B2]">
                     Доступный рейкбек
                   </p>
-                  <p className="num mt-1 font-display text-[24px] font-extrabold text-[#F1F5FF]">
+                  <p className="num mt-1 font-display text-[24px] font-extrabold text-[#F5F7FC]">
                     <AnimatedCoins value={claimableRakeback} />{" "}
                     <span
                       className="font-mono text-[13px] font-semibold"
@@ -201,13 +201,13 @@ export function BonusesPage() {
                         {t.name}
                       </span>
                       {unlocked && (
-                        <Check size={12} className="text-[#10E88A]" />
+                        <Check size={12} className="text-[#10D981]" />
                       )}
                     </div>
-                    <p className="num mt-1 font-display text-[15px] font-extrabold text-[#F1F5FF]">
+                    <p className="num mt-1 font-display text-[15px] font-extrabold text-[#F5F7FC]">
                       {(t.rakebackPct * 100).toFixed(1)}%
                     </p>
-                    <p className="mt-0.5 font-mono text-[10px] text-[#F1F5FF]/45">
+                    <p className="mt-0.5 font-mono text-[10px] text-[#8F96B2]">
                       с Ур. {t.minLevel}
                     </p>
                   </div>
@@ -231,13 +231,13 @@ export function BonusesPage() {
                 >
                   <CalendarCheck size={12} /> Ежедневный бонус
                 </p>
-                <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
+                <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#F5F7FC] sm:text-3xl">
                   +{formatCoins(reward)}{" "}
-                  <span className="text-[15px] font-semibold text-[#F1F5FF]/55">
+                  <span className="text-[15px] font-semibold text-[#8F96B2]">
                     виртуальных монет
                   </span>
                 </h2>
-                <p className="mt-1 max-w-md text-[12.5px] text-[#F1F5FF]/60">
+                <p className="mt-1 max-w-md text-[12.5px] text-[#8F96B2]">
                   Заходите каждый день — серия растёт, и награда тоже. Каждый
                   7-й день платит максимум.
                 </p>
@@ -257,9 +257,9 @@ export function BonusesPage() {
                       : "Бонус получен"}
                   </button>
                   {!canClaim && (
-                    <span className="flex items-center gap-1.5 text-[11.5px] text-[#F1F5FF]/55">
+                    <span className="flex items-center gap-1.5 text-[11.5px] text-[#8F96B2]">
                       <Clock size={13} /> следующий через{" "}
-                      <span className="num font-mono font-bold text-[#F1F5FF]">
+                      <span className="num font-mono font-bold text-[#F5F7FC]">
                         {countdown}
                       </span>
                     </span>
@@ -267,8 +267,8 @@ export function BonusesPage() {
                 </div>
               </div>
 
-              <div className="border-l border-[#F1F5FF]/10 pl-5 text-right sm:text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#F1F5FF]/45">
+              <div className="border-l border-white/[0.08] pl-5 text-right sm:text-center">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8F96B2]">
                   Серия
                 </p>
                 <p
@@ -277,8 +277,8 @@ export function BonusesPage() {
                 >
                   {daily.streak}
                 </p>
-                <p className="text-[10.5px] text-[#F1F5FF]/55">дней подряд</p>
-                <p className="num mt-1 font-mono text-[10px] text-[#F1F5FF]/40">
+                <p className="text-[10.5px] text-[#8F96B2]">дней подряд</p>
+                <p className="num mt-1 font-mono text-[10px] text-[#8F96B2]/75">
                   получено {daily.claims} раз
                 </p>
               </div>
@@ -303,7 +303,7 @@ export function BonusesPage() {
                     <p
                       className={cn(
                         "font-mono text-[10px] font-semibold uppercase tracking-wider",
-                        claimed ? "text-[#10E88A]" : "text-[#F1F5FF]/45",
+                        claimed ? "text-[#10D981]" : "text-[#8F96B2]",
                       )}
                     >
                       День {w.day}
@@ -311,7 +311,7 @@ export function BonusesPage() {
                     <p
                       className={cn(
                         "num mt-1 font-mono text-[11px] font-semibold",
-                        claimed ? "text-[#F1F5FF]" : "text-[#F1F5FF]/60",
+                        claimed ? "text-[#F5F7FC]" : "text-[#C5CCE2]",
                       )}
                     >
                       +{formatCoins(w.amount, { compact: true })}
@@ -319,10 +319,10 @@ export function BonusesPage() {
                     {claimed ? (
                       <Check
                         size={11}
-                        className="mx-auto mt-1 text-[#10E88A]"
+                        className="mx-auto mt-1 text-[#10D981]"
                       />
                     ) : (
-                      <div className="mx-auto mt-1 h-2 w-2 rounded-full border border-[#F1F5FF]/20" />
+                      <div className="mx-auto mt-1 h-2 w-2 rounded-full border border-white/20" />
                     )}
                   </div>
                 );
@@ -338,11 +338,11 @@ export function BonusesPage() {
           <section className="surface p-5">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="flex items-center gap-2 font-display text-[14.5px] font-bold text-[#F1F5FF]">
+                <h2 className="flex items-center gap-2 font-display text-[14.5px] font-bold text-[#F5F7FC]">
                   <TrendingUp size={15} style={{ color: "var(--accent)" }} />{" "}
                   Награды за уровни
                 </h2>
-                <p className="text-[11.5px] text-[#F1F5FF]/50">
+                <p className="text-[11.5px] text-[#8F96B2]">
                   Автоматически начисляются при повышении уровня
                 </p>
               </div>
@@ -362,16 +362,16 @@ export function BonusesPage() {
                     className={cn(
                       "rounded-xl border p-3 text-center",
                       reached
-                        ? "border-[#10E88A]/45 bg-[#10E88A]/12"
-                        : "border-[#F1F5FF]/10 bg-[#090D18]",
+                        ? "border-[#10D981]/45 bg-[#10D981]/12"
+                        : "border-white/10 bg-[#151824]",
                     )}
                   >
                     <div
                       className={cn(
-                        "mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-xl border border-[#F1F5FF]/10",
+                        "mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-xl border border-white/10",
                         reached
-                          ? "bg-[#10E88A]/15 text-[#10E88A]"
-                          : "bg-[#141B2D] text-[#F1F5FF]/45",
+                          ? "bg-[#10D981]/15 text-[#10D981]"
+                          : "bg-[#232738] text-[#8F96B2]",
                       )}
                     >
                       {reached ? <Check size={15} /> : <Trophy size={15} />}
@@ -379,15 +379,15 @@ export function BonusesPage() {
                     <p
                       className={cn(
                         "text-[12px] font-bold",
-                        reached ? "text-[#F1F5FF]" : "text-[#F1F5FF]/65",
+                        reached ? "text-[#F5F7FC]" : "text-[#C5CCE2]",
                       )}
                     >
                       Уровень {r.level}
                     </p>
-                    <p className="num mt-0.5 font-mono text-[11px] font-semibold text-[#FFC145]">
+                    <p className="num mt-0.5 font-mono text-[11px] font-semibold text-[#FFA200]">
                       +{formatCoins(r.reward, { compact: true })}
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-[#F1F5FF]/45">
+                    <p className="mt-1 font-mono text-[10px] text-[#8F96B2]">
                       {reached ? "получено" : "впереди"}
                     </p>
                   </div>
@@ -400,13 +400,13 @@ export function BonusesPage() {
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="surface flex flex-col justify-between p-4">
               <div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#10E88A]/35 bg-[#10E88A]/12 text-[#10E88A]">
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#10D981]/35 bg-[#10D981]/12 text-[#10D981]">
                   <Coins size={18} />
                 </span>
-                <h3 className="mt-3 font-display text-[14.5px] font-bold text-[#F1F5FF]">
+                <h3 className="mt-3 font-display text-[14.5px] font-bold text-[#F5F7FC]">
                   Пополнение без лимита
                 </h3>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-[#F1F5FF]/55">
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8F96B2]">
                   Начислите себе любую сумму виртуальных монет — от 100 до
                   миллиардов. Мгновенно и без ограничений.
                 </p>
@@ -422,13 +422,13 @@ export function BonusesPage() {
 
             <div className="surface flex flex-col justify-between p-4">
               <div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#FFC145]/35 bg-[#FFC145]/12 text-[#FFC145]">
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#FFA200]/35 bg-[#FFA200]/12 text-[#FFA200]">
                   <Trophy size={18} />
                 </span>
-                <h3 className="mt-3 font-display text-[14.5px] font-bold text-[#F1F5FF]">
+                <h3 className="mt-3 font-display text-[14.5px] font-bold text-[#F5F7FC]">
                   Бонусы за достижения
                 </h3>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-[#F1F5FF]/55">
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8F96B2]">
                   Каждое достижение приносит монеты и XP. Всего за коллекцию —{" "}
                   {formatCoins(250000, { compact: true })} монет.
                 </p>
@@ -447,7 +447,7 @@ export function BonusesPage() {
         {/* Сводка профиля игрока */}
         <div className="space-y-5">
           <section className="surface p-5">
-            <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F1F5FF]/65">
+            <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C5CCE2]">
               Ваш профиль игрока
             </h2>
             <div className="space-y-2.5">
@@ -468,10 +468,10 @@ export function BonusesPage() {
               ].map(([k, v]) => (
                 <div
                   key={k}
-                  className="flex items-center justify-between border-b border-[#F1F5FF]/10 pb-1.5 text-[12px] last:border-0 last:pb-0"
+                  className="flex items-center justify-between border-b border-white/[0.08] pb-1.5 text-[12px] last:border-0 last:pb-0"
                 >
-                  <span className="text-[#F1F5FF]/55">{k}</span>
-                  <span className="num font-mono font-semibold text-[#F1F5FF]">
+                  <span className="text-[#8F96B2]">{k}</span>
+                  <span className="num font-mono font-semibold text-[#F5F7FC]">
                     {v}
                   </span>
                 </div>
@@ -483,7 +483,7 @@ export function BonusesPage() {
             <h3 className="mb-2 flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#FFA200]">
               <Sparkles size={12} /> Правила привилегий
             </h3>
-            <ul className="space-y-1.5 text-[11.5px] leading-relaxed text-[#F1F5FF]/55">
+            <ul className="space-y-1.5 text-[11.5px] leading-relaxed text-[#8F96B2]">
               <li>— Рейкбек начисляется со всего игрового оборота</li>
               <li>— Один бонус дня на аккаунт, сброс в 00:00</li>
               <li>

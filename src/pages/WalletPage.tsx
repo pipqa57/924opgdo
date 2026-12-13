@@ -13,10 +13,14 @@ import {
   TrendingDown,
   Info,
   Coins,
+  ShoppingBag,
+  Shirt,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatSigned, formatDate } from "@/lib/format";
 import { DepositModal } from "@/features/wallet/DepositModal";
+import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
 import type { TxType } from "@/types";
 import { StatTile, Modal, AmountInput, AnimatedCoins } from "@/components/ui";
 import { sfx } from "@/lib/sound";
@@ -60,6 +64,11 @@ const TX_META: Record<
     icon: ArrowDownLeft,
     tone: "text-[#38C0FF] bg-[#38C0FF]/12",
   },
+  shop: {
+    label: "Магазин лисы",
+    icon: ShoppingBag,
+    tone: "text-[#FFC65C] bg-[#FFA200]/14",
+  },
 };
 
 const FILTERS: { key: TxType | "all"; label: string }[] = [
@@ -77,6 +86,12 @@ export function WalletPage() {
   const transactions = useStore((s) => s.transactions);
   const stats = useStore((s) => s.stats);
   const setBalance = useStore((s) => s.setBalance);
+  const foxEquipped = useStore((s) => s.foxWardrobe?.equipped);
+  const foxCashbackPct = useMemo(
+    () => foxCashbackFromEquipped(foxEquipped),
+    [foxEquipped],
+  );
+  const quickCryptoAmount = 10000 + 500 + Math.round(10000 * (foxCashbackPct / 100));
   const [depositOpen, setDepositOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
   const [target, setTarget] = useState(balance);
@@ -224,13 +239,18 @@ export function WalletPage() {
               <button
                 type="button"
                 onClick={() => {
-                  deposit(10500, "Крипто-симулятор (+5% бонус)");
+                  deposit(
+                    quickCryptoAmount,
+                    foxCashbackPct > 0
+                      ? `Крипто-симулятор (+5% бонус, +${foxCashbackPct}% кешбек лисы)`
+                      : "Крипто-симулятор (+5% бонус)",
+                  );
                   sfx.coin();
                 }}
                 className="tap flex min-h-[112px] flex-col justify-between rounded-2xl border border-white/10 bg-[#202434] p-3.5 text-left text-white transition-colors hover:border-[#FFA200]/55"
               >
                 <span className="inline-block w-fit rounded-md bg-[#FFA200]/18 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#FFA200]">
-                  +5% БОНУС
+                  +{5 + foxCashbackPct}% БОНУС
                 </span>
                 <div className="text-center">
                   <p className="font-display text-[13px] font-extrabold">
@@ -241,7 +261,7 @@ export function WalletPage() {
                   </p>
                 </div>
                 <p className="text-center font-mono text-[10.5px] font-semibold text-[#10D981]">
-                  +10 500 L в 1 клик
+                  +{formatCoins(quickCryptoAmount)} L в 1 клик
                 </p>
               </button>
             </div>
@@ -266,6 +286,27 @@ export function WalletPage() {
               </button>
             </div>
           )}
+
+          {/* Блок кешбека от наряда лисы */}
+          <Link
+            to="/fox-shop"
+            onClick={() => sfx.click()}
+            className="surface flex items-center justify-between gap-3 p-3.5 transition-colors hover:border-[#FFA200]/45"
+          >
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFA200]">
+                Кешбек от наряда лисы
+              </p>
+              <p className="mt-0.5 text-[12px] font-semibold text-white">
+                {foxCashbackPct > 0
+                  ? `Активен бонус +${foxCashbackPct}% ко всем пополнениям`
+                  : "Нарядите 3D-лису и получайте до +50%"}
+              </p>
+            </div>
+            <span className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#FFA200]/15 px-3 text-[11.5px] font-bold text-[#FFC65C]">
+              <Shirt size={14} /> Гардероб
+            </span>
+          </Link>
 
           {/* Карточка текущего баланса */}
           <motion.div

@@ -26,16 +26,16 @@ export function PlayingCard({
         animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
         transition={{ delay, type: "spring", stiffness: 260, damping: 24 }}
         className={cn(
-          "card-back relative shrink-0 rounded-xl border border-gold-400/45",
+          "card-back relative shrink-0 rounded-xl border border-[#FFA200]/50",
           w,
           h,
         )}
       >
-        <div className="pointer-events-none absolute inset-1.5 rounded-lg border border-gold-400/30" />
-        <div className="pointer-events-none absolute inset-2.5 rounded border border-gold-400/15" />
+        <div className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#FFA200]/30" />
+        <div className="pointer-events-none absolute inset-2.5 rounded border border-white/10" />
         <div className="absolute inset-0 grid place-items-center">
-          <div className="grid h-7 w-7 rotate-45 place-items-center rounded-sm border border-gold-300/50 bg-[#0d0a10]/85 shadow-[0_0_12px_rgba(229,191,115,0.25)]">
-            <span className="-rotate-45 font-serif text-[13px] font-bold italic text-gold-200">
+          <div className="grid h-7 w-7 rotate-45 place-items-center rounded-md border border-[#FFA200]/70 bg-[#13151F] shadow-[0_0_12px_rgba(255,162,0,0.3)]">
+            <span className="-rotate-45 font-display text-[13px] font-black text-[#FFA200]">
               L
             </span>
           </div>
@@ -52,13 +52,13 @@ export function PlayingCard({
       animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
       transition={{ delay, type: "spring", stiffness: 280, damping: 22 }}
       className={cn(
-        "card-face relative shrink-0 rounded-xl border border-gold-400/35",
+        "card-face relative shrink-0 rounded-xl border border-white/60",
         w,
         h,
         dimmed && "opacity-50 saturate-50",
       )}
     >
-      <div className="pointer-events-none absolute inset-1 rounded-lg border border-[#b5832b]/20" />
+      <div className="pointer-events-none absolute inset-1 rounded-lg border border-[#FFA200]/20" />
       <div
         className={cn(
           "absolute left-1.5 top-1 leading-none",

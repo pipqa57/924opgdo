@@ -32,7 +32,7 @@ export function CoinFlipGame() {
     "idle",
   );
   const [streak, setStreak] = useState(0);
-  const [flipCount, setFlipCount] = useState(0);
+  const [spinDeg, setSpinDeg] = useState(0);
   const [lastResult, setLastResult] = useState<{
     won: boolean;
     payout: number;
@@ -46,6 +46,9 @@ export function CoinFlipGame() {
   const timerRef = useRef<number | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const roundStakeRef = useRef(stake);
+  const coinFaceRef = useRef(coinFace);
+  coinFaceRef.current = coinFace;
 
   useEffect(() => {
     return () => {
@@ -62,14 +65,21 @@ export function CoinFlipGame() {
 
   const currentMult = coinFlipMultiplier(streak);
   const nextMult = coinFlipMultiplier(Math.min(MAX_STREAK, streak + 1));
-  const currentPayout = Math.round(stake * currentMult * 100) / 100;
+  const activeStake =
+    phase === "flipping" || phase === "streak" ? roundStakeRef.current : stake;
+  const currentPayout = Math.round(activeStake * currentMult * 100) / 100;
 
-  const cashoutStreak = (finalStreak: number) => {
+  const cashoutStreak = (finalStreak: number, sideOverride?: CoinSide) => {
     const betId = betIdRef.current;
     if (!betId || finalStreak <= 0) return;
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     betIdRef.current = null;
     const mult = coinFlipMultiplier(finalStreak);
-    const payout = Math.round(stake * mult * 100) / 100;
+    const payout = Math.round(roundStakeRef.current * mult * 100) / 100;
+    const landedSide = sideOverride ?? coinFaceRef.current;
     setPhase("settled");
     setLastResult({ won: true, payout, multiplier: mult });
     finishBet(betId, {
@@ -81,7 +91,7 @@ export function CoinFlipGame() {
       [
         {
           id: `${Date.now()}`,
-          side: coinFace,
+          side: landedSide,
           won: true,
           multiplier: mult,
         },
@@ -112,24 +122,33 @@ export function CoinFlipGame() {
       if (!res.ok || !res.betId) return;
       activeBetId = res.betId;
       betIdRef.current = activeBetId;
+      roundStakeRef.current = stake;
       currentStreak = 0;
       setStreak(0);
       setLastResult(null);
     }
 
+    const activePick = pick;
+    const outcome: CoinSide = randomInt(2) === 0 ? "heads" : "tails";
+    const targetMod = outcome === "heads" ? 0 : 180;
+
     setPhase("flipping");
-    setFlipCount((c) => c + 1);
+    setSpinDeg((prev) => {
+      const baseTurn = Math.ceil((prev + 1080) / 360) * 360;
+      return baseTurn + targetMod;
+    });
     sfx.spin();
 
-    const outcome: CoinSide = randomInt(2) === 0 ? "heads" : "tails";
-
+    if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
       setCoinFace(outcome);
-      if (outcome === pick) {
+      coinFaceRef.current = outcome;
+      if (outcome === activePick) {
         const nextStreak = currentStreak + 1;
         setStreak(nextStreak);
         if (nextStreak >= MAX_STREAK) {
-          cashoutStreak(nextStreak);
+          cashoutStreak(nextStreak, outcome);
         } else {
           setPhase("streak");
           sfx.reveal();
@@ -144,7 +163,11 @@ export function CoinFlipGame() {
           finishBet(lostBetId, {
             payout: 0,
             multiplier: 0,
-            meta: { pick, outcome, lostAtStreak: currentStreak + 1 },
+            meta: {
+              pick: activePick,
+              outcome,
+              lostAtStreak: currentStreak + 1,
+            },
           });
         }
         setHistory((h) =>
@@ -160,7 +183,7 @@ export function CoinFlipGame() {
         );
         sfx.lose();
       }
-    }, 520);
+    }, 560);
   };
 
   return (
@@ -206,7 +229,10 @@ export function CoinFlipGame() {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.min(max, v))}
-            disabled={phase !== "streak" && phase !== "flipping" && stake > balance}
+            locked={phase === "flipping" || phase === "streak"}
+            disabled={
+              phase === "flipping" || phase === "streak" || stake > balance
+            }
             footer={
               phase === "streak" ? (
                 <div className="space-y-2">
@@ -291,11 +317,11 @@ export function CoinFlipGame() {
         </>
       }
     >
-      <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-gold-400/20 bg-gradient-to-b from-[#15111c] via-[#0c0a12] to-[#070609] px-4 py-8 sm:py-12">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(229,191,115,0.12),transparent_62%)]" />
+      <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#1B1E2B] via-[#13151F] to-[#0D0F17] px-3 py-4 sm:px-4 sm:py-12">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,162,0,0.12),transparent_62%)]" />
 
         {/* Линейка множителей серии */}
-        <div className="relative mb-7 flex flex-wrap justify-center gap-1.5">
+        <div className="relative mb-3.5 flex flex-wrap justify-center gap-1.5 sm:mb-7">
           {[1, 2, 3, 4, 5, 6].map((step) => {
             const reached = streak >= step;
             const active = phase === "streak" && streak + 1 === step;
@@ -305,10 +331,10 @@ export function CoinFlipGame() {
                 className={cn(
                   "num rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-all",
                   reached
-                    ? "border-jade-400/50 bg-jade-500/15 text-jade-300"
+                    ? "border-[#10D981]/50 bg-[#10D981]/15 text-[#10D981]"
                     : active
-                      ? "border-gold-400/55 bg-gold-400/15 text-gold-200"
-                      : "border-white/[0.08] bg-white/[0.025] text-white/40",
+                      ? "border-[#FFA200]/65 bg-[#FFA200]/15 text-[#FFA200]"
+                      : "border-white/[0.08] bg-[#232738]/70 text-white/45",
                 )}
               >
                 {formatMultiplier(coinFlipMultiplier(step))}
@@ -317,49 +343,46 @@ export function CoinFlipGame() {
           })}
         </div>
 
-        {/* 3D Суверенная монета */}
-        <motion.div
-          key={flipCount}
-          initial={flipCount > 0 ? { rotateY: 0, scale: 0.92 } : false}
-          animate={
-            phase === "flipping"
-              ? { rotateY: [0, 720], scale: [1, 1.12, 1] }
-              : { rotateY: 0, scale: 1 }
-          }
-          transition={{ duration: 0.52, ease: "easeInOut" }}
-          className={cn(
-            "relative grid h-44 w-44 place-items-center rounded-full border-4 shadow-[0_24px_60px_-15px_rgba(229,191,115,0.45)] sm:h-52 sm:w-52",
-            coinFace === "heads"
-              ? "border-gold-300 bg-gradient-to-br from-[#2a200d] via-[#171109] to-[#0b0804]"
-              : "border-jade-400/75 bg-gradient-to-br from-[#0e261d] via-[#091612] to-[#050b09]",
-          )}
-        >
-          <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-gold-300/40" />
-          <div className="text-center">
-            {coinFace === "heads" ? (
-              <>
-                <span className="font-display text-[54px] font-extrabold leading-none text-gold-200 drop-shadow">
+        {/* Двусторонняя 3D-монета */}
+        <div className="perspective-800 relative h-32 w-32 sm:h-52 sm:w-52">
+          <motion.div
+            animate={{
+              rotateY: spinDeg,
+              scale: phase === "flipping" ? [1, 1.14, 1] : 1,
+            }}
+            transition={{ duration: 0.54, ease: [0.22, 1, 0.36, 1] }}
+            className="preserve-3d relative h-full w-full"
+          >
+            {/* Орёл (LUMEN Amber) */}
+            <div className="backface-hidden absolute inset-0 grid place-items-center rounded-full border-4 border-[#FFA200] bg-[radial-gradient(circle_at_30%_25%,#3B2A0C,#1B150A_65%,#0D0A05)] shadow-[0_24px_60px_-15px_rgba(255,162,0,0.5)]">
+              <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-[#FFA200]/45" />
+              <div className="text-center">
+                <span className="font-display text-[56px] font-extrabold leading-none text-[#FFA200] drop-shadow">
                   L
                 </span>
-                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.26em] text-gold-300/80">
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.26em] text-[#FFC04D]">
                   Орёл
                 </p>
-              </>
-            ) : (
-              <>
+              </div>
+            </div>
+
+            {/* Решка (Корона Emerald) */}
+            <div className="backface-hidden rotate-y-180 absolute inset-0 grid place-items-center rounded-full border-4 border-[#10D981] bg-[radial-gradient(circle_at_30%_25%,#0F3527,#0B1F18_65%,#06120E)] shadow-[0_24px_60px_-15px_rgba(16,217,129,0.45)]">
+              <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-[#10D981]/45" />
+              <div className="text-center">
                 <Crown
                   size={48}
-                  className="mx-auto text-jade-300 drop-shadow"
+                  className="mx-auto text-[#10D981] drop-shadow"
                 />
-                <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.26em] text-jade-300/85">
+                <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.26em] text-[#6EE7B7]">
                   Решка
                 </p>
-              </>
-            )}
-          </div>
-        </motion.div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
 
-        <p className="relative mt-6 text-center text-[13px] font-semibold text-white/65">
+        <p className="relative mt-3.5 text-center text-[12.5px] font-semibold text-white/65 sm:mt-6 sm:text-[13px]">
           {phase === "flipping"
             ? "Вращение монеты…"
             : phase === "streak"

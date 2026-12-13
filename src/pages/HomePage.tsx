@@ -11,7 +11,6 @@ import {
   Heart,
   History,
   Play,
-  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -31,7 +30,6 @@ import {
   LuckyGamePicker,
 } from "@/components/ArenaFeatures";
 import { AnimatedCoins } from "@/components/ui";
-import { DepositModal } from "@/features/wallet/DepositModal";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
 import {
@@ -83,8 +81,8 @@ const PROMO_SLIDES = [
     headlineAccent: "В КАССЕ",
     sub: "Используйте виртуальный крипто-симулятор в кассе для мгновенного бонуса +5% без ограничений на все игры зала.",
     art: CASINO_ART.slotsBanner,
-    ctaLabel: "Открыть кассу",
-    ctaAction: "deposit" as const,
+    ctaLabel: "Перейти в кошелёк",
+    ctaTo: "/wallet",
     highlight: "0% КОМИССИЯ",
   },
   {
@@ -93,7 +91,7 @@ const PROMO_SLIDES = [
     headlinePrefix: "До 10% рейкбек",
     headlineAccent: "КАЖДЫЙ ДЕНЬ",
     sub: "Повышайте VIP-лигу за каждый спин, забирайте ежедневную серию наград и открывайте Сундук Лисы на удачу.",
-    art: CASINO_ART.vipVault,
+    art: CASINO_ART.vipTrophyVault,
     ctaLabel: "К бонусам дня",
     ctaTo: "/bonuses",
     highlight: "VIP СТАТУС",
@@ -183,7 +181,6 @@ export function HomePage() {
   const achievements = useStore((s) => s.achievements);
 
   const liveWins = useLiveWins(8);
-  const [depositOpen, setDepositOpen] = useState(false);
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [spotlightId, setSpotlightId] = useState<string>("rocket");
@@ -334,7 +331,11 @@ export function HomePage() {
       {/* 2. ПРОМО-БАННЕР КАЗИНО + ВИТРИНА ИГРЫ ДНЯ */}
       <section className="grid gap-4 lg:grid-cols-12">
         {/* Левый баннер-карусель */}
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#FFA200]/25 bg-[#1B1E2B] p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] lg:col-span-7 xl:p-8">
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#FFA200]/30 bg-[#1B1E2B] p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] lg:col-span-7 xl:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#FFC65C]/65 to-transparent"
+          />
           <img
             src={currentSlide.art}
             alt=""
@@ -401,18 +402,7 @@ export function HomePage() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              {currentSlide.ctaAction === "deposit" ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sfx.chip();
-                    setDepositOpen(true);
-                  }}
-                  className="btn-primary tap px-6 py-3 text-[13.5px]"
-                >
-                  <Plus size={15} strokeWidth={2.8} /> {currentSlide.ctaLabel}
-                </button>
-              ) : currentSlide.ctaTo ? (
+              {currentSlide.ctaTo ? (
                 <Link
                   to={currentSlide.ctaTo}
                   onClick={() => sfx.click()}
@@ -430,16 +420,16 @@ export function HomePage() {
                   {currentSlide.ctaLabel}
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.chip();
-                  setDepositOpen(true);
-                }}
+              <Link
+                to={currentSlide.ctaTo === "/bonuses" ? "/games" : "/bonuses"}
+                onClick={() => sfx.click()}
                 className="btn-ghost tap px-5 py-3 text-[13.5px]"
               >
-                <Plus size={15} className="text-[#FFA200]" /> Пополнить баланс
-              </button>
+                <Crown size={15} className="text-[#FFA200]" />
+                {currentSlide.ctaTo === "/bonuses"
+                  ? "Каталог игр"
+                  : "VIP и бонусы"}
+              </Link>
             </div>
           </div>
 
@@ -920,10 +910,10 @@ export function HomePage() {
                     <Link
                       key={w.id}
                       to={`/game/${game.id}`}
-                      className="grid grid-cols-[1.4fr_1.1fr_0.8fr_0.8fr_0.9fr] items-center px-6 py-3 text-[13px] transition-colors hover:bg-white/[0.04]"
+                      className="grid grid-cols-[1.4fr_1.1fr_0.8fr_0.8fr_0.9fr] items-center px-6 py-3 text-[13px] transition-colors hover:bg-[#FFA200]/[0.05]"
                     >
                       <span className="flex items-center gap-2.5 font-bold text-white">
-                        <span className="grid h-7 w-7 place-items-center rounded-lg border border-white/12 bg-[#232738] font-mono text-[11px] font-bold text-[#FFA200]">
+                        <span className="grid h-7 w-7 place-items-center rounded-lg border border-[#FFA200]/25 bg-[#232738] font-mono text-[11px] font-bold text-[#FFA200]">
                           {game.name.slice(0, 1)}
                         </span>
                         <span>
@@ -1074,8 +1064,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />
     </div>
   );
 

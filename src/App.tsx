@@ -6,7 +6,6 @@ import { BottomNav } from "./components/BottomNav";
 import { CasinoLeftRail, MobileSidebar } from "./components/Sidebar";
 import { CasinoChatPanel, MobileChatDrawer } from "./components/CasinoChat";
 import { Toasts } from "./components/Toasts";
-import { Logo } from "./components/Logo";
 import { HomePage } from "./pages/HomePage";
 import { GamesPage } from "./pages/GamesPage";
 import { FavoritesPage } from "./pages/FavoritesPage";
@@ -18,8 +17,10 @@ import { BonusesPage } from "./pages/BonusesPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { GamePage } from "./pages/GamePage";
+import { FoxShopPage } from "./pages/FoxShopPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useStore } from "./store/store";
+import { configureMusic, unlockAudio } from "./lib/sound";
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   return (
@@ -39,7 +40,25 @@ export default function App() {
   const [desktopChatOpen, setDesktopChatOpen] = useState(true);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const reducedMotion = useStore((s) => s.settings.reducedMotion);
+  const musicEnabled = useStore((s) => s.settings.musicEnabled ?? true);
+  const musicVolume = useStore((s) => s.settings.musicVolume ?? 0.35);
   const location = useLocation();
+
+  useEffect(() => {
+    configureMusic({ enabled: musicEnabled, volume: musicVolume });
+  }, [musicEnabled, musicVolume]);
+
+  useEffect(() => {
+    const onFirstGesture = () => {
+      unlockAudio();
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
@@ -174,6 +193,14 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="/fox-shop"
+                    element={
+                      <PageTransition>
+                        <FoxShopPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
                     path="/history"
                     element={
                       <PageTransition>
@@ -204,7 +231,6 @@ export default function App() {
             <footer className="border-t border-white/[0.08] bg-[#141722] px-4 py-6 sm:px-6 lg:px-8">
               <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
-                  <Logo size={32} withText={false} with3D={false} />
                   <div className="text-[11.5px] text-[#8F96B2]">
                     <p className="font-display font-bold text-white">
                       LUMEN CASINO · Виртуальный симулятор казино · 18+

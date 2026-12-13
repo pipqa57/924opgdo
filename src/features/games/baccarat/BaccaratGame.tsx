@@ -273,6 +273,7 @@ export function BaccaratGame() {
             game={game}
             stake={stake}
             onStake={setStake}
+            locked={phase !== "bet"}
             disabled={stake > balance || phase !== "bet"}
             footer={
               phase === "bet" ? (
@@ -370,7 +371,7 @@ export function BaccaratGame() {
         </>
       }
     >
-      <div className="relative min-h-[410px] overflow-hidden rounded-2xl border-2 border-gold-400/30 bg-[#081510] px-3 py-4 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:px-6 sm:py-5">
+      <div className="relative min-h-[280px] overflow-hidden rounded-2xl border-2 border-[#FFA200]/25 bg-[#0D1A15] px-2.5 py-2.5 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] sm:min-h-[410px] sm:px-6 sm:py-5">
         {feltOk && (
           <img
             src={CASINO_ART.cardTableFelt}
@@ -383,20 +384,20 @@ export function BaccaratGame() {
         )}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,rgba(229,191,115,0.11),rgba(6,13,10,0.92)_74%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,rgba(16,217,129,0.10),rgba(13,15,23,0.92)_74%)]"
         />
 
-        <div className="pointer-events-none relative mb-4 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-gold-300/75">
-            SALON PRIVÉ · PUNTO BANCO
+        <div className="pointer-events-none relative mb-2 text-center sm:mb-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#FFA200] sm:tracking-[0.28em]">
+            LUMEN CASINO · PUNTO BANCO
           </p>
         </div>
 
         {/* Open Felt Duel Zones (Banker vs Player) */}
-        <div className="relative grid gap-5 sm:grid-cols-2 sm:divide-x sm:divide-gold-400/20">
+        <div className="relative grid gap-2.5 sm:grid-cols-2 sm:gap-5 sm:divide-x sm:divide-gold-400/20">
           {/* банкир */}
           <div className="relative sm:pr-4">
-            <div className="mb-3 flex items-center justify-between border-b border-ruby-400/25 pb-2">
+            <div className="mb-1.5 flex items-center justify-between border-b border-ruby-400/25 pb-1.5 sm:mb-3 sm:pb-2">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ruby-300">
                 <Crown size={13} /> Банкир
               </span>
@@ -404,7 +405,7 @@ export function BaccaratGame() {
                 {shownBanker.length ? bTotal : "—"}
               </span>
             </div>
-            <div className="flex min-h-[104px] items-start">
+            <div className="flex min-h-[78px] items-start sm:min-h-[104px]">
               {shownBanker.length === 0 ? (
                 <span className="self-center text-[12px] text-white/25">
                   Ожидание раздачи
@@ -417,7 +418,7 @@ export function BaccaratGame() {
 
           {/* игрок */}
           <div className="relative sm:pl-4">
-            <div className="mb-3 flex items-center justify-between border-b border-jade-400/25 pb-2">
+            <div className="mb-1.5 flex items-center justify-between border-b border-jade-400/25 pb-1.5 sm:mb-3 sm:pb-2">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-jade-300">
                 <User size={13} /> Игрок
               </span>
@@ -425,7 +426,7 @@ export function BaccaratGame() {
                 {shownPlayer.length ? pTotal : "—"}
               </span>
             </div>
-            <div className="flex min-h-[104px] items-start">
+            <div className="flex min-h-[78px] items-start sm:min-h-[104px]">
               {shownPlayer.length === 0 ? (
                 <span className="self-center text-[12px] text-white/25">
                   Ожидание раздачи
@@ -438,7 +439,7 @@ export function BaccaratGame() {
         </div>
 
         {/* Gold Stitched Arc Betting Zones */}
-        <div className="relative mt-5 grid grid-cols-3 gap-2">
+        <div className="relative mt-2.5 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2">
           {PICK_INFO.map((p) => {
             const Icon = p.icon;
             const isWinner = result?.winner === p.key;
