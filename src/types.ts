@@ -74,6 +74,11 @@ export interface BetRecord {
   won: boolean;
   createdAt: string;
   meta?: Record<string, string | number>;
+  fair?: {
+    clientSeed: string;
+    nonce: number;
+    hash: string;
+  };
 }
 
 export interface AchievementDef {
@@ -94,7 +99,9 @@ export interface AchievementDef {
     | "level"
     | "distinctGames"
     | "dailyStreak"
-    | "allGames";
+    | "allGames"
+    | "foxItems"
+    | "foxCashback";
 }
 
 export interface AchievementState {
@@ -142,7 +149,10 @@ export interface Stats {
     string,
     { plays: number; wins: number; wagered: number; won: number }
   >;
-  daily: Record<string, { wagered: number; won: number; plays: number }>;
+  daily: Record<
+    string,
+    { wagered: number; won: number; plays: number; wins?: number; games?: string[] }
+  >;
   longestStreak: number;
   currentStreak: number;
 }

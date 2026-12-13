@@ -57,6 +57,7 @@ export function PlinkoGame() {
   const [balls, setBalls] = useState<FallingBall[]>([]);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [running, setRunning] = useState(false);
+  const [auto, setAuto] = useState(0);
   const [lastRound, setLastRound] = useState<{
     payout: number;
     multiplier: number;
@@ -64,6 +65,18 @@ export function PlinkoGame() {
   } | null>(null);
 
   const failsafeRef = useRef<number>(0);
+  const autoTimerRef = useRef<number>(0);
+  const autoRef = useRef(0);
+  const runningRef = useRef(false);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
+  const ballCountRef = useRef(ballCount);
+  ballCountRef.current = ballCount;
+  const difficultyRef = useRef(difficulty);
+  difficultyRef.current = difficulty;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const playRef = useRef<() => void>(() => {});
   const activeBet = useRef<{
     betId: string;
     total: number;
@@ -79,6 +92,8 @@ export function PlinkoGame() {
   useEffect(() => {
     return () => {
       if (failsafeRef.current) window.clearTimeout(failsafeRef.current);
+      if (autoTimerRef.current) window.clearTimeout(autoTimerRef.current);
+      autoRef.current = 0;
       if (activeBet.current) {
         useStore.getState().refundBet(activeBet.current.betId);
         activeBet.current = null;
@@ -146,15 +161,46 @@ export function PlinkoGame() {
           sfx.coin();
         }
         activeBet.current = null;
+        runningRef.current = false;
         setRunning(false);
+
+        if (autoRef.current > 0) {
+          autoRef.current -= 1;
+          setAuto(autoRef.current);
+          if (autoRef.current > 0) {
+            autoTimerRef.current = window.setTimeout(() => {
+              autoTimerRef.current = 0;
+              const needed = stakeRef.current * ballCountRef.current;
+              if (useStore.getState().balance >= needed) {
+                playRef.current();
+              } else {
+                autoRef.current = 0;
+                setAuto(0);
+                pushToast({
+                  title: "Авто-ставка остановлена: недостаточно монет",
+                  variant: "lose",
+                });
+              }
+            }, 340);
+          }
+        }
       }
     },
     [finishBet, pushToast],
   );
 
   const play = () => {
-    if (running) return;
-    if (stakeTotal > balance) {
+    if (runningRef.current) return;
+    const roundUnitStake = stakeRef.current;
+    const roundBallCount = ballCountRef.current;
+    const roundDifficulty = difficultyRef.current;
+    const roundRows = rowsRef.current;
+    const roundMultipliers = TABLES[roundDifficulty][roundRows];
+    const roundStakeTotal = roundUnitStake * roundBallCount;
+
+    if (roundStakeTotal > useStore.getState().balance) {
+      autoRef.current = 0;
+      setAuto(0);
       pushToast({
         title: "Недостаточно монет",
         description: "Пополните баланс",
@@ -163,8 +209,10 @@ export function PlinkoGame() {
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stakeTotal);
+    const res = startBet(game.id, roundStakeTotal);
     if (!res.ok || !res.betId) {
+      autoRef.current = 0;
+      setAuto(0);
       sfx.error();
       return;
     }
@@ -172,23 +220,24 @@ export function PlinkoGame() {
     const betId = res.betId;
     activeBet.current = {
       betId,
-      total: stakeTotal,
-      unitStake: stake,
-      multipliers,
-      difficulty,
-      rows,
+      total: roundStakeTotal,
+      unitStake: roundUnitStake,
+      multipliers: roundMultipliers,
+      difficulty: roundDifficulty,
+      rows: roundRows,
       payout: 0,
       landed: 0,
-      count: ballCount,
+      count: roundBallCount,
     };
+    runningRef.current = true;
     setRunning(true);
     setLastRound(null);
 
     const now = performance.now();
-    const newBalls: FallingBall[] = Array.from({ length: ballCount }).map(
+    const newBalls: FallingBall[] = Array.from({ length: roundBallCount }).map(
       (_, i) => {
         const steps = Array.from(
-          { length: rows },
+          { length: roundRows },
           () => (randomInt(2) ? 1 : 0) as 0 | 1,
         );
         const bucket = steps.reduce<number>((sum, s) => sum + s, 0);
@@ -197,7 +246,7 @@ export function PlinkoGame() {
           bucket,
           steps,
           startedAt: now + i * 110,
-          duration: 1120 + rows * 30 + randomBetween(0, 120),
+          duration: 1120 + roundRows * 30 + randomBetween(0, 120),
         };
       },
     );
@@ -209,11 +258,57 @@ export function PlinkoGame() {
       if (activeBet.current?.betId === betId) {
         refundBet(betId);
         activeBet.current = null;
+        runningRef.current = false;
+        autoRef.current = 0;
+        setAuto(0);
         setBalls([]);
         setRunning(false);
       }
     }, 12000);
   };
+  playRef.current = play;
+
+  const startAuto = (count: number) => {
+    if (runningRef.current || insufficient) return;
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = count;
+    setAuto(count);
+    playRef.current();
+  };
+
+  const stopAuto = () => {
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = 0;
+    setAuto(0);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (!runningRef.current && autoRef.current === 0) {
+        playRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const historyChips = results.slice(0, 14);
 
@@ -280,7 +375,7 @@ export function PlinkoGame() {
             stake={stake}
             onStake={setStake}
             disabled={insufficient || running}
-            locked={running}
+            locked={running || auto > 0}
             footer={
               <>
                 <div className="mb-2 grid grid-cols-2 gap-2">
@@ -303,21 +398,47 @@ export function PlinkoGame() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={play}
-                  disabled={running || insufficient}
-                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
-                >
-                  {running ? (
-                    <>Шары в полёте…</>
-                  ) : (
-                    <>
-                      <Play size={16} fill="currentColor" /> Играть ·{" "}
-                      {formatCoins(stakeTotal)}
-                    </>
-                  )}
-                </button>
+                {auto > 0 ? (
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    Остановить авто ({auto})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={play}
+                    disabled={running || insufficient}
+                    className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    {running ? (
+                      <>Шары в полёте…</>
+                    ) : (
+                      <>
+                        <Play size={16} fill="currentColor" /> Играть ·{" "}
+                        {formatCoins(stakeTotal)}
+                      </>
+                    )}
+                  </button>
+                )}
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {[10, 25, 50].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => startAuto(n)}
+                      disabled={running || insufficient || auto > 0}
+                      className="tap btn-soft h-9 py-2 text-[12px]"
+                    >
+                      Авто {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый запуск
+                </p>
               </>
             }
           >
@@ -333,7 +454,7 @@ export function PlinkoGame() {
                 ]}
                 value={difficulty}
                 onChange={setDifficulty}
-                disabled={running}
+                disabled={running || auto > 0}
               />
             </Field>
             <Field label="Ряды штырьков">
@@ -345,7 +466,7 @@ export function PlinkoGame() {
                 ]}
                 value={rows}
                 onChange={(v) => setRows(v)}
-                disabled={running}
+                disabled={running || auto > 0}
               />
             </Field>
             <Field
@@ -363,7 +484,7 @@ export function PlinkoGame() {
                   max={10}
                   step={1}
                   value={ballCount}
-                  disabled={running}
+                  disabled={running || auto > 0}
                   onChange={(e) => setBallCount(Number(e.target.value))}
                   className="w-full"
                   aria-label="Количество шаров"
@@ -378,7 +499,7 @@ export function PlinkoGame() {
                     max={10}
                     step={1}
                     suffix="шт"
-                    disabled={running}
+                    disabled={running || auto > 0}
                   />
                 </div>
               </div>

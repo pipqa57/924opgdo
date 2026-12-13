@@ -23,7 +23,9 @@ import {
   LayoutGrid,
   CalendarCheck,
   CalendarHeart,
+  Shirt,
 } from "lucide-react";
+import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
 import {
   ACHIEVEMENTS,
   TIER_STYLE,
@@ -57,6 +59,7 @@ const ICONS: Record<string, typeof Trophy> = {
   LayoutGrid,
   CalendarCheck,
   CalendarHeart,
+  Shirt,
 };
 
 export function AchievementsPage() {
@@ -65,6 +68,7 @@ export function AchievementsPage() {
   const xp = useStore((s) => s.xp);
   const daily = useStore((s) => s.daily);
   const transactions = useStore((s) => s.transactions);
+  const foxWardrobe = useStore((s) => s.foxWardrobe);
   const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
   const level = levelFromXp(xp);
@@ -82,8 +86,10 @@ export function AchievementsPage() {
       dailyStreak: daily.streak,
       allGames: GAMES.filter((g) => (stats.perGame[g.id]?.plays ?? 0) > 0)
         .length,
+      foxItems: foxWardrobe?.owned.length ?? 0,
+      foxCashback: foxCashbackFromEquipped(foxWardrobe?.equipped),
     }),
-    [stats, transactions, level.level, daily.streak],
+    [stats, transactions, level.level, daily.streak, foxWardrobe],
   );
 
   const list = useMemo(() => {

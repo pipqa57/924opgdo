@@ -55,6 +55,7 @@ export function WheelGame() {
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [angle, setAngle] = useState(mock ? 137 : 0);
   const [spinning, setSpinning] = useState(false);
+  const [auto, setAuto] = useState(0);
   const [landedIndex, setLandedIndex] = useState<number | null>(null);
   const [last, setLast] = useState<{
     multiplier: number;
@@ -64,11 +65,21 @@ export function WheelGame() {
   const [history, setHistory] = useState<{ id: string; m: number }[]>([]);
   const rotRef = useRef(0);
   const timerRef = useRef<number>(0);
+  const autoTimerRef = useRef<number>(0);
   const activeBetRef = useRef<string | null>(null);
+  const autoRef = useRef(0);
+  const spinningRef = useRef(false);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
+  const riskRef = useRef(risk);
+  riskRef.current = risk;
+  const spinRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (autoTimerRef.current) window.clearTimeout(autoTimerRef.current);
+      autoRef.current = 0;
       if (activeBetRef.current) {
         useStore.getState().refundBet(activeBetRef.current);
         activeBetRef.current = null;
@@ -86,27 +97,38 @@ export function WheelGame() {
   );
 
   const spin = () => {
-    if (spinning) return;
-    if (stake > balance) {
+    if (spinningRef.current) return;
+    const roundStake = stakeRef.current;
+    const roundRisk = riskRef.current;
+    const roundSegments = buildSegments(roundRisk);
+    const roundSegAngle = 360 / roundSegments.length;
+
+    if (roundStake > useStore.getState().balance) {
+      autoRef.current = 0;
+      setAuto(0);
       pushToast({ title: "Недостаточно монет", variant: "lose" });
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
-    if (!res.ok || !res.betId) return;
+    const res = startBet(game.id, roundStake);
+    if (!res.ok || !res.betId) {
+      autoRef.current = 0;
+      setAuto(0);
+      return;
+    }
     const betId = res.betId;
-    const roundStake = stake;
     activeBetRef.current = betId;
+    spinningRef.current = true;
     setSpinning(true);
     setLandedIndex(null);
     setLast(null);
     sfx.bet();
     sfx.whoosh();
 
-    const index = randomInt(segments.length);
-    const multiplier = segments[index];
-    const center = index * segAngle;
-    const jitter = randomBetween(-0.42, 0.42) * segAngle * 0.55;
+    const index = randomInt(roundSegments.length);
+    const multiplier = roundSegments[index];
+    const center = index * roundSegAngle;
+    const jitter = randomBetween(-0.42, 0.42) * roundSegAngle * 0.55;
     const turns = 6 + randomInt(3);
     const base = rotRef.current;
     const delta = ((360 - center) - (base % 360) + 360) % 360;
@@ -118,13 +140,14 @@ export function WheelGame() {
     timerRef.current = window.setTimeout(() => {
       timerRef.current = 0;
       activeBetRef.current = null;
+      spinningRef.current = false;
       setSpinning(false);
       setLandedIndex(index);
       const payout = Math.round(roundStake * multiplier * 100) / 100;
       finishBet(betId, {
         payout,
         multiplier: multiplier || 0,
-        meta: { risk, index },
+        meta: { risk: roundRisk, index },
       });
       setLast({ multiplier, payout, stake: roundStake });
       setHistory((h) => [{ id: betId, m: multiplier }, ...h].slice(0, 24));
@@ -139,8 +162,71 @@ export function WheelGame() {
           amount: payout,
         });
       }
+
+      if (autoRef.current > 0) {
+        autoRef.current -= 1;
+        setAuto(autoRef.current);
+        if (autoRef.current > 0) {
+          autoTimerRef.current = window.setTimeout(() => {
+            autoTimerRef.current = 0;
+            if (useStore.getState().balance >= stakeRef.current) {
+              spinRef.current();
+            } else {
+              autoRef.current = 0;
+              setAuto(0);
+              pushToast({
+                title: "Авто-ставка остановлена: недостаточно монет",
+                variant: "lose",
+              });
+            }
+          }, 420);
+        }
+      }
     }, 5200);
   };
+  spinRef.current = spin;
+
+  const startAuto = (count: number) => {
+    if (spinningRef.current || stake > balance) return;
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = count;
+    setAuto(count);
+    spinRef.current();
+  };
+
+  const stopAuto = () => {
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = 0;
+    setAuto(0);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (!spinningRef.current && autoRef.current === 0) {
+        spinRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const r = 148;
   const cx = 178;
@@ -212,7 +298,7 @@ export function WheelGame() {
             stake={stake}
             onStake={setStake}
             disabled={stake > balance || spinning}
-            locked={spinning}
+            locked={spinning || auto > 0}
             footer={
               <>
                 <div className="mb-2.5 grid grid-cols-2 divide-x divide-white/10 border-y border-white/10 py-2">
@@ -238,18 +324,44 @@ export function WheelGame() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={spin}
-                  disabled={spinning || stake > balance}
-                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
-                >
-                  <RotateCw
-                    size={17}
-                    className={spinning ? "animate-spin" : ""}
-                  />
-                  {spinning ? "Крутится…" : `Крутить · ${formatCoins(stake)}`}
-                </button>
+                {auto > 0 ? (
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    Остановить авто ({auto})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={spin}
+                    disabled={spinning || stake > balance}
+                    className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    <RotateCw
+                      size={17}
+                      className={spinning ? "animate-spin" : ""}
+                    />
+                    {spinning ? "Крутится…" : `Крутить · ${formatCoins(stake)}`}
+                  </button>
+                )}
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {[10, 25, 50].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => startAuto(n)}
+                      disabled={spinning || stake > balance || auto > 0}
+                      className="tap btn-soft h-9 py-2 text-[12px]"
+                    >
+                      Авто {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый запуск
+                </p>
               </>
             }
           >
@@ -259,7 +371,7 @@ export function WheelGame() {
                   <button
                     key={k}
                     type="button"
-                    disabled={spinning}
+                    disabled={spinning || auto > 0}
                     onClick={() => {
                       setRisk(k);
                       setLandedIndex(null);

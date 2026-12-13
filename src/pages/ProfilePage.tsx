@@ -110,9 +110,16 @@ export function ProfilePage() {
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="relative self-start">
-            <div className="grid h-24 w-24 place-items-center rounded-2xl border border-white/15 bg-[#151824] font-display text-[44px] text-[#F5F7FC] sm:h-28 sm:w-28 sm:text-[52px]">
+            <FoxLogo3D
+              size={104}
+              className="rounded-2xl border border-[#FFA200]/35 bg-[#151824]"
+            />
+            <span
+              className="absolute -left-2 -top-2 grid h-7 w-7 place-items-center rounded-lg border border-white/15 bg-[#13151F] text-sm"
+              aria-hidden="true"
+            >
               {profile.avatar}
-            </div>
+            </span>
             <span
               className="absolute -bottom-2 -right-2 flex items-center gap-1 rounded-lg border px-2 py-0.5 font-mono text-[10px] font-bold"
               style={{

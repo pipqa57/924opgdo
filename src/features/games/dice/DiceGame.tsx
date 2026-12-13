@@ -118,6 +118,7 @@ export function DiceGame() {
   const [target, setTarget] = useState(50);
   const [targetInput, setTargetInput] = useState("50.00");
   const [rolling, setRolling] = useState(false);
+  const [auto, setAuto] = useState(0);
   const mock =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("mock") === "1";
@@ -127,11 +128,24 @@ export function DiceGame() {
   const [payout, setPayout] = useState(0);
 
   const rafRef = useRef(0);
+  const autoTimerRef = useRef(0);
   const activeBetRef = useRef<string | null>(null);
+  const autoRef = useRef(0);
+  const rollingRef = useRef(false);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const targetRef = useRef(target);
+  targetRef.current = target;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (autoTimerRef.current) window.clearTimeout(autoTimerRef.current);
+      autoRef.current = 0;
       if (activeBetRef.current) {
         useStore.getState().refundBet(activeBetRef.current);
         activeBetRef.current = null;
@@ -164,26 +178,43 @@ export function DiceGame() {
     sfx.click();
   };
 
+  const rollRef = useRef<() => void>(() => {});
+
   const roll = () => {
-    if (rolling) return;
-    if (stake > balance) {
+    if (rollingRef.current) return;
+    const roundStake = stakeRef.current;
+    const currentBalance = useStore.getState().balance;
+    if (roundStake > currentBalance) {
+      autoRef.current = 0;
+      setAuto(0);
       pushToast({ title: "Недостаточно монет", variant: "lose" });
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
-    if (!res.ok || !res.betId) return;
+    const res = startBet(game.id, roundStake);
+    if (!res.ok || !res.betId) {
+      autoRef.current = 0;
+      setAuto(0);
+      return;
+    }
     const betId = res.betId;
-    const roundStake = stake;
-    const roundPotential = Math.round(roundStake * multiplier * 100) / 100;
+    const roundTarget = targetRef.current;
+    const roundMode = modeRef.current;
+    const roundChance = roundMode === "under" ? roundTarget : 100 - roundTarget;
+    const roundMultiplier =
+      roundChance <= 0
+        ? 0
+        : Math.max(1.01, Math.floor((RTP / (roundChance / 100)) * 1000) / 1000);
+    const roundPotential = Math.round(roundStake * roundMultiplier * 100) / 100;
     activeBetRef.current = betId;
+    rollingRef.current = true;
     setRolling(true);
     setPayout(0);
     sfx.bet();
 
     const result = Math.round(randomFloat() * 10000) / 100;
-    const win = mode === "under" ? result < target : result > target;
-    const startValue = value;
+    const win = roundMode === "under" ? result < roundTarget : result > roundTarget;
+    const startValue = valueRef.current;
     const start = performance.now();
     const duration = 680;
 
@@ -197,34 +228,98 @@ export function DiceGame() {
       }
       rafRef.current = 0;
       activeBetRef.current = null;
+      rollingRef.current = false;
       setValue(result);
       setRolling(false);
       const winAmount = win ? roundPotential : 0;
       finishBet(betId, {
         payout: winAmount,
-        multiplier: win ? multiplier : 0,
-        meta: { target, mode, result },
+        multiplier: win ? roundMultiplier : 0,
+        meta: { target: roundTarget, mode: roundMode, result },
       });
       const entry: Roll = {
         id: betId,
         value: result,
-        target,
+        target: roundTarget,
         stake: roundStake,
-        mode,
+        mode: roundMode,
         win,
       };
       setLast(entry);
       setHistory((h) => [entry, ...h].slice(0, 24));
       setPayout(winAmount);
       if (win) {
-        if (multiplier >= 5) sfx.bigWin();
+        if (roundMultiplier >= 5) sfx.bigWin();
         else sfx.win();
       } else {
         sfx.lose();
       }
+
+      if (autoRef.current > 0) {
+        autoRef.current -= 1;
+        setAuto(autoRef.current);
+        if (autoRef.current > 0) {
+          autoTimerRef.current = window.setTimeout(() => {
+            autoTimerRef.current = 0;
+            if (useStore.getState().balance >= stakeRef.current) {
+              rollRef.current();
+            } else {
+              autoRef.current = 0;
+              setAuto(0);
+              pushToast({
+                title: "Авто-ставка остановлена: недостаточно монет",
+                variant: "lose",
+              });
+            }
+          }, 300);
+        }
+      }
     };
     rafRef.current = requestAnimationFrame(animate);
   };
+  rollRef.current = roll;
+
+  const startAuto = (count: number) => {
+    if (rollingRef.current || stake > balance) return;
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = count;
+    setAuto(count);
+    rollRef.current();
+  };
+
+  const stopAuto = () => {
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = 0;
+    setAuto(0);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (!rollingRef.current && autoRef.current === 0) {
+        rollRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const dieA = (Math.floor(value) % 6) + 1;
   const dieB = (Math.floor(value * 100) % 6) + 1;
@@ -325,7 +420,7 @@ export function DiceGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            locked={rolling}
+            locked={rolling || auto > 0}
             disabled={stake > balance || rolling}
             footer={
               <>
@@ -347,20 +442,46 @@ export function DiceGame() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={roll}
-                  disabled={rolling || stake > balance}
-                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
-                >
-                  {rolling ? (
-                    "Бросок…"
-                  ) : (
-                    <>
-                      <Dices size={16} /> Бросить кости
-                    </>
-                  )}
-                </button>
+                {auto > 0 ? (
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    Остановить авто ({auto})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={roll}
+                    disabled={rolling || stake > balance}
+                    className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    {rolling ? (
+                      "Бросок…"
+                    ) : (
+                      <>
+                        <Dices size={16} /> Бросить кости
+                      </>
+                    )}
+                  </button>
+                )}
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {[10, 25, 50].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => startAuto(n)}
+                      disabled={rolling || stake > balance || auto > 0}
+                      className="tap btn-soft h-9 py-2 text-[12px]"
+                    >
+                      Авто {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый бросок
+                </p>
               </>
             }
           >
@@ -372,7 +493,7 @@ export function DiceGame() {
                 ]}
                 value={mode}
                 onChange={(m) => setMode(m)}
-                disabled={rolling}
+                disabled={rolling || auto > 0}
               />
             </Field>
             <Field
@@ -405,7 +526,7 @@ export function DiceGame() {
                 max={98}
                 step={0.5}
                 value={target}
-                disabled={rolling}
+                disabled={rolling || auto > 0}
                 onChange={(e) => applyTarget(Number(e.target.value))}
                 className="w-full"
                 aria-label="Порог выпадения"
@@ -414,7 +535,7 @@ export function DiceGame() {
                 <input
                   className="input num h-9 py-1.5 text-center"
                   inputMode="decimal"
-                  disabled={rolling}
+                  disabled={rolling || auto > 0}
                   value={targetInput}
                   onChange={(e) => {
                     setTargetInput(e.target.value);
@@ -430,7 +551,7 @@ export function DiceGame() {
                 <button
                   type="button"
                   onClick={flip}
-                  disabled={rolling}
+                  disabled={rolling || auto > 0}
                   className="tap btn-soft h-9 shrink-0 px-3 text-[12px]"
                   title="Инвертировать"
                 >

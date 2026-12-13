@@ -15,7 +15,10 @@ import {
 import { Link } from "react-router-dom";
 import { Modal, AmountInput } from "@/components/ui";
 import { FoxLogo3D } from "@/components/FoxLogo3D";
-import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
+import {
+  foxCashbackFromEquipped,
+  MAX_FOX_CASHBACK_PCT,
+} from "@/data/foxWardrobe";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
@@ -235,7 +238,7 @@ export function DepositModal({
                   <p className="truncate text-[11.5px] text-[#B6BFE0]">
                     {foxBonus > 0
                       ? `+${formatCoins(foxBonus)} L сверху к этому пополнению${cryptoBonus > 0 ? ` (+${formatCoins(cryptoBonus)} крипто)` : ""}`
-                      : "Украшайте лису в магазине — до +50% к пополнению"}
+                      : `Украшайте лису в магазине — до +${MAX_FOX_CASHBACK_PCT}% к пополнению`}
                   </p>
                 </div>
               </div>

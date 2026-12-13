@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import {
   ChevronDown,
+  Coins,
   Info,
   MessageSquare,
   Pin,
   Send,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
 import { useStore } from "@/store/store";
-import { cn } from "@/lib/format";
+import { cn, formatCoins } from "@/lib/format";
 import { pick, randomInt } from "@/lib/rng";
 import { sfx } from "@/lib/sound";
+import { FoxLogo3D } from "./FoxLogo3D";
 
 interface ChatMsg {
   id: string;
@@ -21,6 +25,7 @@ interface ChatMsg {
   role?: "mod" | "vip";
   avatarBg: string;
   avatarGlyph: string;
+  isSelf?: boolean;
   text: string;
   mention?: string;
   time: string;
@@ -125,13 +130,31 @@ export function CasinoChatPanel({
   className?: string;
 }) {
   const profile = useStore((s) => s.profile);
+  const claimedRainIds = useStore((s) => s.claimedRainIds ?? []);
+  const claimChatRain = useStore((s) => s.claimChatRain);
   const [messages, setMessages] = useState<ChatMsg[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [onlineCount, setOnlineCount] = useState(2727);
   const [pingMs, setPingMs] = useState(118);
   const [showRules, setShowRules] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
+  const [rainDrop, setRainDrop] = useState(() => ({
+    id: `rain-${new Date().toISOString().slice(0, 13)}-${Math.floor(new Date().getUTCMinutes() / 10)}`,
+    amount: 350,
+  }));
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setRainDrop({
+        id: `rain-${Date.now()}`,
+        amount: pick([250, 350, 500, 750]),
+      });
+    }, 45_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const rainClaimed = claimedRainIds.includes(rainDrop.id);
 
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -190,6 +213,7 @@ export function CasinoChatPanel({
           role: "vip" as const,
           avatarBg: "#422E12",
           avatarGlyph: profile.avatar,
+          isSelf: true,
           text,
           time: nowHhMm(),
         },
@@ -266,7 +290,11 @@ export function CasinoChatPanel({
       </AnimatePresence>
 
       {/* Закреплённое объявление */}
-      <div className="shrink-0 border-b border-white/[0.08] bg-gradient-to-r from-[#FFA200]/[0.11] via-[#202434] to-[#202434] px-3.5 py-2.5">
+      <Link
+        to="/tournaments"
+        onClick={() => sfx.click()}
+        className="block shrink-0 border-b border-white/[0.08] bg-gradient-to-r from-[#FFA200]/[0.14] via-[#202434] to-[#202434] px-3.5 py-2.5 transition-colors hover:from-[#FFA200]/[0.22]"
+      >
         <p className="flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-wide text-[#FFC65C]">
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#FFA200]/20 text-[#FFA200]">
             <Pin size={11} />
@@ -275,6 +303,41 @@ export function CasinoChatPanel({
             ТУРНИР НА 15 000 000 L — УЧАСТВУЙ В ЗАЛЕ
           </span>
         </p>
+      </Link>
+
+      {/* Интерактивный дождь монет от Лисы */}
+      <div className="shrink-0 border-b border-white/[0.08] bg-[#141824] px-3 py-2">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#10D981]/30 bg-gradient-to-r from-[#10D981]/12 to-[#1D2232] px-2.5 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#10D981]/20 text-[#10D981]">
+              <Sparkles size={14} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-display text-[12px] font-extrabold text-white">
+                Дождь монет от Лисы
+              </p>
+              <p className="num truncate font-mono text-[10.5px] font-bold text-[#10D981]">
+                +{formatCoins(rainDrop.amount)} L в чате
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={rainClaimed}
+            onClick={() => {
+              const r = claimChatRain(rainDrop.id, rainDrop.amount);
+              if (r.ok) sfx.jackpot();
+            }}
+            className={cn(
+              "tap h-9 shrink-0 rounded-xl px-3 font-mono text-[11px] font-extrabold",
+              rainClaimed
+                ? "border border-white/10 bg-white/[0.05] text-[#8F96B2]"
+                : "btn-emerald",
+            )}
+          >
+            <Coins size={12} /> {rainClaimed ? "Поймано" : "Поймать"}
+          </button>
+        </div>
       </div>
 
       {/* Поток сообщений */}
@@ -289,13 +352,20 @@ export function CasinoChatPanel({
               key={m.id}
               className="flex items-start gap-2.5 rounded-xl border border-white/[0.05] bg-[#1F2333]/90 p-2.5 transition-colors hover:border-white/[0.1] hover:bg-[#252A3D]"
             >
-              <div
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 text-base shadow-sm"
-                style={{ backgroundColor: m.avatarBg }}
-                aria-hidden="true"
-              >
-                {m.avatarGlyph}
-              </div>
+              {m.isSelf ? (
+                <FoxLogo3D
+                  size={36}
+                  className="shrink-0 rounded-xl border border-[#FFA200]/35"
+                />
+              ) : (
+                <div
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 text-base shadow-sm"
+                  style={{ backgroundColor: m.avatarBg }}
+                  aria-hidden="true"
+                >
+                  {m.avatarGlyph}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 {m.role === "mod" && (
                   <span className="mb-0.5 inline-block rounded bg-[#EF4444]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#F87171]">

@@ -25,10 +25,11 @@ import { MobileHome } from "@/components/MobileHome";
 import { GameArt } from "@/components/GameArt";
 import {
   ArenaLiveTicker,
-  DailyArenaQuests,
-  FoxMysteryChest,
+  DailyQuestsPreviewCard,
+  HallJackpotBar,
   LuckyGamePicker,
 } from "@/components/ArenaFeatures";
+import { MAX_FOX_CASHBACK_PCT } from "@/data/foxWardrobe";
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
@@ -76,14 +77,14 @@ const PROMO_SLIDES = [
   },
   {
     id: "cashbox",
-    badge: "АКЦИЯ КАССЫ · БЕЗ ВЕЙДЖЕРА",
-    headlinePrefix: "+5% на баланс",
+    badge: "АКЦИЯ КАССЫ · КЕШБЕК ЛИСЫ",
+    headlinePrefix: `До +${5 + MAX_FOX_CASHBACK_PCT}%`,
     headlineAccent: "В КАССЕ",
-    sub: "Используйте виртуальный крипто-симулятор в кассе для мгновенного бонуса +5% без ограничений на все игры зала.",
+    sub: `Крипто-симулятор даёт +5%, а наряды 3D-лисы добавляют до +${MAX_FOX_CASHBACK_PCT}% бонусом на баланс.`,
     art: CASINO_ART.slotsBanner,
     ctaLabel: "Перейти в кошелёк",
     ctaTo: "/wallet",
-    highlight: "0% КОМИССИЯ",
+    highlight: "БЕЗ ВЕЙДЖЕРА",
   },
   {
     id: "vip",
@@ -634,12 +635,12 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. ИГРОВЫЕ ФИШКИ КАЗИНО: КОЛЕСО ФОРТУНЫ + КВЕСТЫ + СУНДУК ЛИСЫ */}
+      {/* 3. ИГРОВЫЕ ФИШКИ КАЗИНО: КОЛЕСО ФОРТУНЫ + ДЖЕКПОТ + ПРЕВЬЮ БОНУСОВ */}
       <section className="space-y-4">
         <LuckyGamePicker />
         <div className="grid gap-4 lg:grid-cols-2">
-          <DailyArenaQuests />
-          <FoxMysteryChest />
+          <HallJackpotBar />
+          <DailyQuestsPreviewCard />
         </div>
       </section>
 

@@ -3,8 +3,9 @@ import { useStore } from "@/store/store";
 import { AmountInput } from "@/components/ui";
 import { cn, formatCoins } from "@/lib/format";
 import { sfx } from "@/lib/sound";
+import { Link } from "react-router-dom";
 import type { GameMeta } from "@/types";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Gift, Wallet } from "lucide-react";
 
 interface BetPanelProps {
   game: GameMeta;
@@ -117,9 +118,25 @@ export function BetPanel({
             </button>
           </div>
           {!locked && stake > balance && (
-            <p className="mt-2 text-[11px] font-medium text-ruby-400">
-              Недостаточно монет для этой ставки
-            </p>
+            <div className="mt-2.5 rounded-xl border border-ruby-400/35 bg-ruby-500/10 p-2.5">
+              <p className="text-[11.5px] font-semibold text-ruby-400">
+                Недостаточно монет для этой ставки
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <Link
+                  to="/wallet"
+                  className="btn-primary tap h-9 text-[11.5px]"
+                >
+                  <Wallet size={13} /> Пополнить
+                </Link>
+                <Link
+                  to="/bonuses"
+                  className="btn-ghost tap h-9 text-[11.5px]"
+                >
+                  <Gift size={13} className="text-[#FFA200]" /> Бонусы
+                </Link>
+              </div>
+            </div>
           )}
           {disabled && !locked && stake <= balance && null}
         </div>

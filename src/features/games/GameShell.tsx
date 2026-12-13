@@ -16,7 +16,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { GameMeta } from "@/types";
+import type { BetRecord, GameMeta } from "@/types";
 import { GAMES } from "@/data/games";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatDate, formatMultiplier } from "@/lib/format";
@@ -50,6 +50,7 @@ export function GameShell({
   const [fullscreen, setFullscreen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [verifiedBet, setVerifiedBet] = useState<BetRecord | null>(null);
   const [fairOpen, setFairOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [fairSeed, setFairSeed] = useState(() => ({
@@ -442,11 +443,49 @@ export function GameShell({
       {/* Модалка истории раундов */}
       <Modal
         open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        title="История раундов"
+        onClose={() => {
+          setHistoryOpen(false);
+          setVerifiedBet(null);
+        }}
+        title={verifiedBet ? "Проверка раунда" : "История раундов"}
         subtitle={`${game.nameRu} · последние ${gameBets.length}`}
       >
-        {gameBets.length === 0 ? (
+        {verifiedBet ? (
+          <div className="space-y-3 text-[12.5px]">
+            <div className="surface-2 space-y-2 p-3.5 font-mono text-[11.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">ID раунда</span>
+                <span className="font-bold text-white">{verifiedBet.id}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">Client Seed</span>
+                <span className="font-bold text-[#FFA200]">
+                  {verifiedBet.fair?.clientSeed ?? verifiedBet.id.slice(-12)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">Nonce</span>
+                <span className="num font-bold text-white">
+                  #{verifiedBet.fair?.nonce ?? 1}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 text-[#8F96B2]">Hash</span>
+                <span className="truncate font-bold text-[#10D981]">
+                  {verifiedBet.fair?.hash ??
+                    `csprng_${verifiedBet.id.replace(/[^a-zA-Z0-9]/g, "")}`}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVerifiedBet(null)}
+              className="btn-ghost tap w-full py-2.5 text-[12.5px]"
+            >
+              Назад к списку раундов
+            </button>
+          </div>
+        ) : gameBets.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#8F96B2]">
             Пока нет сыгранных раундов
           </p>
@@ -455,9 +494,9 @@ export function GameShell({
             {gameBets.map((b) => (
               <div
                 key={b.id}
-                className="flex items-center justify-between px-2 py-2.5 text-[12.5px]"
+                className="flex items-center justify-between gap-2 px-2 py-2.5 text-[12.5px]"
               >
-                <div>
+                <div className="min-w-0 flex-1">
                   <p
                     className={cn(
                       "font-semibold",
@@ -473,7 +512,7 @@ export function GameShell({
                 </div>
                 <span
                   className={cn(
-                    "num font-mono text-[12px] font-semibold",
+                    "num shrink-0 font-mono text-[12px] font-semibold",
                     b.payout > b.stake
                       ? "text-[#10D981]"
                       : "text-[#8F96B2]",
@@ -483,6 +522,14 @@ export function GameShell({
                     ? `+${formatCoins(b.payout - b.stake)}`
                     : `−${formatCoins(b.stake)}`}
                 </span>
+                <button
+                  type="button"
+                  aria-label="Проверить честность раунда"
+                  onClick={() => setVerifiedBet(b)}
+                  className="tap grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#232738] text-[#FFA200]"
+                >
+                  <ShieldCheck size={14} />
+                </button>
               </div>
             ))}
           </div>

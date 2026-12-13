@@ -44,6 +44,7 @@ import { AnimatedCoins } from "./ui";
 const DESKTOP_NAV = [
   { to: "/", label: "Казино", icon: Flame, end: true },
   { to: "/games", label: "Игры", icon: LayoutGrid },
+  { to: "/tournaments", label: "Турниры", icon: Trophy },
   { to: "/bonuses", label: "Бонусы", icon: Gift },
   { to: "/history", label: "История", icon: History },
   { to: "/stats", label: "Статистика", icon: TrendingUp },
@@ -344,9 +345,11 @@ export function Header({
                       className="absolute right-0 top-12 z-20 w-[280px] rounded-2xl border border-white/15 bg-[#1B1E2B] p-2 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
                     >
                       <div className="flex items-center gap-3 rounded-xl bg-[#232738] p-2.5">
-                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#2F354B] text-lg">
-                          {profile.avatar}
-                        </span>
+                        <FoxLogo3D
+                          size={44}
+                          celebrateKey={foxCelebrate}
+                          className="shrink-0 rounded-xl border border-[#FFA200]/30 bg-[#1B1E2B]"
+                        />
                         <div className="min-w-0">
                           <p className="truncate font-display text-[14px] font-bold text-white">
                             {profile.nickname}
@@ -386,6 +389,11 @@ export function Header({
                               : undefined,
                         },
                         {
+                          to: "/tournaments",
+                          label: "Турнир 15M L",
+                          icon: Trophy,
+                        },
+                        {
                           to: "/wallet",
                           label: "Касса и кошелёк",
                           icon: Wallet,
@@ -399,7 +407,7 @@ export function Header({
                         {
                           to: "/achievements",
                           label: "Достижения",
-                          icon: Trophy,
+                          icon: Sparkles,
                           count: Object.keys(achievements).length,
                         },
                         { to: "/settings", label: "Настройки", icon: Settings },

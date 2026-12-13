@@ -15,11 +15,14 @@ import { DepositModal } from "@/features/wallet/DepositModal";
 import {
   FOX_ITEMS,
   FOX_ITEMS_BY_ID,
+  FOX_OUTFIT_SETS,
   FOX_SLOTS,
   MAX_FOX_CASHBACK_PCT,
+  foxCashbackBreakdown,
   foxCashbackFromEquipped,
   type FoxItem,
   type FoxItemTier,
+  type FoxOutfitSet,
 } from "@/data/foxWardrobe";
 import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
@@ -48,10 +51,11 @@ export function FoxShopPage() {
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [depositOpen, setDepositOpen] = useState(false);
 
-  const currentCashback = useMemo(
-    () => foxCashbackFromEquipped(wardrobe.equipped),
+  const currentBreakdown = useMemo(
+    () => foxCashbackBreakdown(wardrobe.equipped),
     [wardrobe.equipped],
   );
+  const currentCashback = currentBreakdown.totalPct;
 
   const displayEquipped = useMemo(() => {
     if (!previewItem) return wardrobe.equipped;
@@ -90,6 +94,18 @@ export function FoxShopPage() {
     equipFoxItem(item.slot, isEquipped ? null : item.id);
     setPreviewItem(null);
     sfx.click();
+    setCelebrateKey((c) => c + 1);
+  };
+
+  const handleEquipSet = (set: FoxOutfitSet) => {
+    set.items.forEach((id) => {
+      const item = FOX_ITEMS_BY_ID[id];
+      if (item && wardrobe.owned.includes(id)) {
+        equipFoxItem(item.slot, id);
+      }
+    });
+    setPreviewItem(null);
+    sfx.jackpot();
     setCelebrateKey((c) => c + 1);
   };
 
@@ -190,8 +206,9 @@ export function FoxShopPage() {
                 />
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-[#8F96B2]">
-                Чем дороже экипировка на лисе, тем больше бонусных монет
-                начисляется сверху на каждый депозит в кассе.
+                {currentBreakdown.activeSet
+                  ? `Сет «${currentBreakdown.activeSet.name}» активен: +${currentBreakdown.itemsPct}% вещи и +${currentBreakdown.setPct}% бонус сета.`
+                  : "Соберите и наденьте готовый сет из нескольких вещей для дополнительного бонуса кешбека."}
               </p>
             </div>
           </motion.section>
@@ -286,6 +303,62 @@ export function FoxShopPage() {
                 {formatCoins(balance)} L
               </span>
             </div>
+          </div>
+
+          {/* Готовые сеты нарядов */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {FOX_OUTFIT_SETS.map((set) => {
+              const ownedCount = set.items.filter((id) =>
+                wardrobe.owned.includes(id),
+              ).length;
+              const allOwned = ownedCount === set.items.length;
+              const isActive = currentBreakdown.activeSet?.id === set.id;
+              return (
+                <div
+                  key={set.id}
+                  className={cn(
+                    "rounded-2xl border p-3.5 transition-colors",
+                    isActive
+                      ? "border-[#10D981]/55 bg-[#10D981]/[0.07]"
+                      : "border-white/[0.08] bg-[#171A26]",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[13.5px] font-extrabold text-white">
+                      {set.name}
+                    </span>
+                    <span className="num rounded-md bg-[#FFA200]/16 px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-[#FFA200]">
+                      +{set.bonusPct}% сет
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[#8F96B2]">
+                    {set.description}
+                  </p>
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <span className="num font-mono text-[10.5px] font-bold text-[#C5CCE2]">
+                      Собрано: {ownedCount}/{set.items.length}
+                    </span>
+                    {isActive ? (
+                      <span className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#10D981]/15 px-2.5 font-mono text-[11px] font-bold text-[#10D981]">
+                        <Check size={12} /> Надет
+                      </span>
+                    ) : allOwned ? (
+                      <button
+                        type="button"
+                        onClick={() => handleEquipSet(set)}
+                        className="btn-emerald tap h-9 px-3 text-[11.5px]"
+                      >
+                        Надеть сет
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[10.5px] text-[#8F96B2]">
+                        Ещё {set.items.length - ownedCount} шт.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

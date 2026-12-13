@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
+  ChevronRight,
+  Crown,
   Dices,
   Flame,
   Gift,
   Play,
   Sparkles,
   Target,
+  Trophy,
 } from "lucide-react";
 import { GAMES } from "@/data/games";
 import { useStore } from "@/store/store";
@@ -194,11 +197,17 @@ export function LuckyGamePicker({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Ежедневные задания казино с выплатами виртуальных монет */
+/** Ежедневные задания казино с выплатами виртуальных монет (сброс каждый день) */
 export function DailyArenaQuests() {
   const stats = useStore((s) => s.stats);
   const deposit = useStore((s) => s.deposit);
   const [claimed, setClaimed] = useState<string[]>(() => readQuestStorage().claimed);
+
+  const dayKey = todayIso();
+  const todayStats = stats.daily[dayKey];
+  const todayPlays = todayStats?.plays ?? 0;
+  const todayWins = todayStats?.wins ?? 0;
+  const todayDistinctGames = todayStats?.games?.length ?? 0;
 
   useEffect(() => {
     if (stats.gamesPlayed === 0) {
@@ -206,36 +215,34 @@ export function DailyArenaQuests() {
     }
   }, [stats.gamesPlayed]);
 
-  const distinctGames = Object.keys(stats.perGame).length;
-
   const quests = useMemo(
     () => [
       {
         id: "q-play-3",
         title: "Разогрев за столом",
-        desc: "Сыграй 3 раунда в любых играх",
-        progress: Math.min(3, stats.gamesPlayed),
+        desc: "Сыграй 3 раунда сегодня",
+        progress: Math.min(3, todayPlays),
         goal: 3,
         reward: 500,
       },
       {
         id: "q-win-2",
         title: "Двойной занос",
-        desc: "Выиграй 2 ставки за сессию",
-        progress: Math.min(2, stats.wins),
+        desc: "Выиграй 2 ставки сегодня",
+        progress: Math.min(2, todayWins),
         goal: 2,
         reward: 1000,
       },
       {
         id: "q-explore-3",
         title: "Знаток зала",
-        desc: "Попробуй 3 разных автомата или стола",
-        progress: Math.min(3, distinctGames),
+        desc: "Попробуй 3 разных игры сегодня",
+        progress: Math.min(3, todayDistinctGames),
         goal: 3,
         reward: 1500,
       },
     ],
-    [stats.gamesPlayed, stats.wins, distinctGames],
+    [todayPlays, todayWins, todayDistinctGames],
   );
 
   const claimQuest = (id: string, title: string, reward: number) => {
@@ -406,5 +413,78 @@ export function FoxMysteryChest() {
         })}
       </div>
     </section>
+  );
+}
+
+/** Прогрессивный джекпот зала */
+export function HallJackpotBar({ compact = false }: { compact?: boolean }) {
+  const hallJackpot = useStore((s) => s.hallJackpot ?? 148_500);
+
+  return (
+    <Link
+      to="/tournaments"
+      onClick={() => sfx.click()}
+      className={cn(
+        "tap group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[#FFA200]/35 bg-gradient-to-r from-[#231E20] via-[#1C1F2E] to-[#171A26] transition-colors hover:border-[#FFA200]/60",
+        compact ? "p-3.5" : "p-5",
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#FFA200]/40 bg-[#FFA200]/16 text-[#FFA200]">
+          <Crown size={20} />
+        </span>
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFA200]">
+            Джекпот зала · Турнир 15M L
+          </p>
+          <p className="num mt-0.5 truncate font-display text-xl font-black text-white sm:text-2xl">
+            {formatCoins(hallJackpot)} <span className="text-[#FFA200]">L</span>
+          </p>
+        </div>
+      </div>
+
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#FFA200]/35 bg-[#FFA200]/15 px-3 py-2 font-mono text-[11px] font-extrabold text-[#FFC65C] group-hover:bg-[#FFA200] group-hover:text-[#140D02]">
+        <Trophy size={13} /> Гонка <ChevronRight size={13} />
+      </span>
+    </Link>
+  );
+}
+
+/** Компактный превью-блок заданий и сундука дня (полный экран — в /bonuses) */
+export function DailyQuestsPreviewCard() {
+  const stats = useStore((s) => s.stats);
+  const dayKey = todayIso();
+  const todayStats = stats.daily[dayKey];
+  const plays = todayStats?.plays ?? 0;
+  const wins = todayStats?.wins ?? 0;
+  const claimedCount = readQuestStorage().claimed.length;
+  const chestOpened = Boolean(readChestStorage());
+
+  return (
+    <Link
+      to="/bonuses"
+      onClick={() => sfx.click()}
+      className="surface tap flex items-center justify-between gap-3 p-4 transition-colors hover:border-[#FFA200]/45 sm:p-5"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#10D981]/35 bg-[#10D981]/12 text-[#10D981]">
+          <Target size={19} />
+        </span>
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#10D981]">
+            Задания и Сундук Лисы
+          </p>
+          <p className="mt-0.5 truncate font-display text-[15px] font-extrabold text-white">
+            Сегодня: {plays} игр · {wins} побед
+          </p>
+          <p className="truncate font-mono text-[11px] text-[#8F96B2]">
+            Квестов {claimedCount}/3 · Сундук {chestOpened ? "открыт" : "готов"}
+          </p>
+        </div>
+      </div>
+      <span className="btn-gold h-9 shrink-0 px-3 text-[11.5px]">
+        Бонусы <ChevronRight size={13} />
+      </span>
+    </Link>
   );
 }

@@ -135,7 +135,7 @@ export function GameCard({
           "tap absolute bottom-2.5 right-2.5 z-10 grid h-9 w-9 place-items-center rounded-xl border transition-all",
           isFav
             ? "border-ruby-400/50 bg-ruby-500/15 text-ruby-400"
-            : "border-white/12 bg-[#232738] text-[#8F96B2] opacity-0 hover:text-white group-hover:opacity-100",
+            : "border-white/12 bg-[#232738] text-[#8F96B2] opacity-85 hover:text-white sm:opacity-0 sm:group-hover:opacity-100",
         )}
       >
         <Heart size={14} fill={isFav ? "currentColor" : "none"} />

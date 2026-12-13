@@ -167,17 +167,86 @@ export const FOX_ITEMS_BY_ID: Record<string, FoxItem> = Object.fromEntries(
   FOX_ITEMS.map((item) => [item.id, item]),
 );
 
-export const MAX_FOX_CASHBACK_PCT = 50;
+export interface FoxOutfitSet {
+  id: string;
+  name: string;
+  description: string;
+  items: string[];
+  bonusPct: number;
+  accent: string;
+}
+
+export const FOX_OUTFIT_SETS: FoxOutfitSet[] = [
+  {
+    id: "street-lumen",
+    name: "Стрит-стайл",
+    description: "Базовый городской образ для уверенного старта.",
+    items: ["cap-street", "shades-aviator", "scarf-crimson"],
+    bonusPct: 4,
+    accent: "#FFA200",
+  },
+  {
+    id: "noir-dealer",
+    name: "Ночной крупье",
+    description: "Классический шик VIP-столов блэкджека и рулетки.",
+    items: ["fedora-noir", "monocle-gold", "bowtie-tux"],
+    bonusPct: 6,
+    accent: "#E5BF73",
+  },
+  {
+    id: "emperor-lumen",
+    name: "Император Люмен",
+    description: "Легендарная экипировка высшего ранга казино.",
+    items: ["halo-diamond", "visor-neon", "chain-iced", "aura-royale"],
+    bonusPct: 10,
+    accent: "#38BDF8",
+  },
+];
+
+export const MAX_FOX_CASHBACK_PCT = 60;
+
+export function activeFoxSet(
+  equipped?: Partial<Record<FoxSlot, string>>,
+): FoxOutfitSet | null {
+  if (!equipped) return null;
+  const equippedIds = new Set(
+    (Object.values(equipped) as (string | undefined)[]).filter(
+      (id): id is string => Boolean(id),
+    ),
+  );
+  for (const set of FOX_OUTFIT_SETS) {
+    if (set.items.every((id) => equippedIds.has(id))) {
+      return set;
+    }
+  }
+  return null;
+}
+
+export function foxCashbackBreakdown(
+  equipped?: Partial<Record<FoxSlot, string>>,
+): {
+  itemsPct: number;
+  setPct: number;
+  totalPct: number;
+  activeSet: FoxOutfitSet | null;
+} {
+  if (!equipped) {
+    return { itemsPct: 0, setPct: 0, totalPct: 0, activeSet: null };
+  }
+  let itemsPct = 0;
+  (Object.values(equipped) as (string | undefined)[]).forEach((id) => {
+    if (!id) return;
+    const item = FOX_ITEMS_BY_ID[id];
+    if (item) itemsPct += item.cashbackPct;
+  });
+  const set = activeFoxSet(equipped);
+  const setPct = set?.bonusPct ?? 0;
+  const totalPct = Math.min(MAX_FOX_CASHBACK_PCT, itemsPct + setPct);
+  return { itemsPct, setPct, totalPct, activeSet: set };
+}
 
 export function foxCashbackFromEquipped(
   equipped?: Partial<Record<FoxSlot, string>>,
 ): number {
-  if (!equipped) return 0;
-  let total = 0;
-  (Object.values(equipped) as (string | undefined)[]).forEach((id) => {
-    if (!id) return;
-    const item = FOX_ITEMS_BY_ID[id];
-    if (item) total += item.cashbackPct;
-  });
-  return Math.min(MAX_FOX_CASHBACK_PCT, total);
+  return foxCashbackBreakdown(equipped).totalPct;
 }

@@ -35,6 +35,7 @@ export function LimboGame() {
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [result, setResult] = useState<number | null>(mock ? 7.42 : null);
   const [rolling, setRolling] = useState(false);
+  const [auto, setAuto] = useState(0);
   const [history, setHistory] = useState<Round[]>([]);
   const [recentPayout, setRecentPayout] = useState<number | null>(
     mock ? 742 : null,
@@ -42,12 +43,23 @@ export function LimboGame() {
   const [dialAngle, setDialAngle] = useState(0);
 
   const rafRef = useRef(0);
+  const autoTimerRef = useRef(0);
   const activeBetRef = useRef<string | null>(null);
+  const autoRef = useRef(0);
+  const rollingRef = useRef(false);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
+  const targetRef = useRef(target);
+  targetRef.current = target;
+  const dialAngleRef = useRef(dialAngle);
+  dialAngleRef.current = dialAngle;
   const [settledStake, setSettledStake] = useState(100);
 
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (autoTimerRef.current) window.clearTimeout(autoTimerRef.current);
+      autoRef.current = 0;
       if (activeBetRef.current) {
         useStore.getState().refundBet(activeBetRef.current);
         activeBetRef.current = null;
@@ -67,19 +79,29 @@ export function LimboGame() {
     setTargetInput(clamped.toFixed(2));
   };
 
+  const playRef = useRef<() => void>(() => {});
+
   const play = () => {
-    if (rolling) return;
-    if (stake > balance) {
+    if (rollingRef.current) return;
+    const roundStake = stakeRef.current;
+    const currentBalance = useStore.getState().balance;
+    if (roundStake > currentBalance) {
+      autoRef.current = 0;
+      setAuto(0);
       pushToast({ title: "Недостаточно монет", variant: "lose" });
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
-    if (!res.ok || !res.betId) return;
+    const res = startBet(game.id, roundStake);
+    if (!res.ok || !res.betId) {
+      autoRef.current = 0;
+      setAuto(0);
+      return;
+    }
     const betId = res.betId;
-    const roundStake = stake;
-    const roundTarget = target;
+    const roundTarget = targetRef.current;
     activeBetRef.current = betId;
+    rollingRef.current = true;
     setRolling(true);
     setRecentPayout(null);
     sfx.bet();
@@ -88,7 +110,7 @@ export function LimboGame() {
     const value = limboPoint(0.01);
     const start = performance.now();
     const duration = 820;
-    const baseAngle = dialAngle;
+    const baseAngle = dialAngleRef.current;
 
     const animate = () => {
       const t = Math.min(1, (performance.now() - start) / duration);
@@ -102,6 +124,7 @@ export function LimboGame() {
       }
       rafRef.current = 0;
       activeBetRef.current = null;
+      rollingRef.current = false;
       setResult(value);
       setRolling(false);
       const win = value >= roundTarget;
@@ -137,9 +160,72 @@ export function LimboGame() {
       } else {
         sfx.lose();
       }
+
+      if (autoRef.current > 0) {
+        autoRef.current -= 1;
+        setAuto(autoRef.current);
+        if (autoRef.current > 0) {
+          autoTimerRef.current = window.setTimeout(() => {
+            autoTimerRef.current = 0;
+            if (useStore.getState().balance >= stakeRef.current) {
+              playRef.current();
+            } else {
+              autoRef.current = 0;
+              setAuto(0);
+              pushToast({
+                title: "Авто-ставка остановлена: недостаточно монет",
+                variant: "lose",
+              });
+            }
+          }, 320);
+        }
+      }
     };
     rafRef.current = requestAnimationFrame(animate);
   };
+  playRef.current = play;
+
+  const startAuto = (count: number) => {
+    if (rollingRef.current || stake > balance) return;
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = count;
+    setAuto(count);
+    playRef.current();
+  };
+
+  const stopAuto = () => {
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = 0;
+    setAuto(0);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (!rollingRef.current && autoRef.current === 0) {
+        playRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const won = result !== null && !rolling && recentPayout !== null && recentPayout > 0;
   const lost = result !== null && !rolling && (recentPayout === null || recentPayout === 0);
@@ -186,7 +272,7 @@ export function LimboGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            locked={rolling}
+            locked={rolling || auto > 0}
             disabled={stake > balance || rolling}
             footer={
               <>
@@ -208,20 +294,46 @@ export function LimboGame() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={play}
-                  disabled={rolling || stake > balance}
-                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
-                >
-                  {rolling ? (
-                    "Крутим…"
-                  ) : (
-                    <>
-                      <Zap size={16} /> Играть
-                    </>
-                  )}
-                </button>
+                {auto > 0 ? (
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    Остановить авто ({auto})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={play}
+                    disabled={rolling || stake > balance}
+                    className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    {rolling ? (
+                      "Крутим…"
+                    ) : (
+                      <>
+                        <Zap size={16} /> Играть
+                      </>
+                    )}
+                  </button>
+                )}
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {[10, 25, 50].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => startAuto(n)}
+                      disabled={rolling || stake > balance || auto > 0}
+                      className="tap btn-soft h-9 py-2 text-[12px]"
+                    >
+                      Авто {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый запуск
+                </p>
               </>
             }
           >
@@ -233,7 +345,7 @@ export function LimboGame() {
                 <input
                   className="input num text-center font-bold"
                   inputMode="decimal"
-                  disabled={rolling}
+                  disabled={rolling || auto > 0}
                   value={targetInput}
                   onChange={(e) => {
                     setTargetInput(e.target.value);
@@ -254,7 +366,7 @@ export function LimboGame() {
                   <button
                     key={v}
                     type="button"
-                    disabled={rolling}
+                    disabled={rolling || auto > 0}
                     onClick={() => applyTarget(v)}
                     className={cn(
                       "tap h-9 rounded-lg border text-[11px] font-bold",
@@ -272,7 +384,7 @@ export function LimboGame() {
                   <button
                     key={v}
                     type="button"
-                    disabled={rolling}
+                    disabled={rolling || auto > 0}
                     onClick={() => applyTarget(v)}
                     className={cn(
                       "tap h-9 num rounded-lg border text-[11px] font-bold",

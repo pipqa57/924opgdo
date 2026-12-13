@@ -53,11 +53,12 @@ const CASINO_NAV = [
 ];
 
 const CLUB_NAV = [
+  { to: "/tournaments", label: "Турниры", icon: Trophy },
   { to: "/bonuses", label: "VIP и Бонусы", icon: Gift },
   { to: "/fox-shop", label: "Магазин лисы", icon: Shirt },
   { to: "/wallet", label: "Касса и баланс", icon: Wallet },
   { to: "/stats", label: "Статистика", icon: BarChart3 },
-  { to: "/achievements", label: "Достижения", icon: Trophy },
+  { to: "/achievements", label: "Достижения", icon: Sparkles },
   { to: "/history", label: "История ставок", icon: ScrollText },
   { to: "/profile", label: "Профиль", icon: User },
   { to: "/settings", label: "Настройки", icon: Settings },

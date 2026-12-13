@@ -78,6 +78,9 @@ interface State {
   activity: ActivityItem[];
   settings: Settings;
   pending: Record<string, PendingBet>;
+  hallJackpot: number;
+  claimedRainIds: string[];
+  fairNonce: number;
   toasts: Toast[];
   hydrated: boolean;
 
@@ -103,6 +106,7 @@ interface State {
   buyFoxItem: (itemId: string) => { ok: boolean; error?: string };
   equipFoxItem: (slot: FoxSlot, itemId: string | null) => void;
   foxCashbackPct: () => number;
+  claimChatRain: (dropId: string, amount: number) => { ok: boolean };
   claimDaily: () => {
     ok: boolean;
     amount?: number;
@@ -240,6 +244,9 @@ export const useStore = create<State>()(
       ],
       settings: defaultSettings(),
       pending: {},
+      hallJackpot: 148_500,
+      claimedRainIds: [],
+      fairNonce: 0,
       toasts: [],
       hydrated: false,
 
@@ -465,8 +472,11 @@ export const useStore = create<State>()(
             wagered: 0,
             won: 0,
             plays: 0,
+            wins: 0,
+            games: [],
           };
           const streak = won ? st.stats.currentStreak + 1 : 0;
+          const nonce = (st.fairNonce ?? 0) + 1;
 
           const bet: BetRecord = {
             id: betId,
@@ -478,16 +488,27 @@ export const useStore = create<State>()(
             won,
             createdAt: new Date().toISOString(),
             meta: result.meta,
+            fair: {
+              clientSeed: randomHex(6),
+              nonce,
+              hash: randomHex(12),
+            },
           };
 
           const xpGain =
             Math.max(3, Math.round(pending.stake / 40)) +
             (won ? Math.max(5, Math.round(winAmount / 120)) : 0);
           const xp = st.xp + xpGain;
+          const jackpotContribution = Math.max(
+            2,
+            Math.round(pending.stake * 0.02),
+          );
 
           return {
             balance,
             xp,
+            fairNonce: nonce,
+            hallJackpot: round2((st.hallJackpot ?? 148_500) + jackpotContribution),
             transactions: transactions.slice(0, MAX_TX),
             bets: [bet, ...st.bets].slice(0, MAX_BETS),
             pending: { ...st.pending, [betId]: { ...pending, settled: true } },
@@ -521,6 +542,10 @@ export const useStore = create<State>()(
                   wagered: round2(dayEntry.wagered + pending.stake),
                   won: round2(dayEntry.won + payout),
                   plays: dayEntry.plays + 1,
+                  wins: (dayEntry.wins ?? 0) + (won ? 1 : 0),
+                  games: Array.from(
+                    new Set([...(dayEntry.games ?? []), pending.gameId]),
+                  ),
                 },
               },
             },
@@ -619,6 +644,7 @@ export const useStore = create<State>()(
           description: `Надето на лису · кешбек +${foxCashbackFromEquipped(nextWardrobe.equipped)}%`,
           variant: "achievement",
         });
+        get().evaluateAchievements();
         return { ok: true };
       },
 
@@ -637,10 +663,56 @@ export const useStore = create<State>()(
         set({
           foxWardrobe: { ...wardrobe, equipped },
         });
+        get().evaluateAchievements();
       },
 
       foxCashbackPct: () =>
         foxCashbackFromEquipped(get().foxWardrobe?.equipped),
+
+      claimChatRain: (dropId, amount) => {
+        const s = get();
+        const value = Math.floor(Number(amount));
+        if (!dropId || !Number.isFinite(value) || value <= 0) {
+          return { ok: false };
+        }
+        const claimed = s.claimedRainIds ?? [];
+        if (claimed.includes(dropId)) {
+          return { ok: false };
+        }
+        const balance = round2(s.balance + value);
+        set({
+          balance,
+          claimedRainIds: [...claimed.slice(-39), dropId],
+          transactions: [
+            {
+              id: rngUid("tx_"),
+              type: "bonus" as const,
+              amount: value,
+              balanceAfter: balance,
+              note: "Дождь монет в чате",
+              createdAt: new Date().toISOString(),
+            },
+            ...s.transactions,
+          ].slice(0, MAX_TX),
+          activity: [
+            {
+              id: rngUid("act_"),
+              kind: "deposit" as const,
+              title: "Дождь монет от Лисы",
+              detail: `+${value.toLocaleString("ru-RU")} L из чата зала`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.activity,
+          ].slice(0, MAX_ACTIVITY),
+        });
+        get().pushToast({
+          title: `Дождь монет: +${value.toLocaleString("ru-RU")} L`,
+          description: "Забрано из чата зала",
+          variant: "deposit",
+          icon: "Sparkles",
+        });
+        return { ok: true };
+      },
 
       dailyReward: () => {
         const { daily } = get();
@@ -800,6 +872,9 @@ export const useStore = create<State>()(
           daily: { lastClaim: null, streak: 0, claims: 0 },
           rakebackClaimedWager: 0,
           foxWardrobe: { owned: [], equipped: {} },
+          hallJackpot: 148_500,
+          claimedRainIds: [],
+          fairNonce: 0,
           activity: [
             {
               id: rngUid("act_"),
@@ -833,6 +908,8 @@ export const useStore = create<State>()(
           allGames: Object.keys(s.stats.perGame).filter((id) =>
             GAMES.some((g) => g.id === id),
           ).length,
+          foxItems: s.foxWardrobe?.owned.length ?? 0,
+          foxCashback: foxCashbackFromEquipped(s.foxWardrobe?.equipped),
         };
         const newly: string[] = [];
         ACHIEVEMENTS.forEach((a) => {
@@ -905,11 +982,17 @@ export const useStore = create<State>()(
           if (
             state.settings.musicEnabled === undefined ||
             state.settings.musicVolume === undefined ||
-            !state.foxWardrobe
+            !state.foxWardrobe ||
+            state.hallJackpot === undefined ||
+            !state.claimedRainIds ||
+            state.fairNonce === undefined
           ) {
             useStore.setState({
               settings: { ...state.settings, musicEnabled, musicVolume },
               foxWardrobe: state.foxWardrobe ?? { owned: [], equipped: {} },
+              hallJackpot: state.hallJackpot ?? 148_500,
+              claimedRainIds: state.claimedRainIds ?? [],
+              fairNonce: state.fairNonce ?? 0,
             });
           }
           configureSound({

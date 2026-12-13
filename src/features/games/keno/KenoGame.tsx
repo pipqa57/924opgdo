@@ -52,15 +52,26 @@ export function KenoGame() {
     mock ? [2, 9, 14, 21, 27, 31, 35, 38, 5, 19] : [],
   );
   const [revealing, setRevealing] = useState(false);
+  const [auto, setAuto] = useState(0);
   const [lastResult, setLastResult] = useState<Round | null>(null);
   const [history, setHistory] = useState<Round[]>([]);
 
   const timerRef = useRef<number>(0);
+  const autoTimerRef = useRef<number>(0);
   const activeBetRef = useRef<string | null>(null);
+  const autoRef = useRef(0);
+  const revealingRef = useRef(false);
+  const stakeRef = useRef(stake);
+  stakeRef.current = stake;
+  const picksRef = useRef(picks);
+  picksRef.current = picks;
+  const playRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (autoTimerRef.current) window.clearTimeout(autoTimerRef.current);
+      autoRef.current = 0;
       if (activeBetRef.current) {
         useStore.getState().refundBet(activeBetRef.current);
         activeBetRef.current = null;
@@ -75,7 +86,7 @@ export function KenoGame() {
   );
 
   const togglePick = (n: number) => {
-    if (revealing) return;
+    if (revealing || auto > 0) return;
     sfx.click();
     setPicks((p) => {
       if (p.includes(n)) return p.filter((x) => x !== n);
@@ -85,7 +96,7 @@ export function KenoGame() {
   };
 
   const randomPicks = () => {
-    if (revealing) return;
+    if (revealing || auto > 0) return;
     const count = Math.max(1, Math.min(10, picks.length || 5));
     const all = shuffle(Array.from({ length: POOL }, (_, i) => i + 1));
     setPicks(all.slice(0, count).sort((a, b) => a - b));
@@ -93,20 +104,27 @@ export function KenoGame() {
   };
 
   const play = () => {
-    if (revealing || picks.length === 0) return;
-    if (stake > balance) {
+    const roundPicks = [...picksRef.current];
+    if (revealingRef.current || roundPicks.length === 0) return;
+    const roundStake = stakeRef.current;
+    if (roundStake > useStore.getState().balance) {
+      autoRef.current = 0;
+      setAuto(0);
       pushToast({ title: "Недостаточно монет", variant: "lose" });
       sfx.error();
       return;
     }
-    const res = startBet(game.id, stake);
-    if (!res.ok || !res.betId) return;
+    const res = startBet(game.id, roundStake);
+    if (!res.ok || !res.betId) {
+      autoRef.current = 0;
+      setAuto(0);
+      return;
+    }
     const betId = res.betId;
-    const roundPicks = [...picks];
-    const roundStake = stake;
     const roundPaytable = PAYTABLE[roundPicks.length] ?? [];
 
     activeBetRef.current = betId;
+    revealingRef.current = true;
     setRevealing(true);
     setLastResult(null);
     setDrawn([]);
@@ -123,6 +141,7 @@ export function KenoGame() {
       if (i >= result.length) {
         timerRef.current = 0;
         activeBetRef.current = null;
+        revealingRef.current = false;
         setRevealing(false);
         finishBet(betId, {
           payout,
@@ -152,6 +171,29 @@ export function KenoGame() {
         } else {
           sfx.lose();
         }
+
+        if (autoRef.current > 0) {
+          autoRef.current -= 1;
+          setAuto(autoRef.current);
+          if (autoRef.current > 0) {
+            autoTimerRef.current = window.setTimeout(() => {
+              autoTimerRef.current = 0;
+              if (
+                picksRef.current.length > 0 &&
+                useStore.getState().balance >= stakeRef.current
+              ) {
+                playRef.current();
+              } else {
+                autoRef.current = 0;
+                setAuto(0);
+                pushToast({
+                  title: "Авто-ставка остановлена",
+                  variant: "lose",
+                });
+              }
+            }, 380);
+          }
+        }
         return;
       }
       setDrawn((d) => [...d, result[i]]);
@@ -161,9 +203,56 @@ export function KenoGame() {
     };
     timerRef.current = window.setTimeout(reveal, 200);
   };
+  playRef.current = play;
+
+  const startAuto = (count: number) => {
+    if (revealingRef.current || picks.length === 0 || stake > balance) return;
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = count;
+    setAuto(count);
+    playRef.current();
+  };
+
+  const stopAuto = () => {
+    if (autoTimerRef.current) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = 0;
+    }
+    autoRef.current = 0;
+    setAuto(0);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (
+        !revealingRef.current &&
+        autoRef.current === 0 &&
+        picksRef.current.length > 0
+      ) {
+        playRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const clear = () => {
-    if (revealing) return;
+    if (revealing || auto > 0) return;
     setPicks([]);
     setDrawn([]);
     setLastResult(null);
@@ -233,7 +322,7 @@ export function KenoGame() {
             game={game}
             stake={stake}
             onStake={setStake}
-            locked={revealing}
+            locked={revealing || auto > 0}
             disabled={stake > balance || revealing}
             footer={
               <>
@@ -255,20 +344,48 @@ export function KenoGame() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={play}
-                  disabled={revealing || picks.length === 0 || stake > balance}
-                  className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
-                >
-                  {revealing ? (
-                    "Розыгрыш…"
-                  ) : (
-                    <>
-                      <Sparkles size={16} /> Играть · {formatCoins(stake)}
-                    </>
-                  )}
-                </button>
+                {auto > 0 ? (
+                  <button
+                    type="button"
+                    onClick={stopAuto}
+                    className="btn-danger tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    Остановить авто ({auto})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={play}
+                    disabled={revealing || picks.length === 0 || stake > balance}
+                    className="btn-primary tap w-full py-3.5 text-[15px] sm:py-3"
+                  >
+                    {revealing ? (
+                      "Розыгрыш…"
+                    ) : (
+                      <>
+                        <Sparkles size={16} /> Играть · {formatCoins(stake)}
+                      </>
+                    )}
+                  </button>
+                )}
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {[10, 25, 50].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => startAuto(n)}
+                      disabled={
+                        revealing || picks.length === 0 || stake > balance || auto > 0
+                      }
+                      className="tap btn-soft h-9 py-2 text-[12px]"
+                    >
+                      Авто {n}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый запуск
+                </p>
               </>
             }
           >
@@ -276,7 +393,7 @@ export function KenoGame() {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
-                  disabled={revealing}
+                  disabled={revealing || auto > 0}
                   onClick={randomPicks}
                   className="tap btn-soft py-2 text-[11.5px]"
                 >
@@ -284,7 +401,7 @@ export function KenoGame() {
                 </button>
                 <button
                   type="button"
-                  disabled={revealing}
+                  disabled={revealing || auto > 0}
                   onClick={clear}
                   className="tap btn-soft py-2 text-[11.5px]"
                 >
@@ -298,7 +415,7 @@ export function KenoGame() {
                   <button
                     key={n}
                     type="button"
-                    disabled={revealing}
+                    disabled={revealing || auto > 0}
                     onClick={() => {
                       const all = shuffle(
                         Array.from({ length: POOL }, (_, i) => i + 1),
@@ -427,7 +544,7 @@ export function KenoGame() {
                   key={n}
                   type="button"
                   onClick={() => togglePick(n)}
-                  disabled={revealing}
+                  disabled={revealing || auto > 0}
                   whileTap={{ scale: 0.92 }}
                   animate={isDrawn ? { scale: [1, 1.12, 1] } : {}}
                   transition={{ duration: 0.28 }}

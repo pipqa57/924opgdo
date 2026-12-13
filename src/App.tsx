@@ -18,6 +18,7 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { GamePage } from "./pages/GamePage";
 import { FoxShopPage } from "./pages/FoxShopPage";
+import { TournamentsPage } from "./pages/TournamentsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useStore } from "./store/store";
 import { configureMusic, unlockAudio } from "./lib/sound";
@@ -201,6 +202,14 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="/tournaments"
+                    element={
+                      <PageTransition>
+                        <TournamentsPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
                     path="/history"
                     element={
                       <PageTransition>
@@ -244,6 +253,9 @@ export default function App() {
                 <div className="flex flex-wrap gap-5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-[#8F96B2]">
                   <Link to="/games" className="hover:text-[#FFA200]">
                     Игры
+                  </Link>
+                  <Link to="/tournaments" className="hover:text-[#FFA200]">
+                    Турниры
                   </Link>
                   <Link to="/bonuses" className="hover:text-[#FFA200]">
                     VIP-клуб

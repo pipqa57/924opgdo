@@ -202,6 +202,9 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
   );
   const [turbo, setTurbo] = useState(false);
   const [auto, setAuto] = useState(0);
+  const [freeSpins, setFreeSpins] = useState(0);
+  const [freeSpinsTotal, setFreeSpinsTotal] = useState(0);
+  const [freeSpinsWin, setFreeSpinsWin] = useState(0);
   const [lastWin, setLastWin] = useState<number | null>(() =>
     mockRound ? mockRound.ev.totalPayout : null,
   );
@@ -210,10 +213,13 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
   >([]);
   const spinningRef = useRef(false);
   const autoRef = useRef(0);
+  const freeSpinsRef = useRef(0);
+  const freeSpinStakeRef = useRef(stake);
   const stakeRef = useRef(stake);
   stakeRef.current = stake;
   const timersRef = useRef<number[]>([]);
   const betIdRef = useRef<string | null>(null);
+  const runSpinRef = useRef<() => void>(() => {});
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -224,6 +230,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
     return () => {
       clearTimers();
       autoRef.current = 0;
+      freeSpinsRef.current = 0;
       if (betIdRef.current && spinningRef.current) {
         useStore.getState().refundBet(betIdRef.current);
         betIdRef.current = null;
@@ -232,7 +239,8 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
   }, []);
 
   const switchMachine = (nextId: string) => {
-    if (spinningRef.current || nextId === activeSlotId) return;
+    if (spinningRef.current || freeSpinsRef.current > 0 || nextId === activeSlotId)
+      return;
     const nextCfg = SLOT_CONFIGS[nextId];
     if (!nextCfg) return;
     sfx.click();
@@ -251,26 +259,37 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
 
   const runSpin = useCallback(() => {
     if (spinningRef.current) return;
-    const bet = stakeRef.current;
-    if (bet > useStore.getState().balance) {
-      setAuto(0);
-      autoRef.current = 0;
-      pushToast({
-        title: "Недостаточно монет",
-        description: "Пополните баланс",
-        variant: "lose",
-      });
-      sfx.error();
-      return;
+    const isFreeSpin = freeSpinsRef.current > 0;
+    const bet = isFreeSpin
+      ? freeSpinStakeRef.current || stakeRef.current
+      : stakeRef.current;
+
+    let betId: string | null = null;
+    if (!isFreeSpin) {
+      if (bet > useStore.getState().balance) {
+        setAuto(0);
+        autoRef.current = 0;
+        pushToast({
+          title: "Недостаточно монет",
+          description: "Пополните баланс",
+          variant: "lose",
+        });
+        sfx.error();
+        return;
+      }
+      const res = startBet(game.id, bet);
+      if (!res.ok || !res.betId) {
+        setAuto(0);
+        autoRef.current = 0;
+        return;
+      }
+      betId = res.betId;
+    } else {
+      freeSpinsRef.current -= 1;
+      setFreeSpins(freeSpinsRef.current);
     }
-    const res = startBet(game.id, bet);
-    if (!res.ok || !res.betId) {
-      setAuto(0);
-      autoRef.current = 0;
-      return;
-    }
+
     clearTimers();
-    const betId = res.betId;
     betIdRef.current = betId;
     spinningRef.current = true;
     setSpinning(true);
@@ -309,55 +328,108 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
       setSpinning(false);
       spinningRef.current = false;
       betIdRef.current = null;
-      setEvaluation(ev);
-      setLastWin(ev.totalPayout);
-      finishBet(betId, {
-        payout: ev.totalPayout,
-        multiplier: ev.totalMultiplier,
-        meta: { slot: config.id, lines: ev.lineWins.length },
-      });
+
+      const multBonus = isFreeSpin ? 2 : 1;
+      const finalPayout = Math.round(ev.totalPayout * multBonus * 100) / 100;
+      const finalMult = Math.round(ev.totalMultiplier * multBonus * 100) / 100;
+      const displayEv: SpinEvaluation =
+        multBonus > 1
+          ? {
+              ...ev,
+              totalPayout: finalPayout,
+              totalMultiplier: finalMult,
+            }
+          : ev;
+
+      setEvaluation(displayEv);
+      setLastWin(finalPayout);
+
+      if (!isFreeSpin && betId) {
+        finishBet(betId, {
+          payout: finalPayout,
+          multiplier: finalMult,
+          meta: { slot: config.id, lines: ev.lineWins.length },
+        });
+      } else if (isFreeSpin) {
+        setFreeSpinsWin((w) => Math.round((w + finalPayout) * 100) / 100);
+        if (finalPayout > 0) {
+          useStore
+            .getState()
+            .deposit(finalPayout, `Фриспины · ${config.name} (2×)`);
+        }
+        if (freeSpinsRef.current === 0) {
+          setFreeSpinsTotal(0);
+        }
+      }
+
       setHistory((h) =>
         [
           {
             id: `${Date.now()}-${Math.random()}`,
-            multiplier: ev.totalMultiplier,
-            win: ev.totalPayout,
+            multiplier: finalMult,
+            win: finalPayout,
           },
           ...h,
         ].slice(0, 20),
       );
 
-      if (ev.totalPayout > 0) {
-        if (ev.totalMultiplier >= 20) sfx.jackpot();
-        else if (ev.totalMultiplier >= 5) sfx.bigWin();
+      if (finalPayout > 0) {
+        if (finalMult >= 20) sfx.jackpot();
+        else if (finalMult >= 5) sfx.bigWin();
         else sfx.win();
-        if (ev.totalMultiplier >= 5) {
+        if (finalMult >= 5) {
           pushToast({
-            title:
-              ev.totalMultiplier >= 20 ? "Мега-занос!" : "Крупный выигрыш",
-            description: `${formatMultiplier(ev.totalMultiplier)} · +${formatCoins(ev.totalPayout)}`,
+            title: finalMult >= 20 ? "Мега-занос!" : "Крупный выигрыш",
+            description: `${formatMultiplier(finalMult)} · +${formatCoins(finalPayout)}`,
             variant: "win",
-            amount: ev.totalPayout,
+            amount: finalPayout,
           });
         }
       } else {
         sfx.tick();
       }
 
-      if (autoRef.current > 0) {
+      if (ev.scatterWin && ev.scatterWin.count >= 3) {
+        const awarded =
+          ev.scatterWin.count === 3 ? 5 : ev.scatterWin.count === 4 ? 8 : 12;
+        const wasZero = freeSpinsRef.current === 0;
+        freeSpinsRef.current += awarded;
+        freeSpinStakeRef.current = bet;
+        setFreeSpins(freeSpinsRef.current);
+        setFreeSpinsTotal((prev) => (wasZero ? awarded : prev + awarded));
+        if (wasZero) setFreeSpinsWin(0);
+        sfx.jackpot();
+        pushToast({
+          title: `Бонус-раунд: ${awarded} фриспинов (2×)!`,
+          description: `${ev.scatterWin.count} Scatter на барабанах · все выигрыши удваиваются`,
+          variant: "win",
+        });
+      }
+
+      if (freeSpinsRef.current > 0) {
+        const nextFree = window.setTimeout(
+          () => runSpinRef.current(),
+          turbo ? 380 : 900,
+        );
+        timersRef.current.push(nextFree);
+      } else if (autoRef.current > 0) {
         autoRef.current -= 1;
         setAuto(autoRef.current);
         if (autoRef.current > 0) {
-          const nextSpin = window.setTimeout(() => runSpin(), turbo ? 340 : 850);
+          const nextSpin = window.setTimeout(
+            () => runSpinRef.current(),
+            turbo ? 340 : 850,
+          );
           timersRef.current.push(nextSpin);
         }
       }
     }, totalDelay);
     timersRef.current.push(doneTimer);
   }, [config, finishBet, game.id, pushToast, startBet, turbo]);
+  runSpinRef.current = runSpin;
 
   const startAuto = (count: number) => {
-    if (spinningRef.current) return;
+    if (spinningRef.current || freeSpinsRef.current > 0) return;
     autoRef.current = count;
     setAuto(count);
     runSpin();
@@ -367,6 +439,28 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
     autoRef.current = 0;
     setAuto(0);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (!spinningRef.current && autoRef.current === 0) {
+        runSpinRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const winCells = useMemo(() => {
     const set = new Set<string>();
@@ -465,8 +559,8 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
             game={game}
             stake={stake}
             onStake={(v) => setStake(Math.max(game.minBet, v))}
-            locked={spinning || auto > 0}
-            disabled={stake > balance || spinning}
+            locked={spinning || auto > 0 || freeSpins > 0}
+            disabled={(stake > balance && freeSpins === 0) || spinning}
             title="Общая ставка"
             footer={
               <>
@@ -488,7 +582,17 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                     </p>
                   </div>
                 </div>
-                {auto > 0 ? (
+                {freeSpins > 0 ? (
+                  <button
+                    type="button"
+                    onClick={runSpin}
+                    disabled={spinning}
+                    className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-jade-300/60 bg-gradient-to-b from-jade-400 to-jade-600 py-3.5 text-[15px] font-extrabold text-[#041810] shadow-[0_6px_22px_-6px_rgba(16,217,129,0.75)] sm:py-3"
+                  >
+                    <Sparkles size={16} />
+                    {spinning ? "Фриспин…" : `Фриспин (${freeSpins}) · 2×`}
+                  </button>
+                ) : auto > 0 ? (
                   <button
                     type="button"
                     onClick={stopAuto}
@@ -518,13 +622,16 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                       key={n}
                       type="button"
                       onClick={() => startAuto(n)}
-                      disabled={spinning && auto === 0}
+                      disabled={(spinning && auto === 0) || freeSpins > 0}
                       className="tap btn-soft h-9 py-2 text-[12px]"
                     >
                       Авто {n}
                     </button>
                   ))}
                 </div>
+                <p className="mt-1.5 hidden text-center text-[10px] text-white/30 sm:block">
+                  Пробел — быстрый спин · 3+ Scatter = фриспины 2×
+                </p>
               </>
             }
           >
@@ -706,7 +813,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                 <button
                   key={m.id}
                   type="button"
-                  disabled={spinning}
+                  disabled={spinning || freeSpins > 0}
                   onClick={() => switchMachine(m.id)}
                   className={cn(
                     "tap h-9 shrink-0 rounded-lg border px-2.5 text-[11px] font-bold transition-all disabled:opacity-45 sm:h-7 sm:px-2.5",
@@ -719,6 +826,18 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                 </button>
               ))}
             </div>
+
+            {freeSpins > 0 && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-jade-400/45 bg-jade-500/15 px-3 py-1.5 text-[11px] font-bold text-jade-200">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-jade-300" />
+                  БОНУС-РАУНД · ФРИСПИНЫ: {freeSpins}/{freeSpinsTotal} · 2×
+                </span>
+                <span className="num text-gold-200">
+                  Выиграно +{formatCoins(freeSpinsWin)} L
+                </span>
+              </div>
+            )}
           </div>
 
           {/* 2. ВИТРИНА БАРАБАНОВ С РАМОЙ И БОКОВЫМИ ЛАМПАМИ ЛИНИЙ */}
@@ -968,7 +1087,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
               <button
                 type="button"
                 aria-label="Запустить барабаны"
-                disabled={spinning || stake > balance}
+                disabled={spinning || (freeSpins === 0 && stake > balance)}
                 onClick={runSpin}
                 className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-gold-200/70 bg-gold-grad px-5 font-display text-[13px] font-black uppercase tracking-[0.14em] text-[#1C1203] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_0_#7D5411,0_10px_24px_-8px_rgba(229,191,115,0.75)] transition-all active:translate-y-[2px] active:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_2px_0_#7D5411] disabled:opacity-45"
               >
@@ -976,7 +1095,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
                   size={15}
                   className={spinning ? "animate-spin" : ""}
                 />
-                <span>{spinning ? "СПИН…" : "SPIN"}</span>
+                <span>{spinning ? "СПИН…" : freeSpins > 0 ? `FREE (${freeSpins})` : "SPIN"}</span>
               </button>
             </div>
           </div>
@@ -986,7 +1105,7 @@ export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
         <div className="hidden flex-col items-center md:flex">
           <button
             type="button"
-            disabled={spinning || stake > balance}
+            disabled={spinning || (freeSpins === 0 && stake > balance)}
             onClick={runSpin}
             aria-label="Потянуть рычаг автомата"
             title="Потянуть рычаг"

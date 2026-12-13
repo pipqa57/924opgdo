@@ -225,4 +225,48 @@ describe("виртуальный кошелёк", () => {
     useStore.getState().equipFoxItem("headwear", "crown-gold");
     expect(useStore.getState().foxCashbackPct()).toBe(8);
   });
+
+  it("сеты одежды лисы дают бонус только при полном комплекте и открывают достижения", () => {
+    reset(false);
+    useStore.getState().deposit(200_000);
+
+    // Покупка одного предмета открывает достижение fox-first, но сет-бонус не даёт
+    useStore.getState().buyFoxItem("cap-street");
+    expect(useStore.getState().achievements["fox-first"]).toBeTruthy();
+
+    useStore.getState().buyFoxItem("shades-aviator");
+    useStore.getState().buyFoxItem("scarf-crimson");
+    expect(useStore.getState().achievements["fox-style"]).toBeTruthy();
+
+    // Все 3 предмета сета «Стрит-стайл»: 2 + 2 + 3 = 7% + 4% бонус сета = 11%
+    expect(useStore.getState().foxCashbackPct()).toBe(11);
+  });
+
+  it("дневная статистика, честный хэш раунда и джекпот обновляются при завершении ставки", () => {
+    const jackpotBefore = useStore.getState().hallJackpot;
+    const res = useStore.getState().startBet("dice", 200);
+    useStore.getState().finishBet(res.betId!, { payout: 400, multiplier: 2 });
+
+    const state = useStore.getState();
+    const bet = state.bets[0];
+    expect(bet.fair).toBeTruthy();
+    expect(bet.fair?.nonce).toBe(1);
+    expect(bet.fair?.hash).toMatch(/^[a-f0-9]+$/i);
+    expect(state.hallJackpot).toBeGreaterThan(jackpotBefore);
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    expect(state.stats.daily[todayKey]?.wins).toBe(1);
+    expect(state.stats.daily[todayKey]?.games).toContain("dice");
+  });
+
+  it("дождь монет в чате начисляет награду только один раз на dropId", () => {
+    const start = useStore.getState().balance;
+    const first = useStore.getState().claimChatRain("rain-test-1", 350);
+    expect(first.ok).toBe(true);
+    expect(useStore.getState().balance).toBe(start + 350);
+
+    const second = useStore.getState().claimChatRain("rain-test-1", 350);
+    expect(second.ok).toBe(false);
+    expect(useStore.getState().balance).toBe(start + 350);
+  });
 });

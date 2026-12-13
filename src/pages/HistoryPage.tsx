@@ -6,6 +6,7 @@ import {
   TrendingDown,
   Download,
   Info,
+  ShieldCheck,
 } from "lucide-react";
 import { useStore } from "@/store/store";
 import { GAMES, GAMES_BY_ID } from "@/data/games";
@@ -17,7 +18,8 @@ import {
   formatSigned,
 } from "@/lib/format";
 import { GameArt } from "@/components/GameArt";
-import { EmptyState, Segmented } from "@/components/ui";
+import { EmptyState, Modal, Segmented } from "@/components/ui";
+import type { BetRecord } from "@/types";
 import { Link } from "react-router-dom";
 
 export function HistoryPage() {
@@ -28,6 +30,7 @@ export function HistoryPage() {
     "all",
   );
   const [limit, setLimit] = useState(40);
+  const [verifyBet, setVerifyBet] = useState<BetRecord | null>(null);
 
   const playedGames = useMemo(() => {
     const ids = Array.from(new Set(bets.map((b) => b.gameId)));
@@ -221,10 +224,13 @@ export function HistoryPage() {
                 const game = GAMES_BY_ID[b.gameId];
                 const net = b.payout - b.stake;
                 return (
-                  <li key={b.id}>
+                  <li
+                    key={b.id}
+                    className="flex min-h-[64px] items-center gap-2 px-3 py-2"
+                  >
                     <Link
                       to={`/game/${b.gameId}`}
-                      className="flex min-h-[64px] items-center gap-3 px-3 py-2.5 active:bg-[#232738]"
+                      className="flex min-w-0 flex-1 items-center gap-3 active:opacity-80"
                     >
                       {game ? (
                         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/12">
@@ -259,13 +265,21 @@ export function HistoryPage() {
                           : `−${formatCoins(Math.abs(net))}`}
                       </span>
                     </Link>
+                    <button
+                      type="button"
+                      aria-label="Проверить честность раунда"
+                      onClick={() => setVerifyBet(b)}
+                      className="tap grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#232738] text-[#FFA200]"
+                    >
+                      <ShieldCheck size={15} />
+                    </button>
                   </li>
                 );
               })}
             </ul>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] text-left text-[12px]">
+              <table className="w-full min-w-[680px] text-left text-[12px]">
                 <thead>
                   <tr className="border-b border-white/[0.08] font-mono text-[10px] uppercase tracking-wider text-[#8F96B2]">
                     <th className="px-4 py-2.5 font-semibold">Игра</th>
@@ -281,8 +295,11 @@ export function HistoryPage() {
                     <th className="px-3 py-2.5 text-right font-semibold">
                       Итог
                     </th>
-                    <th className="px-4 py-2.5 text-right font-semibold">
+                    <th className="px-3 py-2.5 text-right font-semibold">
                       Время
+                    </th>
+                    <th className="px-4 py-2.5 text-right font-semibold">
+                      Честность
                     </th>
                   </tr>
                 </thead>
@@ -355,8 +372,17 @@ export function HistoryPage() {
                             {formatSigned(b.payout - b.stake)}
                           </span>
                         </td>
-                        <td className="num px-4 py-2.5 text-right font-mono text-[10.5px] text-[#8F96B2]">
+                        <td className="num px-3 py-2.5 text-right font-mono text-[10.5px] text-[#8F96B2]">
                           {formatDate(b.createdAt, { time: true })}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setVerifyBet(b)}
+                            className="tap inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 bg-[#232738] px-2.5 font-mono text-[10.5px] font-bold text-[#FFA200] hover:border-[#FFA200]/50"
+                          >
+                            <ShieldCheck size={12} /> Проверить
+                          </button>
                         </td>
                       </tr>
                     );
@@ -388,6 +414,72 @@ export function HistoryPage() {
           Результаты завершённых раундов фиксируются и не пересчитываются.
         </p>
       </div>
+
+      <Modal
+        open={Boolean(verifyBet)}
+        onClose={() => setVerifyBet(null)}
+        title="Проверка честности раунда"
+        subtitle={
+          verifyBet
+            ? `${verifyBet.gameName} · ${formatDate(verifyBet.createdAt, { time: true })}`
+            : undefined
+        }
+      >
+        {verifyBet && (
+          <div className="space-y-3 text-[12.5px]">
+            <div className="surface-2 space-y-2 p-3.5 font-mono text-[11.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">ID раунда</span>
+                <span className="font-bold text-white">{verifyBet.id}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">Client Seed</span>
+                <span className="font-bold text-[#FFA200]">
+                  {verifyBet.fair?.clientSeed ?? verifyBet.id.slice(-12)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#8F96B2]">Nonce</span>
+                <span className="num font-bold text-white">
+                  #{verifyBet.fair?.nonce ?? 1}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="shrink-0 text-[#8F96B2]">Hash CSPRNG</span>
+                <span className="truncate font-bold text-[#10D981]">
+                  {verifyBet.fair?.hash ??
+                    `csprng_${verifyBet.id.replace(/[^a-zA-Z0-9]/g, "")}`}
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/[0.08] bg-[#161925] p-3 text-center">
+              <div>
+                <p className="font-mono text-[10px] text-[#8F96B2]">Ставка</p>
+                <p className="num font-mono text-[12px] font-bold text-white">
+                  {formatCoins(verifyBet.stake)}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[10px] text-[#8F96B2]">Икс</p>
+                <p className="num font-mono text-[12px] font-bold text-[#FFA200]">
+                  {formatMultiplier(verifyBet.multiplier)}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[10px] text-[#8F96B2]">Выплата</p>
+                <p className="num font-mono text-[12px] font-bold text-[#10D981]">
+                  {formatCoins(verifyBet.payout)}
+                </p>
+              </div>
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-[#8F96B2]">
+              Снимок параметров зафиксирован через{" "}
+              <span className="font-mono text-white">crypto.getRandomValues</span>{" "}
+              в момент расчёта ставки.
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

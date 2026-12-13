@@ -20,7 +20,10 @@ import { Link } from "react-router-dom";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatSigned, formatDate } from "@/lib/format";
 import { DepositModal } from "@/features/wallet/DepositModal";
-import { foxCashbackFromEquipped } from "@/data/foxWardrobe";
+import {
+  foxCashbackFromEquipped,
+  MAX_FOX_CASHBACK_PCT,
+} from "@/data/foxWardrobe";
 import type { TxType } from "@/types";
 import { StatTile, Modal, AmountInput, AnimatedCoins } from "@/components/ui";
 import { sfx } from "@/lib/sound";
@@ -77,6 +80,8 @@ const FILTERS: { key: TxType | "all"; label: string }[] = [
   { key: "bet", label: "Ставки" },
   { key: "win", label: "Выигрыши" },
   { key: "bonus", label: "Бонусы" },
+  { key: "shop", label: "Магазин лисы" },
+  { key: "achievement", label: "Достижения" },
   { key: "adjust", label: "Корректировки" },
 ];
 
@@ -168,16 +173,16 @@ export function WalletPage() {
             </p>
             <div className="mt-1 flex items-baseline gap-2.5">
               <span className="font-display text-[36px] font-black leading-none text-[#FFA200]">
-                +5%
+                +{5 + MAX_FOX_CASHBACK_PCT}%
               </span>
               <span className="font-display text-[15px] font-extrabold uppercase leading-tight text-white">
-                за крипто
+                крипто + наряд
                 <br />
-                симулятор
+                3D-лисы
               </span>
             </div>
             <p className="mt-2 inline-block rounded-lg bg-[#13151F]/80 px-2.5 py-1 text-[11px] text-[#D6DDF0]">
-              без вейджера и лимитов в Plinko и Rocket
+              +5% за крипто-симулятор + до +{MAX_FOX_CASHBACK_PCT}% за сеты лисы
             </p>
           </div>
 
@@ -300,7 +305,7 @@ export function WalletPage() {
               <p className="mt-0.5 text-[12px] font-semibold text-white">
                 {foxCashbackPct > 0
                   ? `Активен бонус +${foxCashbackPct}% ко всем пополнениям`
-                  : "Нарядите 3D-лису и получайте до +50%"}
+                  : `Нарядите 3D-лису и получайте до +${MAX_FOX_CASHBACK_PCT}%`}
               </p>
             </div>
             <span className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#FFA200]/15 px-3 text-[11.5px] font-bold text-[#FFC65C]">

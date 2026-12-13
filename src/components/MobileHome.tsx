@@ -14,6 +14,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
+  Shirt,
   Sparkles,
   Trophy,
   Wallet,
@@ -22,9 +23,11 @@ import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { GameCard } from "@/components/GameCard";
 import { GameArt } from "@/components/GameArt";
 import {
-  DailyArenaQuests,
+  DailyQuestsPreviewCard,
+  HallJackpotBar,
   LuckyGamePicker,
 } from "@/components/ArenaFeatures";
+import { foxCashbackFromEquipped, MAX_FOX_CASHBACK_PCT } from "@/data/foxWardrobe";
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
@@ -53,6 +56,11 @@ export function MobileHome() {
   const claimableRakeback = useStore((s) => s.claimableRakeback());
   const claimRakeback = useStore((s) => s.claimRakeback);
   const achievements = useStore((s) => s.achievements);
+  const foxEquipped = useStore((s) => s.foxWardrobe?.equipped);
+  const foxCashbackPct = useMemo(
+    () => foxCashbackFromEquipped(foxEquipped),
+    [foxEquipped],
+  );
 
   const [lobbyTab, setLobbyTab] = useState<MobileLobbyTab>("all");
   const [sample, setSample] = useState(() => ({
@@ -240,7 +248,47 @@ export function MobileHome() {
         ))}
       </div>
 
-      {/* 3.5 ПРОМО-БАННЕР КАССЫ */}
+      {/* 3.5 МАГАЗИН ЛИСЫ И ТУРНИР + ПРОМО КАССЫ */}
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          to="/fox-shop"
+          onClick={() => sfx.click()}
+          className="tap flex items-center gap-2.5 rounded-2xl border border-[#FFA200]/35 bg-[#1B1E2B] px-3 py-3"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFA200]/16 text-[#FFA200]">
+            <Shirt size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display text-[12.5px] font-bold text-white">
+              Магазин лисы
+            </p>
+            <p className="num truncate font-mono text-[10.5px] font-bold text-[#10D981]">
+              {foxCashbackPct > 0 ? `Кешбек +${foxCashbackPct}%` : `До +${MAX_FOX_CASHBACK_PCT}%`}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to="/tournaments"
+          onClick={() => sfx.click()}
+          className="tap flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#1B1E2B] px-3 py-3"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#10D981]/14 text-[#10D981]">
+            <Trophy size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display text-[12.5px] font-bold text-white">
+              Турнир 15M L
+            </p>
+            <p className="truncate font-mono text-[10.5px] text-[#8F96B2]">
+              Гонка лидеров
+            </p>
+          </div>
+        </Link>
+      </div>
+
+      <HallJackpotBar compact />
+
       <Link
         to="/wallet"
         onClick={() => sfx.click()}
@@ -259,15 +307,15 @@ export function MobileHome() {
             LUMEN CASINO · КАССА
           </p>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-[30px] font-black leading-none text-[#FFA200]">
-              +5%
+            <span className="font-display text-[28px] font-black leading-none text-[#FFA200]">
+              +{5 + MAX_FOX_CASHBACK_PCT}%
             </span>
-            <span className="font-display text-[14px] font-extrabold uppercase leading-tight text-white">
-              за крипто депозит
+            <span className="font-display text-[13.5px] font-extrabold uppercase leading-tight text-white">
+              крипто + наряд лисы
             </span>
           </div>
           <span className="mt-2 inline-block rounded-md bg-[#13151F]/80 px-2 py-0.5 text-[10.5px] font-medium text-[#D6DDF0]">
-            без вейджера и лимитов на игры зала
+            +5% за крипто и до +{MAX_FOX_CASHBACK_PCT}% от магазина лисы
           </span>
         </div>
       </Link>
@@ -384,8 +432,8 @@ export function MobileHome() {
         )}
       </section>
 
-      {/* 7. ЗАДАНИЯ КАЗИНО */}
-      <DailyArenaQuests />
+      {/* 7. ЗАДАНИЯ И БОНУСЫ */}
+      <DailyQuestsPreviewCard />
 
       {/* 8. ГЕНЕРАТОР ЧЕСТНОСТИ CSPRNG */}
       <section className="surface-gold p-4">
