@@ -7,12 +7,12 @@ interface Point {
   secondary?: number;
 }
 
-/** Линейный график с градиентной заливкой, нулевой осью и подсказками. */
+/** Игровой график с подсветкой области, нулевой линией и сеткой арены. */
 export function AreaChart({
   data,
   height = 200,
   color = "var(--accent)",
-  secondaryColor = "#F2CE74",
+  secondaryColor = "#FFC145",
   showZero = true,
   formatValue = (v: number) => v.toLocaleString("ru-RU"),
   className,
@@ -64,7 +64,7 @@ export function AreaChart({
     return (
       <div
         className={cn(
-          "grid place-items-center rounded-xl border border-dashed border-white/[0.07] text-[12px] text-white/25",
+          "grid place-items-center rounded-xl border border-dashed border-[#F1F5FF]/15 bg-[#090D18] font-mono text-[12px] text-[#F1F5FF]/40",
           className,
         )}
         style={{ height }}
@@ -84,7 +84,7 @@ export function AreaChart({
       >
         <defs>
           <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.38" />
+            <stop offset="0%" stopColor={color} stopOpacity="0.28" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -95,7 +95,7 @@ export function AreaChart({
             y1={t}
             x2="1000"
             y2={t}
-            stroke="rgba(255,255,255,0.05)"
+            stroke="rgba(241,245,255,0.07)"
             strokeDasharray="4 6"
           />
         ))}
@@ -105,7 +105,7 @@ export function AreaChart({
             y1={zeroY}
             x2="1000"
             y2={zeroY}
-            stroke="rgba(255,255,255,0.16)"
+            stroke="rgba(241,245,255,0.22)"
             strokeWidth="1"
           />
         )}
@@ -116,24 +116,24 @@ export function AreaChart({
             fill="none"
             stroke={secondaryColor}
             strokeWidth="2"
-            strokeDasharray="5 4"
-            opacity="0.75"
+            strokeDasharray="6 4"
+            opacity="0.85"
           />
         )}
         <path
           d={path}
           fill="none"
           stroke={color}
-          strokeWidth="2.5"
+          strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </svg>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 text-[11px] sm:text-[9px] text-white/25">
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0.5 font-mono text-[10px] text-[#F1F5FF]/40">
         <span className="num">{formatValue(max)}</span>
         <span className="num">{formatValue(min)}</span>
       </div>
-      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
+      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#F1F5FF]/40">
         <span>{data[0]?.label}</span>
         {data.length > 2 && (
           <span>{data[Math.floor(data.length / 2)]?.label}</span>
@@ -158,7 +158,7 @@ export function BarChart({
   if (data.length === 0)
     return (
       <div
-        className="grid place-items-center rounded-xl border border-dashed border-white/[0.07] text-[12px] text-white/25"
+        className="grid place-items-center rounded-xl border border-dashed border-[#F1F5FF]/15 bg-[#090D18] font-mono text-[12px] text-[#F1F5FF]/40"
         style={{ height }}
       >
         Нет данных
@@ -166,31 +166,32 @@ export function BarChart({
     );
   return (
     <div>
-      <div className="flex items-end gap-1" style={{ height }}>
+      <div
+        className="flex items-end gap-1.5 border-b border-[#F1F5FF]/10 pb-1"
+        style={{ height }}
+      >
         {data.map((d, i) => {
           const h = (Math.abs(d.value) / max) * 100;
           const positive = d.value >= 0;
           return (
-            <div key={i} className="group relative flex-1">
+            <div key={i} className="group relative h-full flex-1">
               <div className="flex h-full flex-col justify-end">
                 <div
                   className={cn(
-                    "w-full rounded-t-[3px] transition-all duration-300 group-hover:opacity-100",
-                    positive
-                      ? "bg-gradient-to-t from-jade-600/50 to-jade-400/90"
-                      : "bg-gradient-to-t from-ruby-600/50 to-ruby-400/90",
+                    "w-full rounded-t-md transition-opacity duration-200 group-hover:opacity-100",
+                    positive ? "bg-[#10E88A]" : "bg-ruby-400",
                   )}
-                  style={{ height: `${Math.max(2, h)}%`, opacity: 0.85 }}
+                  style={{ height: `${Math.max(4, h)}%`, opacity: 0.85 }}
                 />
               </div>
-              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/10 bg-ink-900 px-1.5 py-0.5 text-[11px] sm:text-[9.5px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#F1F5FF]/20 bg-[#070910] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F1F5FF] opacity-0 transition-opacity group-hover:opacity-100">
                 {formatValue(d.value)}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] sm:text-[9.5px] text-white/25">
+      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#F1F5FF]/40">
         <span>{data[0]?.label}</span>
         <span>{data[data.length - 1]?.label}</span>
       </div>
@@ -215,7 +216,7 @@ export function DonutChart({
   const r = 58;
   const c = 2 * Math.PI * r;
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
           <circle
@@ -223,8 +224,8 @@ export function DonutChart({
             cy="80"
             r={r}
             fill="none"
-            stroke="rgba(255,255,255,0.05)"
-            strokeWidth="16"
+            stroke="rgba(241,245,255,0.08)"
+            strokeWidth="14"
           />
           {total > 0 &&
             segments.map((s, i) => {
@@ -237,10 +238,10 @@ export function DonutChart({
                   r={r}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth="16"
+                  strokeWidth="14"
                   strokeDasharray={`${len} ${c - len}`}
                   strokeDashoffset={-acc}
-                  strokeLinecap="butt"
+                  strokeLinecap="round"
                 />
               );
               acc += len;
@@ -249,24 +250,24 @@ export function DonutChart({
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
-            <p className="num font-display text-xl font-extrabold text-white">
+            <p className="num font-display text-xl font-extrabold text-[#F1F5FF]">
               {centerValue ?? total}
             </p>
-            <p className="text-[11px] sm:text-[9.5px] uppercase tracking-wider text-white/30">
+            <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#F1F5FF]/45">
               {centerLabel ?? "всего"}
             </p>
           </div>
         </div>
       </div>
-      <div className="w-full space-y-1">
+      <div className="w-full space-y-1.5">
         {segments.map((s) => (
-          <div key={s.label} className="flex items-center gap-2 text-[11px]">
+          <div key={s.label} className="flex items-center gap-2 text-[11.5px]">
             <span
-              className="h-2 w-2 rounded-sm"
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: s.color }}
             />
-            <span className="truncate text-white/45">{s.label}</span>
-            <span className="num ml-auto font-bold text-white/70">
+            <span className="truncate text-[#F1F5FF]/70">{s.label}</span>
+            <span className="num ml-auto font-mono font-bold text-[#F1F5FF]/90">
               {total ? ((s.value / total) * 100).toFixed(0) : 0}%
             </span>
           </div>

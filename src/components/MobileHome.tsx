@@ -22,6 +22,10 @@ import {
 import { GAMES, GAMES_BY_ID } from "@/data/games";
 import { GameCard } from "@/components/GameCard";
 import { GameArt } from "@/components/GameArt";
+import {
+  DailyArenaQuests,
+  LuckyGamePicker,
+} from "@/components/ArenaFeatures";
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
 import { cn, formatCoins, formatMultiplier, timeAgo } from "@/lib/format";
@@ -33,7 +37,6 @@ import {
   vipTierForLevel,
 } from "@/data/achievements";
 import { crashPoint, limboPoint, randomHex, randomInt } from "@/lib/rng";
-import { CASINO_ART } from "@/assets";
 
 type MobileLobbyTab = "all" | "originals" | "table" | "slots" | "favorites";
 
@@ -115,35 +118,26 @@ export function MobileHome() {
   ];
 
   return (
-    <div className="px-3 pb-5 pt-3">
-      {/* 1. БАЛАНС И ВИП-СТАТУС */}
-      <section className="surface-gold relative overflow-hidden p-4">
-        <img
-          src={CASINO_ART.heroStage}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B0D14]/95 via-[#0B0D14]/82 to-transparent" />
-
-        <div className="relative flex items-start justify-between gap-2">
+    <div className="space-y-3 px-3 pb-5 pt-3">
+      {/* 1. КАССА, БАЛАНС И ВИП-СТАТУС КАЗИНО */}
+      <section className="surface-gold p-4">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-300/85">
-              <Crown size={11} /> {tier.name} · Виртуальный баланс
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFA200]">
+              <Crown size={11} /> {tier.name} · Касса LUMEN
             </p>
-            <p className="num mt-1 flex items-center gap-1.5 font-display text-[27px] font-extrabold leading-none tracking-tight text-gold-100">
+            <p className="num mt-1.5 flex items-center gap-1.5 font-mono text-[26px] font-extrabold leading-none tracking-tight text-white">
               <span className="truncate">
                 {hideBalance ? "••••••" : <AnimatedCoins value={balance} />}
               </span>
-              <span className="shrink-0 text-[13px] font-bold text-gold-300/70">
+              <span className="shrink-0 text-[13px] font-bold text-[#FFA200]">
                 L
               </span>
             </p>
             <button
               type="button"
               onClick={() => updateSettings({ hideBalance: !hideBalance })}
-              className="tap -ml-1 mt-1.5 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-white/50"
+              className="tap -ml-1 mt-1.5 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#8F96B2]"
               aria-label={hideBalance ? "Показать баланс" : "Скрыть баланс"}
             >
               {hideBalance ? <EyeOff size={12} /> : <Eye size={12} />}
@@ -158,19 +152,19 @@ export function MobileHome() {
               sfx.chip();
               setDepositOpen(true);
             }}
-            className="btn-primary tap shrink-0 px-4 text-[13.5px]"
+            className="btn-primary tap shrink-0 px-4 text-[13px]"
           >
-            <Plus size={17} strokeWidth={2.6} />
+            <Plus size={16} strokeWidth={2.8} />
             Пополнить
           </button>
         </div>
 
-        <div className="relative mt-2.5 flex items-center gap-2.5 border-t border-white/[0.08] pt-2.5">
-          <Trophy size={14} className="shrink-0 text-gold-300" />
-          <span className="text-[12px] font-semibold text-white/85">
+        <div className="mt-2.5 flex items-center gap-2.5 border-t border-white/[0.08] pt-2.5">
+          <Trophy size={14} className="shrink-0 text-[#FFA200]" />
+          <span className="font-mono text-[12px] font-bold text-white">
             Ур. {level.level}
           </span>
-          <span className="num text-[11px] text-white/45">
+          <span className="num font-mono text-[11px] text-[#8F96B2]">
             {Math.round(level.progress * 100)}% XP
           </span>
           {claimableRakeback >= 1 ? (
@@ -180,14 +174,14 @@ export function MobileHome() {
                 const r = claimRakeback();
                 if (r.ok) sfx.jackpot();
               }}
-              className="tap ml-auto flex items-center gap-1 rounded-lg border border-gold-400/35 bg-gold-400/15 px-2.5 py-1 text-[11px] font-bold text-gold-200"
+              className="tap ml-auto flex items-center gap-1 rounded-xl border border-[#FFA200]/50 bg-[#FFA200]/15 px-2.5 py-1 font-mono text-[11px] font-bold text-[#FFA200]"
             >
               <Coins size={11} /> +{formatCoins(claimableRakeback)}
             </button>
           ) : (
             <Link
               to="/bonuses"
-              className="ml-auto flex items-center gap-0.5 text-[12px] font-semibold text-gold-300"
+              className="ml-auto flex items-center gap-0.5 text-[12px] font-bold text-[#FFA200]"
             >
               VIP клуб <ChevronRight size={13} />
             </Link>
@@ -195,7 +189,7 @@ export function MobileHome() {
         </div>
       </section>
 
-      {/* 2. БОНУС ДНЯ + СЕРИЯ */}
+      {/* 2. БОНУС ДНЯ */}
       <button
         type="button"
         disabled={!canClaim}
@@ -204,31 +198,31 @@ export function MobileHome() {
           if (r.ok) sfx.jackpot();
         }}
         className={cn(
-          "tap mt-2.5 flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors",
+          "tap flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors",
           canClaim
-            ? "border-gold-400/35 bg-gold-400/[0.08]"
-            : "border-white/[0.07] bg-[#11131B]",
+            ? "border-[#FFA200]/50 bg-gradient-to-r from-[#282019] to-[#1B1E2B]"
+            : "border-white/10 bg-[#1B1E2B]",
         )}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold-400/30 bg-gold-400/10">
-          <Gift size={19} className="text-gold-300" />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#FFA200]/35 bg-[#FFA200]/14">
+          <Gift size={18} className="text-[#FFA200]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-bold text-gold-100">
+          <span className="block font-display text-[13.5px] font-bold text-white">
             {canClaim ? "Ежедневный бонус" : "Бонус получен"}
           </span>
-          <span className="block truncate text-[11.5px] text-white/50">
+          <span className="block truncate font-mono text-[11px] text-[#8F96B2]">
             {canClaim
-              ? `${formatCoins(dailyReward)} монет · серия ${daily.streak + 1} дн.`
-              : `Серия ${daily.streak} дн. · возвращайтесь завтра`}
+              ? `${formatCoins(dailyReward)} L · серия ${daily.streak + 1} дн.`
+              : `Серия ${daily.streak} дн. · завтра`}
           </span>
         </span>
         <span
           className={cn(
-            "shrink-0 rounded-xl px-3 py-2 text-[12px] font-bold",
+            "shrink-0 rounded-xl px-3 py-2 text-[12px] font-extrabold",
             canClaim
-              ? "bg-gold-grad text-[#1a1204]"
-              : "bg-white/[0.06] text-white/40",
+              ? "bg-[#FFA200] text-[#140D02]"
+              : "bg-white/[0.06] text-[#8F96B2]",
           )}
         >
           {canClaim ? "Забрать" : "Завтра"}
@@ -236,7 +230,7 @@ export function MobileHome() {
       </button>
 
       {/* 3. БЫСТРЫЕ ПЕРЕХОДЫ */}
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {[
           { to: "/games", label: "Все игры", icon: Sparkles },
           { to: "/wallet", label: "Кошелёк", icon: Wallet },
@@ -245,19 +239,22 @@ export function MobileHome() {
           <Link
             key={a.to}
             to={a.to}
-            className="tap flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#11131B] py-2.5 text-[11.5px] font-semibold text-white/85"
+            className="tap flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#1B1E2B] py-2.5 text-[11.5px] font-bold text-white"
           >
-            <a.icon size={17} className="text-gold-300" />
+            <a.icon size={16} className="text-[#FFA200]" />
             {a.label}
           </Link>
         ))}
       </div>
 
-      {/* 4. ВЫБОР ВЕЧЕРА */}
+      {/* 4. КОЛЕСО ФОРТУНЫ КАЗИНО */}
+      <LuckyGamePicker compact />
+
+      {/* 5. ИГРА ВЕЧЕРА */}
       <Link
         to={`/game/${spotlightGame.id}`}
         onClick={() => sfx.click()}
-        className="tap relative mt-3 block overflow-hidden rounded-2xl border border-gold-400/25 bg-[#11131B]"
+        className="tap relative block overflow-hidden rounded-2xl border border-white/12 bg-[#1B1E2B] shadow-card"
       >
         <div className="relative aspect-[16/8] overflow-hidden">
           <GameArt
@@ -266,13 +263,13 @@ export function MobileHome() {
             seed={11}
             className="h-full w-full"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#13151F] via-[#13151F]/50 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3.5">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold-300">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFA200]">
                 Игра вечера · RTP {spotlightGame.rtp}%
               </p>
-              <p className="mt-0.5 truncate font-display text-[18px] font-extrabold text-white">
+              <p className="mt-0.5 truncate font-display text-[19px] font-extrabold text-white">
                 {spotlightGame.name}
               </p>
             </div>
@@ -283,16 +280,16 @@ export function MobileHome() {
         </div>
       </Link>
 
-      {/* 5. ЕДИНЫЙ ИГРОВОЙ ЗАЛ С КАТЕГОРИЯМИ */}
-      <section className="mt-5">
-        <div className="flex items-center justify-between border-b border-white/[0.07] pb-2">
-          <h2 className="flex items-center gap-1.5 font-display text-[15px] font-extrabold text-white">
-            <Dices size={15} className="text-gold-300" />
+      {/* 6. ИГРОВОЙ ЗАЛ */}
+      <section className="pt-2">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+          <h2 className="flex items-center gap-1.5 font-display text-[16px] font-extrabold text-white">
+            <Dices size={16} className="text-[#FFA200]" />
             Игровой зал
           </h2>
           <Link
             to="/games"
-            className="flex items-center gap-0.5 text-[12px] font-semibold text-gold-300/85"
+            className="flex items-center gap-0.5 font-mono text-[11.5px] font-bold text-[#FFA200]"
           >
             Каталог <ChevronRight size={14} />
           </Link>
@@ -316,20 +313,22 @@ export function MobileHome() {
                   setLobbyTab(t.id);
                 }}
                 className={cn(
-                  "tap inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-semibold transition-colors",
+                  "tap inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-bold transition-colors",
                   active
-                    ? "border-gold-400/45 bg-gold-400/15 text-gold-100"
-                    : "border-white/[0.08] bg-[#11131B] text-white/55",
+                    ? "border-[#FFA200] bg-[#FFA200] text-[#140D02]"
+                    : "border-white/10 bg-[#1B1E2B] text-[#8F96B2]",
                 )}
               >
                 {t.id === "favorites" && (
                   <Heart
                     size={12}
-                    className={active ? "text-ruby-400" : "text-white/40"}
+                    className={active ? "text-[#140D02]" : "text-[#8F96B2]"}
                   />
                 )}
                 <span>{t.label}</span>
-                <span className="num text-[10.5px] opacity-65">{t.count}</span>
+                <span className="num font-mono text-[10.5px] opacity-80">
+                  {t.count}
+                </span>
               </button>
             );
           })}
@@ -337,10 +336,10 @@ export function MobileHome() {
 
         {filteredGames.length === 0 ? (
           <div className="surface mt-2.5 px-4 py-7 text-center">
-            <p className="text-[13.5px] font-bold text-gold-100">
+            <p className="font-display text-[14px] font-bold text-white">
               В избранном пока нет игр
             </p>
-            <p className="mt-1 text-[11.5px] text-white/45">
+            <p className="mt-1 text-[11.5px] text-[#8F96B2]">
               Нажмите на сердце на карточке любого режима.
             </p>
             <button
@@ -360,14 +359,17 @@ export function MobileHome() {
         )}
       </section>
 
-      {/* 6. ГЕНЕРАТОР ЧЕСТНОСТИ CSPRNG */}
-      <section className="surface-gold mt-4 p-3.5">
+      {/* 7. ЗАДАНИЯ КАЗИНО */}
+      <DailyArenaQuests />
+
+      {/* 8. ГЕНЕРАТОР ЧЕСТНОСТИ CSPRNG */}
+      <section className="surface-gold p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-gold-300">
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFA200]">
               <ShieldCheck size={12} /> Честный CSPRNG
             </p>
-            <p className="mt-0.5 text-[12.5px] font-bold text-white">
+            <p className="mt-0.5 font-display text-[14px] font-bold text-white">
               Тест энтропии браузера
             </p>
           </div>
@@ -384,19 +386,23 @@ export function MobileHome() {
             }}
             className="btn-ghost tap shrink-0 px-3 py-2 text-[11.5px]"
           >
-            <RefreshCw size={12} className="text-gold-300" /> Бросок
+            <RefreshCw size={12} className="text-[#FFA200]" /> Бросок
           </button>
         </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
-          <div className="surface-2 px-2.5 py-2">
-            <p className="text-[10px] text-white/40">Seed · Roulette</p>
-            <p className="num mt-0.5 truncate font-mono text-[12px] font-bold text-gold-200">
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="surface-2 px-3 py-2">
+            <p className="font-mono text-[10px] text-[#8F96B2]">
+              Seed · Roulette
+            </p>
+            <p className="num mt-0.5 truncate font-mono text-[12px] font-bold text-white">
               {sample.seed} · № {sample.roulette}
             </p>
           </div>
-          <div className="surface-2 px-2.5 py-2">
-            <p className="text-[10px] text-white/40">Rocket · Limbo</p>
-            <p className="num mt-0.5 font-display text-[12.5px] font-extrabold text-jade-300">
+          <div className="surface-2 px-3 py-2">
+            <p className="font-mono text-[10px] text-[#8F96B2]">
+              Rocket · Limbo
+            </p>
+            <p className="num mt-0.5 font-mono text-[12px] font-extrabold text-[#FFA200]">
               {formatMultiplier(sample.crash)} ·{" "}
               {formatMultiplier(sample.limbo)}
             </p>
@@ -404,22 +410,22 @@ export function MobileHome() {
         </div>
       </section>
 
-      {/* 7. ПОСЛЕДНИЕ РАУНДЫ */}
+      {/* 9. ПОСЛЕДНИЕ РАУНДЫ */}
       {lastBets.length > 0 && (
-        <section className="mt-4">
-          <div className="flex items-center justify-between border-b border-white/[0.07] pb-1.5">
-            <h2 className="flex items-center gap-1.5 font-display text-[13.5px] font-bold text-white">
-              <History size={14} className="text-gold-300" />
+        <section>
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-1.5">
+            <h2 className="flex items-center gap-1.5 font-display text-[14px] font-bold text-white">
+              <History size={14} className="text-[#FFA200]" />
               Последние раунды
             </h2>
             <Link
               to="/history"
-              className="flex items-center gap-0.5 text-[12px] font-semibold text-gold-300/80"
+              className="flex items-center gap-0.5 font-mono text-[11.5px] font-bold text-[#FFA200]"
             >
               Все <ChevronRight size={14} />
             </Link>
           </div>
-          <div className="surface mt-2 divide-y divide-white/[0.05]">
+          <div className="surface mt-2 divide-y divide-white/[0.06]">
             {lastBets.map((b) => {
               const game = GAMES_BY_ID[b.gameId];
               return (
@@ -428,21 +434,23 @@ export function MobileHome() {
                   to={`/game/${b.gameId}`}
                   className="flex min-h-[52px] items-center gap-3 px-3"
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-gold-400/20 bg-[#171A25] text-[12px] font-bold text-gold-300">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/12 bg-[#232738] font-mono text-[12px] font-bold text-[#FFA200]">
                     {game ? game.name.slice(0, 1) : "•"}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-white/85">
+                    <span className="block truncate text-[12.5px] font-bold text-white">
                       {game?.nameRu ?? b.gameId}
                     </span>
-                    <span className="block text-[10.5px] text-white/40">
+                    <span className="block font-mono text-[10.5px] text-[#8F96B2]">
                       {timeAgo(b.createdAt)}
                     </span>
                   </span>
                   <span
                     className={cn(
-                      "num shrink-0 text-[12.5px] font-bold",
-                      b.payout > b.stake ? "text-jade-300" : "text-white/45",
+                      "num shrink-0 font-mono text-[12.5px] font-bold",
+                      b.payout > b.stake
+                        ? "text-[#10D981]"
+                        : "text-[#8F96B2]/75",
                     )}
                   >
                     {b.payout > b.stake
@@ -456,18 +464,18 @@ export function MobileHome() {
         </section>
       )}
 
-      {/* 8. ДОСТИЖЕНИЯ И СТАТИСТИКА */}
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      {/* 10. ДОСТИЖЕНИЯ И СТАТИСТИКА */}
+      <div className="grid grid-cols-2 gap-2.5">
         <Link
           to="/achievements"
           className="surface tap flex items-center gap-2.5 px-3 py-3"
         >
-          <Trophy size={16} className="shrink-0 text-gold-300" />
+          <Trophy size={16} className="shrink-0 text-[#FFA200]" />
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-bold text-gold-100">
+            <p className="truncate font-display text-[12.5px] font-bold text-white">
               Награды
             </p>
-            <p className="num truncate text-[10.5px] text-white/45">
+            <p className="num truncate font-mono text-[10.5px] text-[#8F96B2]">
               {Object.keys(achievements).length} / {ACHIEVEMENTS.length}
             </p>
           </div>
@@ -477,12 +485,12 @@ export function MobileHome() {
           to="/stats"
           className="surface tap flex items-center gap-2.5 px-3 py-3"
         >
-          <Flame size={16} className="shrink-0 text-gold-300" />
+          <Flame size={16} className="shrink-0 text-[#FFA200]" />
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-bold text-gold-100">
+            <p className="truncate font-display text-[12.5px] font-bold text-white">
               Статистика
             </p>
-            <p className="num truncate text-[10.5px] text-white/45">
+            <p className="num truncate font-mono text-[10.5px] text-[#8F96B2]">
               {formatCoins(stats.gamesPlayed, { compact: true })} игр ·{" "}
               {formatMultiplier(stats.biggestMultiplier)}
             </p>
@@ -490,9 +498,8 @@ export function MobileHome() {
         </Link>
       </div>
 
-      <p className="mt-4 px-1 text-center text-[10.5px] leading-relaxed text-white/30">
-        Виртуальная валюта без стоимости · реальные платежи и вывод
-        отсутствуют · 18+
+      <p className="px-1 pt-2 text-center font-mono text-[10px] leading-relaxed text-[#8F96B2]/70">
+        Виртуальное казино без реальных денег · вывод отсутствует · 18+
       </p>
 
       <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />

@@ -41,10 +41,13 @@ export function BetPanel({
   const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)));
 
   return (
-    <div className="surface p-3.5 sm:p-4">
+    <div className="surface p-4 sm:p-5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="label mb-0">{title}</span>
-        <span className="num truncate text-[11.5px] font-semibold text-gold-300/80">
+        <span
+          className="num truncate font-mono text-[11.5px] font-bold"
+          style={{ color: "var(--accent)" }}
+        >
           {formatCoins(balance)} L
         </span>
       </div>
@@ -61,7 +64,7 @@ export function BetPanel({
       >
         <button
           type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
           onClick={() => {
             onStake(clamp(stake / 2));
             sfx.click();
@@ -71,7 +74,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
           onClick={() => {
             onStake(clamp(stake * 2));
             sfx.click();
@@ -81,7 +84,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
           onClick={() => {
             onStake(min);
             sfx.click();
@@ -91,7 +94,7 @@ export function BetPanel({
         </button>
         <button
           type="button"
-          className="btn-soft tap py-2 text-[12.5px] font-bold sm:py-1.5 sm:text-[11px]"
+          className="btn-soft tap py-2 text-[12.5px] font-semibold sm:py-1.5 sm:text-[11.5px]"
           onClick={() => {
             onStake(clamp(balance));
             sfx.click();
@@ -102,13 +105,13 @@ export function BetPanel({
       </div>
 
       {children && (
-        <div className="mt-3 space-y-3 border-t border-gold-400/15 pt-3">
+        <div className="mt-3.5 space-y-3 border-t border-[#F1F5FF]/10 pt-3.5">
           {children}
         </div>
       )}
-      {footer && <div className="mt-3.5">{footer}</div>}
-      {disabled && (
-        <p className="mt-2 text-[11px] text-ruby-400/85">
+      {footer && <div className="mt-4">{footer}</div>}
+      {disabled && stake > balance && (
+        <p className="mt-2 text-[11px] font-medium text-ruby-400">
           Недостаточно монет для этой ставки
         </p>
       )}
@@ -135,7 +138,9 @@ export function Field({
       </div>
       {children}
       {hint && (
-        <p className="mt-1 text-[10.5px] leading-snug text-white/35">{hint}</p>
+        <p className="mt-1 text-[10.5px] leading-snug text-[#F1F5FF]/45">
+          {hint}
+        </p>
       )}
     </div>
   );
@@ -159,25 +164,36 @@ export function OptionRow<T extends string | number>({
         gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))`,
       }}
     >
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            sfx.click();
-            onChange(o.value);
-          }}
-          className={cn(
-            "tap h-9 rounded-lg border text-[12px] font-semibold transition-all disabled:opacity-40",
-            value === o.value
-              ? "border-gold-400/60 bg-gold-400/15 text-gold-200"
-              : "border-white/[0.08] bg-white/[0.03] text-white/55 hover:border-gold-400/30 hover:text-gold-100",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              sfx.click();
+              onChange(o.value);
+            }}
+            className={cn(
+              "tap h-9 rounded-xl border text-[12px] font-semibold transition-all disabled:opacity-40",
+              active
+                ? "text-[#F1F5FF]"
+                : "border-[#F1F5FF]/12 bg-[#141B2D] text-[#F1F5FF]/60 hover:border-[#F1F5FF]/28 hover:text-white",
+            )}
+            style={
+              active
+                ? {
+                    borderColor: "var(--accent)",
+                    backgroundColor: "rgba(var(--accent-rgb), 0.16)",
+                  }
+                : {}
+            }
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -199,21 +215,21 @@ export function ResultBadge({
       className={cn(
         "flex items-center justify-between rounded-xl border px-3.5 py-2.5",
         won
-          ? "border-jade-400/35 bg-jade-500/10"
-          : "border-ruby-400/30 bg-ruby-500/[0.08]",
+          ? "border-[#10E88A]/45 bg-[#10E88A]/12"
+          : "border-ruby-400/40 bg-ruby-500/10",
       )}
     >
       <div>
         <p
           className={cn(
             "text-[13px] font-bold",
-            won ? "text-jade-300" : "text-ruby-400",
+            won ? "text-[#10E88A]" : "text-ruby-400",
           )}
         >
           {extra ?? (won ? "Победа" : "Поражение")}
         </p>
         {multiplier !== undefined && (
-          <p className="num text-[11px] text-white/45">
+          <p className="num font-mono text-[11px] text-[#F1F5FF]/60">
             Множитель ×{multiplier.toFixed(2)}
           </p>
         )}
@@ -222,7 +238,7 @@ export function ResultBadge({
         <span
           className={cn(
             "num font-display text-lg font-bold",
-            won ? "text-jade-300" : "text-white/45",
+            won ? "text-[#10E88A]" : "text-[#F1F5FF]/50",
           )}
         >
           {won ? "+" : ""}
@@ -249,7 +265,7 @@ export function CollapseSection({
       <button
         type="button"
         onClick={onToggle}
-        className="tap flex w-full items-center justify-between px-4 py-3 text-[12px] font-bold uppercase tracking-[0.14em] text-gold-200/75 hover:text-gold-100"
+        className="tap flex w-full items-center justify-between px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F1F5FF]/75 hover:text-white"
       >
         {title}
         <ChevronDown
@@ -258,7 +274,7 @@ export function CollapseSection({
         />
       </button>
       {open && (
-        <div className="border-t border-gold-400/15 p-4">{children}</div>
+        <div className="border-t border-[#F1F5FF]/10 p-4">{children}</div>
       )}
     </div>
   );

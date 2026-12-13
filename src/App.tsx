@@ -3,7 +3,8 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Header } from "./components/Header";
 import { BottomNav } from "./components/BottomNav";
-import { MobileSidebar, SidebarContent } from "./components/Sidebar";
+import { CasinoLeftRail, MobileSidebar } from "./components/Sidebar";
+import { CasinoChatPanel, MobileChatDrawer } from "./components/CasinoChat";
 import { Toasts } from "./components/Toasts";
 import { Logo } from "./components/Logo";
 import { HomePage } from "./pages/HomePage";
@@ -19,15 +20,14 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { GamePage } from "./pages/GamePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useStore } from "./store/store";
-import { cn } from "./lib/format";
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -36,7 +36,8 @@ function PageTransition({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [desktopChatOpen, setDesktopChatOpen] = useState(true);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const reducedMotion = useStore((s) => s.settings.reducedMotion);
   const location = useLocation();
 
@@ -59,8 +60,11 @@ export default function App() {
         if (search) {
           search.focus();
         } else {
-          document.querySelector<HTMLButtonElement>('header button[aria-label="Поиск игр"]')?.focus() ??
-            document.querySelector<HTMLButtonElement>("header button")?.focus();
+          document
+            .querySelector<HTMLButtonElement>(
+              'header button[aria-label="Поиск игр"]',
+            )
+            ?.click();
         }
       }
     };
@@ -68,160 +72,176 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const handleToggleChat = () => {
+    if (typeof window !== "undefined" && window.innerWidth >= 1280) {
+      setDesktopChatOpen((v) => !v);
+    } else {
+      setMobileChatOpen((v) => !v);
+    }
+  };
+
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "never"}>
-      <div className="app-bg flex min-h-[100dvh]">
+      <div className="app-bg flex min-h-[100dvh] flex-col">
         <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
+        <MobileChatDrawer
+          open={mobileChatOpen}
+          onClose={() => setMobileChatOpen(false)}
+        />
+        <Header
+          onMenu={() => setMobileOpen(true)}
+          onToggleChat={handleToggleChat}
+          chatOpen={desktopChatOpen || mobileChatOpen}
+        />
 
-        {/* ПОСТОЯННАЯ ДЕСКТОПНАЯ БОКОВАЯ ПАНЕЛЬ КАЗИНО */}
-        <aside
-          className={cn(
-            "sticky top-0 hidden h-[100dvh] shrink-0 border-r border-white/[0.07] transition-[width] duration-200 lg:block",
-            sidebarCollapsed ? "w-[74px]" : "w-[244px]",
-          )}
-        >
-          <SidebarContent
-            collapsed={sidebarCollapsed}
-            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-          />
-        </aside>
+        <div className="flex min-w-0 flex-1">
+          <CasinoLeftRail />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Header onMenu={() => setMobileOpen(true)} />
-          <main className="flex-1 pb-tabbar lg:pb-0">
-            <AnimatePresence mode="wait">
-              <Routes location={location} key={location.pathname}>
-                <Route
-                  path="/"
-                  element={
-                    <PageTransition>
-                      <HomePage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/games"
-                  element={
-                    <PageTransition>
-                      <GamesPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/favorites"
-                  element={
-                    <PageTransition>
-                      <FavoritesPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/game/:gameId"
-                  element={
-                    <PageTransition>
-                      <GamePage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/wallet"
-                  element={
-                    <PageTransition>
-                      <WalletPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <PageTransition>
-                      <ProfilePage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/stats"
-                  element={
-                    <PageTransition>
-                      <StatsPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/achievements"
-                  element={
-                    <PageTransition>
-                      <AchievementsPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/bonuses"
-                  element={
-                    <PageTransition>
-                      <BonusesPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/history"
-                  element={
-                    <PageTransition>
-                      <HistoryPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="/settings"
-                  element={
-                    <PageTransition>
-                      <SettingsPage />
-                    </PageTransition>
-                  }
-                />
-                <Route
-                  path="*"
-                  element={
-                    <PageTransition>
-                      <NotFoundPage />
-                    </PageTransition>
-                  }
-                />
-              </Routes>
-            </AnimatePresence>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main className="flex-1 pb-tabbar lg:pb-0">
+              <AnimatePresence mode="wait">
+                <Routes location={location} key={location.pathname}>
+                  <Route
+                    path="/"
+                    element={
+                      <PageTransition>
+                        <HomePage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/games"
+                    element={
+                      <PageTransition>
+                        <GamesPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/favorites"
+                    element={
+                      <PageTransition>
+                        <FavoritesPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/game/:gameId"
+                    element={
+                      <PageTransition>
+                        <GamePage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/wallet"
+                    element={
+                      <PageTransition>
+                        <WalletPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <PageTransition>
+                        <ProfilePage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/stats"
+                    element={
+                      <PageTransition>
+                        <StatsPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/achievements"
+                    element={
+                      <PageTransition>
+                        <AchievementsPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/bonuses"
+                    element={
+                      <PageTransition>
+                        <BonusesPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/history"
+                    element={
+                      <PageTransition>
+                        <HistoryPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <PageTransition>
+                        <SettingsPage />
+                      </PageTransition>
+                    }
+                  />
+                  <Route
+                    path="*"
+                    element={
+                      <PageTransition>
+                        <NotFoundPage />
+                      </PageTransition>
+                    }
+                  />
+                </Routes>
+              </AnimatePresence>
+            </main>
 
-          <footer className="border-t border-white/[0.06] bg-[#0B0D13]/70 px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <Logo size={26} withText={false} />
-                <div className="text-[11.5px] text-white/45">
-                  <p className="font-semibold text-white/75">
-                    LUMEN Privé · Виртуальное казино-симулятор · 18+
-                  </p>
-                  <p>
-                    Виртуальная валюта не имеет реальной стоимости. Платежи и
-                    вывод средств отсутствуют.
-                  </p>
+            <footer className="border-t border-white/[0.08] bg-[#141722] px-4 py-6 sm:px-6 lg:px-8">
+              <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <Logo size={32} withText={false} with3D={false} />
+                  <div className="text-[11.5px] text-[#8F96B2]">
+                    <p className="font-display font-bold text-white">
+                      LUMEN CASINO · Виртуальный симулятор казино · 18+
+                    </p>
+                    <p>
+                      Виртуальные монеты не имеют реальной стоимости. Реальные
+                      платежи и вывод средств отсутствуют.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-[#8F96B2]">
+                  <Link to="/games" className="hover:text-[#FFA200]">
+                    Игры
+                  </Link>
+                  <Link to="/bonuses" className="hover:text-[#FFA200]">
+                    VIP-клуб
+                  </Link>
+                  <Link to="/stats" className="hover:text-[#FFA200]">
+                    Статистика
+                  </Link>
+                  <Link to="/settings" className="hover:text-[#FFA200]">
+                    Настройки
+                  </Link>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 text-[12px] font-medium text-white/45">
-                <Link to="/games" className="hover:text-gold-200">
-                  Игры
-                </Link>
-                <Link to="/bonuses" className="hover:text-gold-200">
-                  VIP-клуб
-                </Link>
-                <Link to="/stats" className="hover:text-gold-200">
-                  Статистика
-                </Link>
-                <Link to="/settings" className="hover:text-gold-200">
-                  Настройки
-                </Link>
+            </footer>
+          </div>
+
+          {desktopChatOpen && (
+            <div className="hidden w-[316px] shrink-0 xl:block">
+              <div className="sticky top-[70px] h-[calc(100dvh-70px)]">
+                <CasinoChatPanel onClose={() => setDesktopChatOpen(false)} />
               </div>
             </div>
-          </footer>
+          )}
         </div>
+
         <BottomNav />
         <Toasts />
       </div>

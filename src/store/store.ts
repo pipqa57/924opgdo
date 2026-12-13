@@ -154,7 +154,7 @@ const defaultProfile = (): Profile => ({
 const defaultSettings = (): Settings => ({
   soundEnabled: true,
   volume: 0.5,
-  accent: "jade",
+  accent: "gold",
   reducedMotion: false,
   compact: false,
   hideBalance: false,

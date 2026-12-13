@@ -1,17 +1,24 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
   Crown,
+  Dices,
   Eye,
   EyeOff,
+  Flame,
   Gift,
+  Heart,
+  History,
+  LayoutGrid,
   Menu,
+  MessageSquare,
   Plus,
   Search,
   Settings,
   Sparkles,
+  TrendingUp,
   Trophy,
   User,
   Volume2,
@@ -24,22 +31,41 @@ import { useStore } from "@/store/store";
 import { cn, formatCoins } from "@/lib/format";
 import { levelFromXp, vipTierForLevel } from "@/data/achievements";
 import { GAMES } from "@/data/games";
+import { pick } from "@/lib/rng";
 import { GameArt } from "./GameArt";
 import { sfx } from "@/lib/sound";
 import { DepositModal } from "@/features/wallet/DepositModal";
 import { AnimatedCoins } from "./ui";
 
-export function Header({ onMenu }: { onMenu: () => void }) {
+const DESKTOP_NAV = [
+  { to: "/", label: "Казино", icon: Flame, end: true },
+  { to: "/games", label: "Игры", icon: LayoutGrid },
+  { to: "/bonuses", label: "Бонусы", icon: Gift },
+  { to: "/history", label: "История", icon: History },
+  { to: "/stats", label: "Статистика", icon: TrendingUp },
+];
+
+export function Header({
+  onMenu,
+  onToggleChat,
+  chatOpen,
+}: {
+  onMenu: () => void;
+  onToggleChat: () => void;
+  chatOpen: boolean;
+}) {
   const balance = useStore((s) => s.balance);
+  const wins = useStore((s) => s.stats.wins);
   const settings = useStore((s) => s.settings);
   const updateSettings = useStore((s) => s.updateSettings);
   const profile = useStore((s) => s.profile);
   const daily = useStore((s) => s.daily);
   const canClaim = useStore((s) => s.canClaimDaily);
-  const claimableRakeback = useStore((s) => s.claimableRakeback());
   const achievements = useStore((s) => s.achievements);
+  const favorites = useStore((s) => s.favorites);
   const xp = useStore((s) => s.xp);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const level = useMemo(() => levelFromXp(xp), [xp]);
   const tier = useMemo(() => vipTierForLevel(level.level), [level.level]);
@@ -48,6 +74,15 @@ export function Header({ onMenu }: { onMenu: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [foxCelebrate, setFoxCelebrate] = useState(0);
+  const prevWins = useRef(wins);
+
+  useEffect(() => {
+    if (wins > prevWins.current) {
+      setFoxCelebrate((c) => c + 1);
+    }
+    prevWins.current = wins;
+  }, [wins]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,59 +95,115 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     ).slice(0, 8);
   }, [query]);
 
+  const launchRandomGame = () => {
+    sfx.chip();
+    setFoxCelebrate((c) => c + 1);
+    const chosen = pick(GAMES);
+    navigate(`/game/${chosen.id}`);
+  };
+
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#0B0D13]/92 pt-safe backdrop-blur-2xl">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
-          <button
-            type="button"
-            aria-label="Ещё разделы"
-            onClick={() => {
-              sfx.click();
-              onMenu();
-            }}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/70 transition-colors active:bg-white/[0.06] lg:hidden"
-          >
-            <Menu size={20} />
-          </button>
+      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#161925]/95 pt-safe backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between gap-2.5 px-3 sm:h-[70px] sm:px-5 lg:px-6">
+          {/* ЗОНА 1: Меню + Логотип с реальной анимированной 3D лисой */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="Ещё разделы"
+              onClick={() => {
+                sfx.click();
+                onMenu();
+              }}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#D6DDF0] active:bg-[#2B3045] lg:hidden"
+            >
+              <Menu size={19} />
+            </button>
 
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2 lg:hidden"
-            aria-label="LUMEN — на главную"
-          >
-            <Logo size={32} withText={false} />
-            <span className="font-display text-[14px] font-extrabold tracking-[0.14em] text-white">
-              LUMEN
-            </span>
-          </Link>
+            <Link
+              to="/"
+              onClick={() => {
+                sfx.click();
+                setFoxCelebrate((c) => c + 1);
+              }}
+              className="flex shrink-0 items-center"
+              aria-label="LUMEN — на главную"
+            >
+              <Logo
+                size={46}
+                celebrateKey={foxCelebrate}
+                textClassName="hidden sm:block"
+              />
+            </Link>
+          </div>
 
-          {/* Десктопный быстрый поиск в левой части хедера */}
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Поиск игр"
-            className="hidden h-10 w-64 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#12151F] px-3.5 text-[13px] text-white/45 transition-colors hover:border-gold-400/35 hover:text-gold-100 lg:flex"
+          {/* ЗОНА 2: Навигация онлайн-казино */}
+          <nav
+            aria-label="Основная навигация"
+            className="hidden items-center gap-1 rounded-xl border border-white/[0.08] bg-[#1E2231] p-1 lg:flex"
           >
-            <Search size={15} className="text-gold-300/65" />
-            <span>Поиск игр и режимов…</span>
-            <kbd className="ml-auto rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-white/50">
-              /
-            </kbd>
-          </button>
+            {DESKTOP_NAV.map((item) => {
+              const Icon = item.icon;
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to) ||
+                  (item.to === "/games" &&
+                    location.pathname.startsWith("/game/"));
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => sfx.click()}
+                  className={cn(
+                    "relative flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-bold transition-all",
+                    active
+                      ? "bg-[#2C3147] text-[#FFA200] shadow-sm"
+                      : "text-[#9BA3BE] hover:bg-white/[0.04] hover:text-white",
+                  )}
+                >
+                  <Icon
+                    size={14}
+                    className={active ? "text-[#FFA200]" : "text-[#8F96B2]"}
+                  />
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
 
-          {/* ЦЕНТРАЛЬНАЯ КАПСУЛА БАЛАНСА И КАССЫ */}
-          <div className="ml-auto flex items-center gap-1.5 lg:ml-0 lg:flex-1 lg:justify-center">
-            <div className="flex items-center rounded-xl border border-gold-400/25 bg-[#12151F] p-1 shadow-[0_4px_18px_-8px_rgba(0,0,0,0.9)]">
+          {/* ЗОНА 3: Случайная игра, Поиск, Касса (Пополнение) и Чат */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={launchRandomGame}
+              title="Мне повезёт — случайная игра"
+              aria-label="Случайная игра"
+              className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#FFA200]/35 bg-[#FFA200]/12 px-3 text-[12px] font-bold text-[#FFC65C] transition-all hover:border-[#FFA200] hover:bg-[#FFA200]/20 hover:text-white xl:inline-flex"
+            >
+              <Dices size={15} />
+              <span>Мне повезёт</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Поиск игр"
+              title="Поиск (/)"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#B6BFE0] transition-colors hover:border-[#FFA200]/55 hover:text-white"
+            >
+              <Search size={17} />
+            </button>
+
+            <div className="flex items-center rounded-xl border border-white/12 bg-[#1F2333] p-0.5 shadow-inset">
               <Link
                 to="/wallet"
                 aria-label={`Баланс ${formatCoins(balance)} виртуальных монет`}
-                className="flex items-center gap-2 px-2 py-0.5 sm:px-3"
+                className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3"
               >
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-gold-grad text-[11px] font-black text-[#1d1405]">
+                <span className="grid h-5 w-5 place-items-center rounded-md bg-[#FFA200] font-mono text-[10px] font-black text-[#140D02]">
                   L
                 </span>
-                <span className="num max-w-[78px] truncate text-[13.5px] font-extrabold tracking-tight text-gold-100 sm:max-w-[140px] sm:text-[15px]">
+                <span className="num max-w-[76px] truncate font-mono text-[13px] font-extrabold tracking-tight text-white sm:max-w-[132px] sm:text-[14px]">
                   {settings.hideBalance ? (
                     "••••••"
                   ) : (
@@ -130,7 +221,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   e.preventDefault();
                   updateSettings({ hideBalance: !settings.hideBalance });
                 }}
-                className="hidden h-8 w-8 place-items-center rounded-lg text-white/40 transition-colors hover:text-gold-200 sm:grid"
+                className="hidden h-8 w-8 place-items-center text-[#8F96B2] transition-colors hover:text-white sm:grid"
               >
                 {settings.hideBalance ? (
                   <EyeOff size={14} />
@@ -145,58 +236,31 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   sfx.chip();
                   setDepositOpen(true);
                 }}
-                className="btn-primary tap h-9 px-3 text-[12.5px] sm:px-4"
+                className="btn-primary tap h-9 whitespace-nowrap rounded-lg px-3 text-[12.5px] sm:px-3.5"
                 aria-label="Пополнить виртуальный баланс"
               >
-                <Plus size={16} strokeWidth={2.6} />
-                <span className="hidden sm:inline">Касса</span>
+                <Plus size={15} strokeWidth={2.8} />
+                <span className="hidden sm:inline">Пополнить</span>
               </button>
             </div>
-          </div>
-
-          <button
-            type="button"
-            aria-label="Поиск игр"
-            onClick={() => setSearchOpen(true)}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/60 active:bg-white/[0.06] lg:hidden"
-          >
-            <Search size={19} />
-          </button>
-
-          {/* ПРАВАЯ ЗОНА ДЕЙСТВИЙ */}
-          <div className="flex items-center gap-2">
-            <Link
-              to="/bonuses"
-              className={cn(
-                "relative hidden h-10 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-semibold transition-all xl:flex",
-                canClaim() || claimableRakeback > 0
-                  ? "border-gold-400/40 bg-gold-400/12 text-gold-200 hover:bg-gold-400/18"
-                  : "border-white/[0.08] bg-[#12151F] text-white/60 hover:border-gold-400/25 hover:text-white",
-              )}
-              title="VIP клуб и бонусы"
-            >
-              <Gift size={15} className="text-gold-300" />
-              <span>VIP · {tier.name}</span>
-              {(canClaim() || claimableRakeback > 0) && (
-                <span className="h-2 w-2 rounded-full bg-jade-400" />
-              )}
-            </Link>
 
             <button
               type="button"
-              aria-label={
-                settings.soundEnabled ? "Выключить звук" : "Включить звук"
-              }
-              onClick={() =>
-                updateSettings({ soundEnabled: !settings.soundEnabled })
-              }
-              className="hidden h-10 w-10 place-items-center rounded-xl border border-white/[0.08] bg-[#12151F] text-white/55 transition-colors hover:border-gold-400/30 hover:text-gold-200 lg:grid"
-            >
-              {settings.soundEnabled ? (
-                <Volume2 size={17} />
-              ) : (
-                <VolumeX size={17} />
+              onClick={() => {
+                sfx.click();
+                onToggleChat();
+              }}
+              aria-label={chatOpen ? "Скрыть чат" : "Открыть чат"}
+              aria-pressed={chatOpen}
+              className={cn(
+                "flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-bold transition-colors",
+                chatOpen
+                  ? "border-[#FFA200]/55 bg-[#FFA200]/15 text-[#FFA200]"
+                  : "border-white/10 bg-[#212536] text-[#B6BFE0] hover:border-white/25 hover:text-white",
               )}
+            >
+              <MessageSquare size={15} />
+              <span className="hidden md:inline">Чат</span>
             </button>
 
             <div className="relative">
@@ -206,24 +270,20 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   sfx.click();
                   setMenuOpen((v) => !v);
                 }}
-                className="flex h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-[#12151F] pl-1 pr-1.5 transition-colors hover:border-gold-400/40 sm:pr-2.5"
+                className="flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-[#212536] px-2 transition-colors hover:border-[#FFA200]/55"
                 aria-expanded={menuOpen}
+                aria-label="Меню аккаунта"
               >
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#1C2030] text-lg">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#2D3248] text-base">
                   {profile.avatar}
                 </span>
-                <span className="hidden text-left leading-none sm:block">
-                  <span className="block max-w-[90px] truncate text-[12.5px] font-bold text-gold-100">
-                    {profile.nickname}
-                  </span>
-                  <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-gold-300/75">
-                    Ур. {level.level}
-                  </span>
+                <span className="hidden max-w-[84px] truncate text-left text-[12.5px] font-bold text-white 2xl:block">
+                  {profile.nickname}
                 </span>
                 <ChevronDown
                   size={14}
                   className={cn(
-                    "hidden text-gold-300/50 transition-transform sm:block",
+                    "hidden text-[#8F96B2] transition-transform sm:block",
                     menuOpen && "rotate-180",
                   )}
                 />
@@ -242,35 +302,37 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       initial={{ opacity: 0, y: -6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                      transition={{ duration: 0.16 }}
-                      className="surface-gold absolute right-0 top-12 z-20 w-[276px] p-1.5"
+                      transition={{ duration: 0.14 }}
+                      className="absolute right-0 top-12 z-20 w-[280px] rounded-2xl border border-white/15 bg-[#1B1E2B] p-2 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
                     >
-                      <div className="flex items-center gap-3 rounded-xl p-2.5">
-                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#1C2030] text-xl">
+                      <div className="flex items-center gap-3 rounded-xl bg-[#232738] p-2.5">
+                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#2F354B] text-lg">
                           {profile.avatar}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-bold text-gold-100">
+                          <p className="truncate font-display text-[14px] font-bold text-white">
                             {profile.nickname}
                           </p>
-                          <p className="flex items-center gap-1 text-[10.5px] font-semibold text-gold-300/80">
+                          <p className="flex items-center gap-1 font-mono text-[10.5px] font-bold text-[#FFA200]">
                             <Crown size={11} /> {tier.name} · Ур. {level.level}
                           </p>
                         </div>
                       </div>
-                      <div className="mb-1.5 border-y border-white/[0.08] bg-black/25 px-2.5 py-2">
-                        <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold">
-                          <span className="text-white/45">
+                      <div className="my-1.5 border-y border-white/[0.08] px-2.5 py-2.5">
+                        <div className="mb-1.5 flex items-center justify-between font-mono text-[10.5px]">
+                          <span className="text-[#8F96B2]">
                             До уровня {level.level + 1}
                           </span>
-                          <span className="num text-gold-300">
+                          <span className="num font-bold text-white">
                             {Math.round(level.progress * 100)}%
                           </span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-gold-grad"
-                            style={{ width: `${Math.max(4, level.progress * 100)}%` }}
+                            className="h-full rounded-full bg-[#FFA200]"
+                            style={{
+                              width: `${Math.max(4, level.progress * 100)}%`,
+                            }}
                           />
                         </div>
                       </div>
@@ -278,13 +340,20 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                         { to: "/profile", label: "Профиль", icon: User },
                         {
                           to: "/wallet",
-                          label: "Кошелёк и касса",
+                          label: "Касса и кошелёк",
                           icon: Wallet,
+                        },
+                        {
+                          to: "/favorites",
+                          label: "Избранное",
+                          icon: Heart,
+                          count: favorites.length,
                         },
                         {
                           to: "/achievements",
                           label: "Достижения",
                           icon: Trophy,
+                          count: Object.keys(achievements).length,
                         },
                         { to: "/settings", label: "Настройки", icon: Settings },
                       ].map((item) => (
@@ -295,23 +364,39 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                             setMenuOpen(false);
                             navigate(item.to);
                           }}
-                          className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-white/75 transition-colors hover:bg-white/[0.06] hover:text-gold-100"
+                          className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold text-[#D6DDF0] transition-colors hover:bg-white/[0.06] hover:text-white"
                         >
-                          <item.icon size={15} className="text-gold-300/70" />
+                          <item.icon size={15} className="text-[#8F96B2]" />
                           {item.label}
-                          {item.to === "/achievements" && (
-                            <span className="num ml-auto text-[11px] font-bold text-gold-300/75">
-                              {Object.keys(achievements).length}
+                          {item.count !== undefined && item.count > 0 && (
+                            <span className="num ml-auto rounded-md bg-[#FFA200]/15 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-[#FFA200]">
+                              {item.count}
                             </span>
                           )}
                         </button>
                       ))}
-                      <div className="mt-1 flex items-center justify-between border-t border-white/[0.08] px-2.5 pb-1.5 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSettings({
+                            soundEnabled: !settings.soundEnabled,
+                          })
+                        }
+                        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold text-[#D6DDF0] transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        {settings.soundEnabled ? (
+                          <Volume2 size={15} className="text-[#FFA200]" />
+                        ) : (
+                          <VolumeX size={15} className="text-[#8F96B2]" />
+                        )}
+                        Звук: {settings.soundEnabled ? "Вкл" : "Выкл"}
+                      </button>
+                      <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#FFA200]/30 bg-[#FFA200]/10 px-3 py-2.5">
                         <div>
-                          <p className="text-[11px] font-bold text-gold-300">
+                          <p className="font-mono text-[10.5px] font-bold uppercase text-[#FFA200]">
                             VIP и бонусы
                           </p>
-                          <p className="text-[10px] text-white/40">
+                          <p className="text-[11px] text-[#D6DDF0]/80">
                             {canClaim()
                               ? "Бонус дня готов"
                               : `Серия: ${daily.streak} дн.`}
@@ -323,7 +408,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                             setMenuOpen(false);
                             navigate("/bonuses");
                           }}
-                          className="btn-gold h-9 px-3 py-1 text-[11px]"
+                          className="btn-primary h-9 rounded-lg px-3 py-1 text-[11.5px]"
                         >
                           Открыть
                         </button>
@@ -337,7 +422,13 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         </div>
       </header>
 
-      <DepositModal open={depositOpen} onClose={() => setDepositOpen(false)} />
+      <DepositModal
+        open={depositOpen}
+        onClose={() => {
+          setDepositOpen(false);
+          setFoxCelebrate((c) => c + 1);
+        }}
+      />
 
       <AnimatePresence>
         {searchOpen && (
@@ -346,17 +437,17 @@ export function Header({ onMenu }: { onMenu: () => void }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/75 backdrop-blur-md"
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onClick={() => setSearchOpen(false)}
             />
             <motion.div
-              initial={{ opacity: 0, y: -12, scale: 0.98 }}
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.98 }}
-              className="surface-gold relative z-10 mt-2 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden sm:mt-0"
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              className="relative z-10 mt-2 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#1B1E2B] shadow-[0_28px_70px_rgba(0,0,0,0.85)] sm:mt-0"
             >
-              <div className="flex shrink-0 items-center gap-3 border-b border-gold-400/15 px-4 py-3">
-                <Search size={17} className="text-gold-300/60" />
+              <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-3">
+                <Search size={16} className="text-[#FFA200]" />
                 <input
                   autoFocus
                   type="search"
@@ -366,7 +457,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Plinko, Rocket, Roulette, слоты…"
-                  className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
+                  className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-[#8F96B2]"
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setSearchOpen(false);
                     if (e.key === "Enter" && results[0]) {
@@ -379,17 +470,17 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                   type="button"
                   aria-label="Закрыть поиск"
                   onClick={() => setSearchOpen(false)}
-                  className="grid h-9 w-9 place-items-center rounded-md text-white/40 hover:text-white"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-[#8F96B2] hover:bg-white/[0.06] hover:text-white"
                 >
                   <X size={15} />
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
                 {results.length === 0 && (
-                  <p className="px-3 py-8 text-center text-sm text-white/40">
+                  <p className="px-3 py-8 text-center text-sm text-[#8F96B2]">
                     <Sparkles
                       size={18}
-                      className="mx-auto mb-2 text-gold-300/40"
+                      className="mx-auto mb-2 text-[#8F96B2]/70"
                     />
                     Ничего не найдено
                   </p>
@@ -403,9 +494,9 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       setQuery("");
                       navigate(`/game/${g.id}`);
                     }}
-                    className="flex h-12 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-gold-400/10"
+                    className="flex h-12 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-white/[0.06]"
                   >
-                    <span className="h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-gold-400/20">
+                    <span className="h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10">
                       <GameArt
                         kind={g.art}
                         accent={g.accent}
@@ -414,14 +505,14 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                       />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-gold-100">
+                      <span className="block truncate font-display text-[13.5px] font-bold text-white">
                         {g.name}
                       </span>
-                      <span className="block truncate text-[11px] text-white/40">
+                      <span className="block truncate text-[11px] text-[#8F96B2]">
                         {g.tagline}
                       </span>
                     </span>
-                    <span className="num shrink-0 text-[11px] font-bold text-gold-300/60">
+                    <span className="num shrink-0 rounded-md bg-[#FFA200]/15 px-2 py-0.5 font-mono text-[11px] font-bold text-[#FFA200]">
                       RTP {g.rtp}%
                     </span>
                   </button>

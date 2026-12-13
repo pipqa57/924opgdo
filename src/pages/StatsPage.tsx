@@ -26,13 +26,13 @@ import { StatTile, EmptyState, Segmented } from "@/components/ui";
 import { Link } from "react-router-dom";
 
 const ACCENT_COLORS = [
-  "#E5BF73",
-  "#00E58A",
-  "#A78BFA",
-  "#FB7185",
-  "#38BDF8",
+  "#10E88A",
+  "#FF6B2B",
+  "#B47EFF",
+  "#FFC145",
+  "#38C0FF",
   "#4ADE80",
-  "#FBBF24",
+  "#FF5C6C",
   "#C084FC",
 ];
 
@@ -132,17 +132,18 @@ export function StatsPage() {
   const distinctGames = Object.keys(stats.perGame).length;
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 pb-12 sm:px-6">
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-gold-400/15 pb-4">
+    <div className="mx-auto max-w-[1460px] px-4 pb-12 sm:px-6 lg:px-8">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#F1F5FF]/10 pb-4">
         <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-300/70">
-            Телеметрия сессий
+          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#FF6B2B]">
+            Аналитика арены
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            <BarChart3 size={22} className="text-gold-300" /> Статистика
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
+            <BarChart3 size={22} style={{ color: "var(--accent)" }} />{" "}
+            Статистика
           </h1>
-          <p className="mt-0.5 text-[12px] text-white/40">
-            Аналитика ваших виртуальных сессий
+          <p className="mt-0.5 text-[12px] text-[#F1F5FF]/55">
+            Динамика виртуального баланса, оборота и любимых режимов
           </p>
         </div>
         <Segmented
@@ -206,20 +207,19 @@ export function StatsPage() {
           <section className="surface p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-[14px] font-bold text-white">
+                <h2 className="font-display text-[14.5px] font-bold text-[#F1F5FF]">
                   Кумулятивный баланс
                 </h2>
-                <p className="text-[11px] text-white/35">
+                <p className="text-[11px] text-[#F1F5FF]/50">
                   Изменение чистого результата по дням
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[10.5px]">
-                <span className="flex items-center gap-1.5 text-white/75">
+              <div className="flex items-center gap-3 font-mono text-[10.5px]">
+                <span className="flex items-center gap-1.5 text-[#F1F5FF]/85">
                   <span className="h-2 w-4 rounded-full accent-bg" /> Итог
                 </span>
-                <span className="flex items-center gap-1.5 text-white/45">
-                  <span className="h-2 w-4 rounded-full bg-gold-400/75" />{" "}
-                  Оборот
+                <span className="flex items-center gap-1.5 text-[#F1F5FF]/60">
+                  <span className="h-2 w-4 rounded-full bg-[#FFC145]" /> Оборот
                 </span>
               </div>
             </div>
@@ -252,7 +252,7 @@ export function StatsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-[14.5px] font-bold text-[#F1F5FF]">
                 Оборот и выплаты
               </h2>
               <BarChart
@@ -260,12 +260,12 @@ export function StatsPage() {
                 height={160}
                 formatValue={(v) => formatSigned(v)}
               />
-              <div className="mt-3 grid grid-cols-2 divide-x divide-gold-400/15 border-t border-gold-400/15 pt-2.5">
+              <div className="mt-3 grid grid-cols-2 divide-x divide-[#F1F5FF]/10 border-t border-[#F1F5FF]/10 pt-2.5">
                 <div className="pr-2.5">
-                  <p className="text-[10px] uppercase tracking-wider text-white/35">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#F1F5FF]/45">
                     Оборот за период
                   </p>
-                  <p className="num text-[13px] font-bold text-white/85">
+                  <p className="num mt-0.5 text-[13px] font-semibold text-[#F1F5FF]">
                     {formatCoins(
                       daily.reduce((a, d) => a + d.wagered, 0),
                       { compact: true },
@@ -273,10 +273,10 @@ export function StatsPage() {
                   </p>
                 </div>
                 <div className="pl-2.5">
-                  <p className="text-[10px] uppercase tracking-wider text-white/35">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#F1F5FF]/45">
                     Выигрыш за период
                   </p>
-                  <p className="num text-[13px] font-bold text-jade-300">
+                  <p className="num mt-0.5 text-[13px] font-semibold text-[#10E88A]">
                     {formatCoins(
                       daily.reduce((a, d) => a + d.won, 0),
                       { compact: true },
@@ -287,7 +287,7 @@ export function StatsPage() {
             </section>
 
             <section className="surface p-4 sm:p-5">
-              <h2 className="mb-3 font-display text-[14px] font-bold text-white">
+              <h2 className="mb-3 font-display text-[14.5px] font-bold text-[#F1F5FF]">
                 Активность по часам
               </h2>
               {bets.length === 0 ? (
@@ -302,7 +302,7 @@ export function StatsPage() {
                     data={byHour.filter((_, i) => i % 2 === 0)}
                     height={160}
                   />
-                  <p className="mt-3 text-center text-[10.5px] text-white/30">
+                  <p className="mt-3 text-center font-mono text-[10.5px] text-[#F1F5FF]/45">
                     Количество раундов по часам суток
                   </p>
                 </>
@@ -311,8 +311,8 @@ export function StatsPage() {
           </div>
 
           <section className="surface overflow-hidden">
-            <header className="border-b border-gold-400/15 px-4 py-3">
-              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
+            <header className="border-b border-[#F1F5FF]/10 px-4 py-3">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F1F5FF]/70">
                 По играм
               </h2>
             </header>
@@ -323,84 +323,126 @@ export function StatsPage() {
                 hint="Сыграйте в любую игру"
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-[12px]">
-                  <thead>
-                    <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-white/35">
-                      <th className="px-4 py-2 font-semibold">Игра</th>
-                      <th className="px-3 py-2 text-right font-semibold">
-                        Игр
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
-                        Побед
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
-                        Оборот
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
-                        Выиграно
-                      </th>
-                      <th className="px-4 py-2 text-right font-semibold">
-                        Итог
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {perGame.map((g) => (
-                      <tr
-                        key={g.id}
-                        className="border-b border-white/[0.04] last:border-0 hover:bg-gold-400/[0.025]"
+              <>
+                {/* Мобильные карточки */}
+                <div className="divide-y divide-[#F1F5FF]/8 md:hidden">
+                  {perGame.map((g) => (
+                    <Link
+                      key={g.id}
+                      to={`/game/${g.id}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3 active:bg-[#141B2D]"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="h-9 w-12 shrink-0 overflow-hidden rounded-xl border border-[#F1F5FF]/12">
+                          <GameArt
+                            kind={g.game!.art}
+                            accent={g.game!.accent}
+                            seed={g.id.length}
+                            className="h-full w-full"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold text-[#F1F5FF]">
+                            {g.game!.name}
+                          </p>
+                          <p className="num font-mono text-[10.5px] text-[#F1F5FF]/50">
+                            {g.plays} игр · {g.wins} побед · оборот{" "}
+                            {formatCoins(g.wagered, { compact: true })}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "num shrink-0 font-mono text-[12.5px] font-bold",
+                          g.net >= 0 ? "text-[#10E88A]" : "text-ruby-400",
+                        )}
                       >
-                        <td className="px-4 py-2.5">
-                          <Link
-                            to={`/game/${g.id}`}
-                            className="flex items-center gap-2.5"
-                          >
-                            <span className="h-8 w-11 shrink-0 overflow-hidden rounded-md border border-gold-400/20">
-                              <GameArt
-                                kind={g.game!.art}
-                                accent={g.game!.accent}
-                                seed={g.id.length}
-                                className="h-full w-full"
-                              />
-                            </span>
-                            <span className="font-semibold text-white/85">
-                              {g.game!.name}
-                            </span>
-                          </Link>
-                        </td>
-                        <td className="num px-3 py-2.5 text-right text-white/65">
-                          {g.plays}
-                        </td>
-                        <td className="num px-3 py-2.5 text-right text-jade-300/85">
-                          {g.wins}
-                        </td>
-                        <td className="num px-3 py-2.5 text-right text-white/65">
-                          {formatCoins(g.wagered, { compact: true })}
-                        </td>
-                        <td className="num px-3 py-2.5 text-right text-white/65">
-                          {formatCoins(g.won, { compact: true })}
-                        </td>
-                        <td
-                          className={cn(
-                            "num px-4 py-2.5 text-right font-bold",
-                            g.net >= 0 ? "text-jade-300" : "text-ruby-400",
-                          )}
-                        >
-                          {formatSigned(g.net)}
-                        </td>
+                        {formatSigned(g.net)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+
+                {/* Десктопная таблица */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[520px] text-left text-[12px]">
+                    <thead>
+                      <tr className="border-b border-[#F1F5FF]/10 font-mono text-[10px] uppercase tracking-wider text-[#F1F5FF]/45">
+                        <th className="px-4 py-2 font-semibold">Игра</th>
+                        <th className="px-3 py-2 text-right font-semibold">
+                          Игр
+                        </th>
+                        <th className="px-3 py-2 text-right font-semibold">
+                          Побед
+                        </th>
+                        <th className="px-3 py-2 text-right font-semibold">
+                          Оборот
+                        </th>
+                        <th className="px-3 py-2 text-right font-semibold">
+                          Выиграно
+                        </th>
+                        <th className="px-4 py-2 text-right font-semibold">
+                          Итог
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {perGame.map((g) => (
+                        <tr
+                          key={g.id}
+                          className="border-b border-[#F1F5FF]/8 last:border-0 hover:bg-[#141B2D]/60"
+                        >
+                          <td className="px-4 py-2.5">
+                            <Link
+                              to={`/game/${g.id}`}
+                              className="flex items-center gap-2.5"
+                            >
+                              <span className="h-8 w-11 shrink-0 overflow-hidden rounded-lg border border-[#F1F5FF]/12">
+                                <GameArt
+                                  kind={g.game!.art}
+                                  accent={g.game!.accent}
+                                  seed={g.id.length}
+                                  className="h-full w-full"
+                                />
+                              </span>
+                              <span className="font-semibold text-[#F1F5FF]">
+                                {g.game!.name}
+                              </span>
+                            </Link>
+                          </td>
+                          <td className="num px-3 py-2.5 text-right text-[#F1F5FF]/75">
+                            {g.plays}
+                          </td>
+                          <td className="num px-3 py-2.5 text-right text-[#10E88A]">
+                            {g.wins}
+                          </td>
+                          <td className="num px-3 py-2.5 text-right text-[#F1F5FF]/75">
+                            {formatCoins(g.wagered, { compact: true })}
+                          </td>
+                          <td className="num px-3 py-2.5 text-right text-[#F1F5FF]/75">
+                            {formatCoins(g.won, { compact: true })}
+                          </td>
+                          <td
+                            className={cn(
+                              "num px-4 py-2.5 text-right font-bold",
+                              g.net >= 0 ? "text-[#10E88A]" : "text-ruby-400",
+                            )}
+                          >
+                            {formatSigned(g.net)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </section>
         </div>
 
         <div className="space-y-5">
           <section className="surface p-5">
-            <h2 className="mb-3 font-display text-[13px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
+            <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F1F5FF]/65">
               Распределение игр
             </h2>
             {donut.length === 0 ? (
@@ -416,10 +458,10 @@ export function StatsPage() {
           </section>
 
           <section className="surface p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
-              <Flame size={14} className="text-gold-300" /> Рекорды
+            <h2 className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F1F5FF]/65">
+              <Flame size={14} className="text-[#FF6B2B]" /> Рекорды
             </h2>
-            <div className="divide-y divide-white/[0.05]">
+            <div className="divide-y divide-[#F1F5FF]/8">
               {[
                 {
                   label: "Макс. выигрыш",
@@ -452,9 +494,11 @@ export function StatsPage() {
                   key={r.label}
                   className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0"
                 >
-                  <r.icon size={13} className="text-gold-300/55" />
-                  <span className="text-[12px] text-white/45">{r.label}</span>
-                  <span className="num ml-auto text-[12px] font-bold text-white/85">
+                  <r.icon size={13} className="text-[#F1F5FF]/45" />
+                  <span className="text-[12px] text-[#F1F5FF]/60">
+                    {r.label}
+                  </span>
+                  <span className="num ml-auto font-mono text-[12px] font-semibold text-[#F1F5FF]">
                     {r.value}
                   </span>
                 </div>
@@ -464,29 +508,29 @@ export function StatsPage() {
 
           {biggestBets.length > 0 && (
             <section className="surface overflow-hidden">
-              <header className="border-b border-gold-400/15 px-4 py-3">
-                <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-gold-300/80">
+              <header className="border-b border-[#F1F5FF]/10 px-4 py-3">
+                <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F1F5FF]/65">
                   Лучшие множители
                 </h2>
               </header>
-              <div className="divide-y divide-white/[0.04]">
+              <div className="divide-y divide-[#F1F5FF]/8">
                 {biggestBets.map((b) => (
                   <div
                     key={b.id}
                     className="flex items-center justify-between px-4 py-2.5"
                   >
                     <div>
-                      <p className="text-[11.5px] font-semibold text-white/75">
+                      <p className="text-[11.5px] font-semibold text-[#F1F5FF]/90">
                         {b.gameName}
                       </p>
-                      <p className="text-[10.5px] text-white/30">
+                      <p className="font-mono text-[10.5px] text-[#F1F5FF]/45">
                         {formatDate(b.createdAt, { time: true })}
                       </p>
                     </div>
                     <span
                       className={cn(
-                        "num text-[12px] font-bold",
-                        b.won ? "text-gold-300" : "text-white/35",
+                        "num font-mono text-[12px] font-semibold",
+                        b.won ? "text-[#10E88A]" : "text-[#F1F5FF]/45",
                       )}
                     >
                       {formatMultiplier(b.multiplier)}

@@ -9,16 +9,16 @@ export function FavoritesPage() {
   const games = GAMES.filter((g) => favorites.includes(g.id));
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 pb-12 sm:px-6">
-      <div className="mt-4 flex items-end justify-between gap-3 border-b border-gold-400/15 pb-4">
+    <div className="mx-auto max-w-[1460px] px-3 pb-12 sm:px-6 lg:px-8">
+      <div className="mt-5 flex items-end justify-between gap-3 border-b border-[#F1F5FF]/10 pb-4">
         <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-300/70">
+          <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#FF6B2B]">
             Личный зал
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-[#F1F5FF] sm:text-3xl">
             <Heart size={22} className="text-ruby-400" /> Избранное
           </h1>
-          <p className="mt-0.5 text-[12px] text-white/40">
+          <p className="mt-0.5 text-[12px] text-[#F1F5FF]/50">
             {games.length
               ? `${games.length} игр в вашей коллекции`
               : "Добавляйте игры сердечком на карточке"}
@@ -30,12 +30,12 @@ export function FavoritesPage() {
       </div>
 
       {games.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-gold-400/20 py-16 text-center">
-          <Heart size={30} className="mb-3 text-gold-300/25" />
-          <p className="text-sm font-semibold text-white/70">
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#F1F5FF]/18 bg-[#0F1422]/60 py-16 text-center">
+          <Heart size={30} className="mb-3 text-[#F1F5FF]/25" />
+          <p className="text-sm font-semibold text-[#F1F5FF]/80">
             В избранном пока пусто
           </p>
-          <p className="mt-1 max-w-xs text-xs text-white/35">
+          <p className="mt-1 max-w-xs text-xs text-[#F1F5FF]/45">
             Нажмите на сердечко на любой карточке игры, чтобы быстро
             возвращаться к ней
           </p>

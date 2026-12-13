@@ -8,6 +8,7 @@ const base = process.env.BASE_URL ?? '/'
 
 export default defineConfig({
   base,
+  assetsInclude: ['**/*.glb'],
   plugins: [react()],
   resolve: {
     alias: {
