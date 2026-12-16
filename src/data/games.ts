@@ -221,7 +221,23 @@ export const GAMES: GameMeta[] = [
     badge: "Топ",
     volatility: "Низкая",
   },
-  // ---------- SLOTS (единый зал) ----------
+  // ---------- SLOTS (единый зал + видеослоты) ----------
+  {
+    id: "dog-house",
+    name: "The Dog House",
+    nameRu: "Собачий дом",
+    tagline: "Липкие Wild 2×/3× · до 6 750×",
+    description:
+      "Легендарный 5×3 видеослот на 20 линий с деревянной будкой, липкими множителями WILD 2×/3× и бонусным колесом 3×3 до 27 фриспинов.",
+    category: "slots",
+    art: "doghouse",
+    accent: "gold",
+    rtp: 96.51,
+    minBet: 20,
+    maxBet: 500000,
+    badge: "Хит",
+    volatility: "Средняя",
+  },
   {
     id: "slots-classic",
     name: "Slots",

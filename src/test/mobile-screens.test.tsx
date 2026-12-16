@@ -39,6 +39,7 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/game/vault', /Vault|Сейфы/i],
   ['/game/roulette', /Roulette|Рулетка/i],
   ['/game/slots-classic', /Slot|Слот/i],
+  ['/game/dog-house', /The Dog House|Собачий дом/i],
 ]
 
 beforeEach(() => {

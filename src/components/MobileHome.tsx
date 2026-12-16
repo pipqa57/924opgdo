@@ -27,6 +27,10 @@ import {
   HallJackpotBar,
   LuckyGamePicker,
 } from "@/components/ArenaFeatures";
+import {
+  FeaturedSlotsShowcase,
+  HeroPromoCarousel,
+} from "@/components/SlotsShowcaseBanner";
 import { foxCashbackFromEquipped, MAX_FOX_CASHBACK_PCT } from "@/data/foxWardrobe";
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
@@ -72,7 +76,7 @@ export function MobileHome() {
 
   const level = useMemo(() => levelFromXp(xp), [xp]);
   const tier = useMemo(() => vipTierForLevel(level.level), [level.level]);
-  const spotlightGame = GAMES_BY_ID.rocket ?? GAMES[0];
+  const spotlightGame = GAMES_BY_ID["dog-house"] ?? GAMES_BY_ID.rocket ?? GAMES[0];
 
   const filteredGames = useMemo(() => {
     const base = [...GAMES].sort((a, b) => {
@@ -124,6 +128,10 @@ export function MobileHome() {
 
   return (
     <div className="space-y-3 px-3 pb-5 pt-3">
+      {/* 0. ПРОМО-БАННЕР И ВИТРИНА «СЛОТЫ» КАК НА СКРИНШОТЕ 1 */}
+      <HeroPromoCarousel compact />
+      <FeaturedSlotsShowcase compact />
+
       {/* 1. КАССА, БАЛАНС И ВИП-СТАТУС КАЗИНО */}
       <section className="surface-gold p-4">
         <div className="flex items-start justify-between gap-2">

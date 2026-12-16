@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameShell } from "../GameShell";
 import { BetPanel, Field, useStakeBounds } from "../BetPanel";
@@ -156,7 +157,11 @@ function SymbolFace({
 }
 
 export function SlotGame({ slotId = "classic" }: { slotId?: string }) {
-  const [activeSlotId, setActiveSlotId] = useState(slotId);
+  const [searchParams] = useSearchParams();
+  const initialSlot = searchParams.get("slot");
+  const [activeSlotId, setActiveSlotId] = useState(() =>
+    initialSlot && SLOT_CONFIGS[initialSlot] ? initialSlot : slotId,
+  );
   const meta = GAMES_BY_ID["slots-classic"];
   const config = SLOT_CONFIGS[activeSlotId] ?? SLOT_CONFIGS.classic;
   const game = meta;

@@ -16,6 +16,7 @@ import { RouletteGame } from "@/features/games/roulette/RouletteGame";
 import { BaccaratGame } from "@/features/games/baccarat/BaccaratGame";
 import { BlackjackGame } from "@/features/games/blackjack/BlackjackGame";
 import { SlotGame } from "@/features/games/slots/SlotGame";
+import { DogHouseGame } from "@/features/games/doghouse/DogHouseGame";
 
 /**
  * Архитектура игр: каждый режим — самостоятельный компонент.
@@ -37,6 +38,7 @@ const REGISTRY: Record<string, () => JSX.Element> = {
   roulette: RouletteGame,
   baccarat: BaccaratGame,
   blackjack: BlackjackGame,
+  "dog-house": DogHouseGame,
 };
 
 export function GamePage() {

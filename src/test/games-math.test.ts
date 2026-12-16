@@ -214,3 +214,55 @@ describe("Карты", () => {
     expect(ids.size).toBe(312);
   });
 });
+
+import {
+  DOG_MAX_WIN_MULTIPLIER,
+  DOG_SYMBOLS,
+  evaluateDogHouseSpin,
+  rollBonusWheelGrid,
+  spinDogHouseGrid,
+  type DogGrid,
+} from "@/features/games/doghouse/dogHouseMath";
+
+describe("The Dog House: линии и множители Wild", () => {
+  it("складывает множители WILD (2× + 3× = 5×) на одной линии выплат", () => {
+    const grid: DogGrid = [
+      [{ id: "t" }, { id: "rottweiler" }, { id: "t" }],
+      [{ id: "t" }, { id: "wild", multiplier: 2 }, { id: "t" }],
+      [{ id: "t" }, { id: "wild", multiplier: 3 }, { id: "t" }],
+      [{ id: "t" }, { id: "rottweiler" }, { id: "t" }],
+      [{ id: "t" }, { id: "q" }, { id: "j" }],
+    ];
+    const bet = 200; // 10 на линию
+    const ev = evaluateDogHouseSpin(grid, bet);
+    // Линия 1 (индекс 0, средний ряд): 4 ротвейлера с суммой Wild = 2 + 3 = 5x
+    const line1 = ev.lineWins.find((w) => w.lineIndex === 0);
+    expect(line1).toBeDefined();
+    expect(line1!.count).toBe(4);
+    expect(line1!.wildMultiplier).toBe(5);
+    const expectedLinePay = DOG_SYMBOLS.rottweiler.pays[1] * (bet / 20) * 5;
+    expect(line1!.payout).toBe(expectedLinePay);
+  });
+
+  it("3 лапки Bonus на барабанах 1, 3, 5 активируют бонус и платят 5× от ставки", () => {
+    const grid = spinDogHouseGrid(undefined, { forceBonus: true });
+    const bet = 100;
+    const ev = evaluateDogHouseSpin(grid, bet);
+    expect(ev.bonusTriggered).toBe(true);
+    expect(ev.bonusPositions).toHaveLength(3);
+    expect(ev.bonusPayout).toBe(500);
+
+    const wheel = rollBonusWheelGrid();
+    expect(wheel).toHaveLength(9);
+    const totalSpins = wheel.reduce((a, b) => a + b, 0);
+    expect(totalSpins).toBeGreaterThanOrEqual(9);
+    expect(totalSpins).toBeLessThanOrEqual(27);
+  });
+
+  it("соблюдает лимит максимального выигрыша 6750×", () => {
+    const grid = spinDogHouseGrid();
+    const bet = 20;
+    const ev = evaluateDogHouseSpin(grid, bet);
+    expect(ev.totalPayout).toBeLessThanOrEqual(bet * DOG_MAX_WIN_MULTIPLIER);
+  });
+});

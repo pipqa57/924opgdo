@@ -224,6 +224,7 @@ describe("все игры запускаются и играют", () => {
     { id: "baccarat", action: /Раздать ·/ },
     { id: "blackjack", action: /Раздать карты/i },
     { id: "slots-classic", action: /Крутить ·/ },
+    { id: "dog-house", action: /Крутить ·/ },
   ];
 
   for (const c of cases) {

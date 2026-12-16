@@ -23,7 +23,7 @@ export function Logo({
           <span
             className={cn(
               "font-display font-extrabold tracking-[0.12em] text-white",
-              compact ? "text-[16px] sm:text-[20px]" : "text-[20px]",
+              compact ? "hidden text-[16px] sm:inline sm:text-[20px]" : "text-[20px]",
             )}
           >
             LUMEN
@@ -43,7 +43,7 @@ export function Logo({
             compact && "hidden sm:block",
           )}
         >
-          ОНЛАЙН-КАЗИНО · 15 ИГР
+          ОНЛАЙН-КАЗИНО · 16 ИГР
         </div>
       </div>
     </div>

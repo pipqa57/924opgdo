@@ -29,6 +29,10 @@ import {
   HallJackpotBar,
   LuckyGamePicker,
 } from "@/components/ArenaFeatures";
+import {
+  FeaturedSlotsShowcase,
+  HeroPromoCarousel,
+} from "@/components/SlotsShowcaseBanner";
 import { MAX_FOX_CASHBACK_PCT } from "@/data/foxWardrobe";
 import { AnimatedCoins } from "@/components/ui";
 import { useStore } from "@/store/store";
@@ -184,7 +188,7 @@ export function HomePage() {
   const liveWins = useLiveWins(8);
 
   const [slideIdx, setSlideIdx] = useState(0);
-  const [spotlightId, setSpotlightId] = useState<string>("rocket");
+  const [spotlightId, setSpotlightId] = useState<string>("dog-house");
   const [lobbyTab, setLobbyTab] = useState<LobbyTab>("all");
   const [lobbySort, setLobbySort] = useState<LobbySort>("popular");
   const [search, setSearch] = useState("");
@@ -204,7 +208,7 @@ export function HomePage() {
 
   const spotlightPool = useMemo(
     () =>
-      ["rocket", "roulette", "plinko", "slots-classic"]
+      ["dog-house", "rocket", "roulette", "slots-classic"]
         .map((id) => GAMES_BY_ID[id])
         .filter(Boolean),
     [],
@@ -632,6 +636,16 @@ export function HomePage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 2.5 ПРОМО-БАННЕР И ВИТРИНА «СЛОТЫ» */}
+      <section className="grid items-stretch gap-4 lg:grid-cols-12">
+        <div className="flex flex-col justify-center lg:col-span-5">
+          <HeroPromoCarousel />
+        </div>
+        <div className="lg:col-span-7">
+          <FeaturedSlotsShowcase />
         </div>
       </section>
 

@@ -114,9 +114,9 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#161925]/95 pt-safe backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center justify-between gap-2 px-2.5 sm:h-[70px] sm:gap-2.5 sm:px-5 lg:px-6">
-          {/* ЗОНА 1: Меню + Логотип */}
+      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#141722]/95 pt-safe backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-[1920px] items-center justify-between gap-2 px-2.5 sm:h-[68px] sm:gap-2.5 sm:px-5 lg:px-6">
+          {/* ЗОНА 1: Круглая эмблема + Меню + Логотип */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
@@ -125,7 +125,7 @@ export function Header({
                 sfx.click();
                 onMenu();
               }}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#D6DDF0] active:bg-[#2B3045] sm:h-10 sm:w-10 lg:hidden"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#1F2333] text-[#D6DDF0] active:bg-[#2B3045] sm:h-10 sm:w-10 lg:hidden"
             >
               <Menu size={18} />
             </button>
@@ -136,9 +136,20 @@ export function Header({
                 sfx.click();
                 setFoxCelebrate((c) => c + 1);
               }}
-              className="flex shrink-0 items-center"
+              className="flex shrink-0 items-center gap-2"
               aria-label="LUMEN — на главную"
             >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#FFA200]/45 bg-[#0B0D14] shadow-[0_4px_14px_rgba(0,0,0,0.65)]">
+                <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
+                  <path
+                    d="M7 9 L12 4 L16 9 L20 4 L25 9 L23 22 L16 27 L9 22 Z"
+                    fill="#F7B529"
+                  />
+                  <path d="M10 13 L14 16 L10 18 Z" fill="#0B0D14" />
+                  <path d="M22 13 L18 16 L22 18 Z" fill="#0B0D14" />
+                  <polygon points="14,20 18,20 16,23" fill="#0B0D14" />
+                </svg>
+              </span>
               <Logo compact />
             </Link>
           </div>
@@ -163,13 +174,13 @@ export function Header({
                   className={cn(
                     "relative flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-bold transition-all",
                     active
-                      ? "bg-[#2C3147] text-[#FFA200] shadow-sm"
+                      ? "bg-[#2C3147] text-[#F7B529] shadow-sm"
                       : "text-[#9BA3BE] hover:bg-white/[0.04] hover:text-white",
                   )}
                 >
                   <Icon
                     size={14}
-                    className={active ? "text-[#FFA200]" : "text-[#8F96B2]"}
+                    className={active ? "text-[#F7B529]" : "text-[#8F96B2]"}
                   />
                   {item.label}
                 </NavLink>
@@ -177,8 +188,26 @@ export function Header({
             })}
           </nav>
 
-          {/* ЗОНА 3: Случайная игра, Поиск, Касса (Пополнение) и Чат */}
+          {/* ЗОНА 3: Сундук бонусов, Поиск, Касса (Баланс + золотой кошелёк) и Аватар */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/bonuses"
+              onClick={() => sfx.click()}
+              title="Бонусы и сундук дня"
+              aria-label="Бонусы и сундук дня"
+              className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[#FFA200]/25 bg-[#1F2333] transition-transform hover:scale-105 hover:border-[#FFA200]/65 sm:h-10 sm:w-10"
+            >
+              <svg viewBox="0 0 36 36" className="h-7 w-7" aria-hidden="true">
+                <rect x="6" y="15" width="24" height="14" rx="3" fill="#7C3F16" stroke="#F59E0B" strokeWidth="1.8" />
+                <path d="M5 15 Q18 7 31 15 Z" fill="#9A4D1A" stroke="#FDE047" strokeWidth="1.8" />
+                <rect x="15" y="13" width="6" height="8" rx="1.5" fill="#FDE047" />
+                <circle cx="18" cy="17" r="1.2" fill="#451A03" />
+              </svg>
+              {canClaim() && (
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-[#141722] bg-[#10D981]" />
+              )}
+            </Link>
+
             <button
               type="button"
               onClick={launchRandomGame}
@@ -195,21 +224,22 @@ export function Header({
               onClick={() => setSearchOpen(true)}
               aria-label="Поиск игр"
               title="Поиск (/)"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#212536] text-[#B6BFE0] transition-colors hover:border-[#FFA200]/55 hover:text-white sm:h-10 sm:w-10"
+              className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#1F2333] text-[#B6BFE0] transition-colors hover:border-[#FFA200]/55 hover:text-white sm:grid"
             >
               <Search size={16} />
             </button>
 
-            <div className="flex items-center rounded-xl border border-white/12 bg-[#1F2333] p-0.5 shadow-inset">
+            {/* Контейнер баланса + золотая кнопка кошелька (как на скриншотах 2-4) */}
+            <div className="flex items-center rounded-xl border border-white/15 bg-[#1F2333] p-0.5 shadow-inset">
               <Link
                 to="/wallet"
                 aria-label={`Баланс ${formatCoins(balance)} виртуальных монет`}
                 className="flex items-center gap-1.5 px-2 py-1 sm:px-3"
               >
-                <span className="grid h-5 w-5 place-items-center rounded-md bg-[#FFA200] font-mono text-[10px] font-black text-[#140D02]">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#F7B529] font-mono text-[10px] font-black text-[#140D02]">
                   L
                 </span>
-                <span className="num max-w-[66px] truncate font-mono text-[12.5px] font-extrabold tracking-tight text-white sm:max-w-[132px] sm:text-[14px]">
+                <span className="num max-w-[68px] truncate font-mono text-[12.5px] font-extrabold tracking-tight text-white sm:max-w-[132px] sm:text-[14px]">
                   {settings.hideBalance ? (
                     "••••••"
                   ) : (
@@ -242,10 +272,11 @@ export function Header({
                   sfx.chip();
                   setDepositOpen(true);
                 }}
-                className="btn-primary tap h-9 whitespace-nowrap rounded-lg px-3 text-[12.5px] sm:px-3.5"
+                className="btn-primary tap h-9 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] sm:px-3.5"
                 aria-label="Пополнить виртуальный баланс"
               >
-                <Plus size={15} strokeWidth={2.8} />
+                <Wallet size={15} strokeWidth={2.4} className="sm:hidden" />
+                <Plus size={15} strokeWidth={2.8} className="hidden sm:inline" />
                 <span className="hidden sm:inline">Пополнить</span>
               </button>
             </div>
@@ -289,10 +320,10 @@ export function Header({
               aria-label={chatOpen ? "Скрыть чат" : "Открыть чат"}
               aria-pressed={chatOpen}
               className={cn(
-                "flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-bold transition-colors",
+                "flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-[12px] font-bold transition-colors sm:h-10 sm:w-auto sm:px-2.5",
                 chatOpen
                   ? "border-[#FFA200]/55 bg-[#FFA200]/15 text-[#FFA200]"
-                  : "border-white/10 bg-[#212536] text-[#B6BFE0] hover:border-white/25 hover:text-white",
+                  : "border-white/10 bg-[#1F2333] text-[#B6BFE0] hover:border-white/25 hover:text-white",
               )}
             >
               <MessageSquare size={15} />

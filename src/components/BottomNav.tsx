@@ -24,7 +24,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Нижняя навигация"
-      className="tabbar fixed inset-x-0 bottom-0 z-[95] border-t border-white/[0.08] lg:hidden"
+      className="tabbar fixed inset-x-0 bottom-0 z-[95] border-t border-white/[0.08] bg-[#141722]/95 lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-4 px-1">
         {TABS.map((tab) => {
@@ -40,14 +40,14 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "tab-pill relative flex h-[var(--tabbar-h)] flex-col items-center justify-center gap-1 px-1",
-                  active ? "text-[#FFA200]" : "text-[#8F96B2]",
+                  active ? "text-[#F7B529]" : "text-[#949DB8] hover:text-white",
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="tabbar-indicator"
                     transition={{ type: "spring", stiffness: 450, damping: 36 }}
-                    className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-accent shadow-[0_0_12px_var(--accent)]"
+                    className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-[#F7B529] shadow-[0_0_12px_rgba(247,181,41,0.75)]"
                   />
                 )}
                 <tab.icon

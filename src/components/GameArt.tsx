@@ -649,6 +649,77 @@ function Body({
       );
     }
 
+    case "doghouse": {
+      return (
+        <g>
+          {/* Голубое небо и зелёный газон */}
+          <rect x="0" y="0" width="400" height="175" fill="#5CC4F5" fillOpacity="0.22" />
+          <path d="M0 175 Q200 162 400 175 L400 240 L0 240 Z" fill="#2A7A1D" fillOpacity="0.65" />
+          {/* Деревянная будка 5x3 */}
+          <polygon points="78,52 200,16 322,52" fill="#8C421C" stroke="#F59E0B" strokeWidth="2.5" />
+          <rect x="86" y="52" width="228" height="134" rx="12" fill="#5C2810" stroke="#D97706" strokeWidth="2.5" />
+          {/* Косточка THE DOG HOUSE */}
+          <rect x="128" y="34" width="144" height="24" rx="12" fill="#E6A570" stroke="#7C2D12" strokeWidth="1.8" />
+          <text
+            x="200"
+            y="50"
+            textAnchor="middle"
+            fontSize="11.5"
+            fontWeight="900"
+            fill="#FDE047"
+            stroke="#5C2810"
+            strokeWidth="0.6"
+            fontFamily="Tektur,sans-serif"
+          >
+            THE DOG HOUSE
+          </text>
+          {/* 3 клетки: Rottweiler / 3X Wild / Ruby Paw */}
+          <rect x="100" y="68" width="58" height="104" rx="8" fill="#1D6FD8" stroke="#93C5FD" strokeWidth="1.5" />
+          <circle cx="129" cy="112" r="20" fill="#271E1D" />
+          <ellipse cx="129" cy="122" rx="14" ry="10" fill="#D97706" />
+          <circle cx="122" cy="108" r="3" fill="#FFF" />
+          <circle cx="136" cy="108" r="3" fill="#FFF" />
+          <rect x="169" y="64" width="62" height="112" rx="10" fill="#F59E0B" stroke="#FEF08A" strokeWidth="2" />
+          <text
+            x="200"
+            y="124"
+            textAnchor="middle"
+            fontSize="26"
+            fontWeight="900"
+            fill="#451A03"
+            fontFamily="Tektur,sans-serif"
+          >
+            3X
+          </text>
+          <text
+            x="200"
+            y="156"
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="900"
+            fill="#FEF08A"
+            fontFamily="JetBrains Mono,monospace"
+          >
+            WILD
+          </text>
+          <rect x="242" y="68" width="58" height="104" rx="8" fill="#881337" stroke="#FDA4AF" strokeWidth="1.5" />
+          <circle cx="271" cy="116" r="18" fill="#F59E0B" />
+          <circle cx="271" cy="120" r="10" fill="#E11D48" />
+          <text
+            x="271"
+            y="158"
+            textAnchor="middle"
+            fontSize="9.5"
+            fontWeight="900"
+            fill="#FDE047"
+            fontFamily="JetBrains Mono,monospace"
+          >
+            BONUS
+          </text>
+        </g>
+      );
+    }
+
     case "baccarat":
     case "blackjack": {
       const isBj = kind === "blackjack";

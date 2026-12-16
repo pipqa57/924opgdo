@@ -16,6 +16,7 @@ export type GameArtKind =
   | "vault"
   | "roulette"
   | "slots"
+  | "doghouse"
   | "baccarat"
   | "blackjack";
 
